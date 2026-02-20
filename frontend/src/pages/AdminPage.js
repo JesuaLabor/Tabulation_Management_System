@@ -158,8 +158,9 @@ function AdminPage() {
             <h2>{menuItems.find(i => i.id === activeSection)?.label}</h2>
           </div>
           <div className="header-actions">
-            <div className="status-badge">
-              <span>⏱️</span> Changes auto-save locally
+            <div className="status-badge auto-save-badge">
+              <span className="pulse-dot">●</span>
+              <span>Changes auto-save locally</span>
             </div>
           </div>
         </header>

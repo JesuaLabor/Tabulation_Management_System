@@ -7,6 +7,7 @@ function CutManager() {
   const [rounds, setRounds] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const [deleteConfirmationId, setDeleteConfirmationId] = useState(null);
   const [error, setError] = useState('');
   const [formData, setFormData] = useState({
     name: '',
@@ -24,7 +25,7 @@ function CutManager() {
       const response = await adminAPI.getCuts();
       setCuts(response.data || []);
     } catch (error) {
-      alert('Error fetching cuts: ' + error.message);
+      console.error('Error fetching cuts:', error);
     }
   };
 
@@ -43,23 +44,21 @@ function CutManager() {
     try {
       if (editingId) {
         await adminAPI.updateCut(editingId, formData);
-        alert('Cut updated successfully');
       } else {
         await adminAPI.createCut(formData);
-        alert('Cut created successfully');
       }
       resetForm();
       fetchCuts();
     } catch (error) {
       const errorMessage = error.response?.data || error.message;
-      setError(errorMessage);
+      setError('Failed to save cut: ' + errorMessage);
     }
   };
 
   const handleEdit = (cut) => {
     setFormData({
       name: cut.name,
-      description: cut.description,
+      description: cut.description || '',
       count: cut.count
     });
     setEditingId(cut.id);
@@ -71,9 +70,8 @@ function CutManager() {
     if (isNaN(weightVal) || round.weight === weightVal) return;
 
     try {
-      // Ensure we send the full object to avoid overwriting fields with defaults
       await adminAPI.updateRound(round.id, { ...round, weight: weightVal });
-      fetchRounds(); // Refresh to ensure sync
+      fetchRounds();
     } catch (error) {
       alert('Failed to update round weight: ' + error.message);
     }
@@ -90,19 +88,16 @@ function CutManager() {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (window.confirm('Are you sure you want to delete this cut?')) {
-      try {
-        await adminAPI.deleteCut(id);
-        alert('Cut deleted successfully');
-        fetchCuts();
-      } catch (error) {
-        alert('Error deleting cut: ' + error.message);
-      }
+  const confirmDelete = async () => {
+    if (!deleteConfirmationId) return;
+    try {
+      await adminAPI.deleteCut(deleteConfirmationId);
+      setDeleteConfirmationId(null);
+      fetchCuts();
+    } catch (error) {
+      alert('Error deleting cut: ' + error.message);
     }
   };
-
-
 
   const resetForm = () => {
     setFormData({ name: '', description: '', count: 1 });
@@ -112,226 +107,234 @@ function CutManager() {
   };
 
   return (
-    <div className="manager-container">
-      <div className="header">
-        <h2>Cut Management</h2>
-        <button onClick={() => setShowForm(!showForm)} className="btn-primary">
-          {showForm ? 'Cancel' : 'Add New Cut'}
+    <div className="contestant-manager-layout">
+      {/* Controls Header */}
+      <div className="controls-row">
+        <div>
+          <h2 style={{ color: 'white', margin: 0, fontSize: '1.8rem' }}>Cut Management</h2>
+          <p style={{ color: '#94a3b8', fontSize: '0.9rem', margin: '5px 0 0' }}>Manage contestant elimination and stage advancement.</p>
+        </div>
+
+        <button className="add-btn" onClick={() => { resetForm(); setShowForm(true); }}>
+          <span style={{ fontSize: '1.2rem' }}>✂️</span>
+          New Cut Rule
         </button>
       </div>
 
-      {error && (
-        <div style={{
-          padding: '10px',
-          marginBottom: '10px',
-          backgroundColor: '#fee',
-          border: '1px solid #c33',
-          borderRadius: '4px',
-          color: '#c33'
-        }}>
-          <strong>Error:</strong> {error}
+      {/* Grid of Cuts */}
+      <div className="contestants-grid">
+        {/* Add New Card */}
+        <div className="contestant-card-modern add-contestant-card" onClick={() => { resetForm(); setShowForm(true); }}>
+          <div className="plus-icon-circle">✂️</div>
+          <span>Define New Cut</span>
         </div>
-      )}
 
-      {showForm && (
-        <form onSubmit={handleSubmit} className="form-container">
-          <div className="form-group">
-            <label>Name:</label>
-            <input
-              type="text"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              placeholder="e.g., Top 10, Top 5, Finalists"
-              required
-            />
-          </div>
-          <div className="form-group">
-            <label>Description:</label>
-            <textarea
-              value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              rows="3"
-              placeholder="Describe this cut..."
-            />
-          </div>
-          <div className="form-group">
-            <label>Number of Contestants:</label>
-            <input
-              type="number"
-              value={formData.count}
-              onChange={(e) => setFormData({ ...formData, count: parseInt(e.target.value) || 1 })}
-              min="1"
-              required
-            />
-            <small style={{ color: '#666', fontSize: '0.85em' }}>
-              How many contestants advance to this cut
-            </small>
-          </div>
-          <button type="submit" className="btn-primary">
-            {editingId ? 'Update Cut' : 'Create Cut'}
-          </button>
-        </form>
-      )}
+        {cuts.map((cut) => {
+          const linkedRounds = rounds.filter(r => r.cut_id === cut.id);
+          const totalWeight = linkedRounds.reduce((sum, r) => sum + (r.weight || 0), 0);
+          const isWeightValid = Math.abs(totalWeight - 100) < 0.01;
+          const weightStatusColor = isWeightValid ? '#10b981' : (totalWeight > 0 ? '#f59e0b' : '#64748b');
 
-      <div className="list-container" style={{ marginTop: '20px' }}>
-        {cuts.length === 0 ? (
-          <p className="no-data">No cuts found. Create one to get started!</p>
-        ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '20px' }}>
-            {cuts.map((cut) => {
-              const linkedRounds = rounds.filter(r => r.cut_id === cut.id);
-              const totalWeight = linkedRounds.reduce((sum, r) => sum + (r.weight || 0), 0);
-              const isWeightValid = Math.abs(totalWeight - 100) < 0.01;
+          return (
+            <div key={cut.id} className="cut-card-premium">
+              <div className="cut-header-row">
+                <div className="cut-title-group">
+                  <h3>{cut.name}</h3>
+                  <div className="cut-subtitle">{cut.description || 'Rules for stage advancement'}</div>
+                </div>
+                <div className="advance-pill">{cut.count} Advance</div>
+              </div>
 
-              return (
-                <div key={cut.id} className="cut-card" style={{
-                  background: 'rgba(255, 255, 255, 0.03)',
-                  border: '1px solid rgba(255, 255, 255, 0.05)',
-                  borderRadius: '16px',
-                  padding: '20px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '16px',
-                  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
-                }}>
-                  {/* Card Header */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <div>
-                      <h3 style={{ margin: 0, fontSize: '1.25em', color: '#fff', fontWeight: '600' }}>{cut.name}</h3>
-                      <div style={{ fontSize: '0.85em', color: '#9ca3af', marginTop: '4px' }}>
-                        {cut.description || 'No description'}
-                      </div>
+              <div className="weight-summary-section">
+                <div className="weight-label-row">
+                  <span className="weight-title">Combined Weighting</span>
+                  <span className="weight-percentage" style={{ color: weightStatusColor }}>
+                    {totalWeight.toFixed(1)}%
+                  </span>
+                </div>
+
+                <div className="weight-meter-track">
+                  <div
+                    className="weight-meter-fill"
+                    style={{
+                      width: `${Math.min(totalWeight, 100)}%`,
+                      backgroundColor: weightStatusColor,
+                      boxShadow: totalWeight > 0 ? `0 0 10px ${weightStatusColor}44` : 'none'
+                    }}
+                  />
+                </div>
+
+                <div className="rounds-stack">
+                  {linkedRounds.length === 0 ? (
+                    <div style={{ textAlign: 'center', padding: '10px', color: '#64748b', fontSize: '0.8rem', fontStyle: 'italic' }}>
+                      No rounds linked yet
                     </div>
-                    <div className="badge" style={{
-                      background: 'rgba(99, 102, 241, 0.1)',
-                      color: '#818cf8',
-                      padding: '4px 10px',
-                      borderRadius: '50px',
-                      fontSize: '0.8em',
-                      fontWeight: '500',
-                      whiteSpace: 'nowrap'
-                    }}>
-                      {cut.count} Advance
-                    </div>
-                  </div>
-
-                  {/* Linked Rounds Section */}
-                  <div style={{ flex: 1 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                      <label style={{ fontSize: '0.75em', textTransform: 'uppercase', letterSpacing: '0.05em', color: '#6b7280', fontWeight: '600' }}>
-                        Linked Rounds
-                      </label>
-                      <div style={{ fontSize: '0.8em', fontWeight: '500', color: isWeightValid ? '#10b981' : (totalWeight > 0 ? '#f59e0b' : '#6b7280') }}>
-                        {totalWeight.toFixed(1)}% Total
-                      </div>
-                    </div>
-
-                    <div style={{
-                      background: 'rgba(0, 0, 0, 0.2)',
-                      borderRadius: '8px',
-                      padding: '2px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '2px'
-                    }}>
-                      {linkedRounds.length === 0 ? (
-                        <div style={{ padding: '15px', textAlign: 'center', color: '#6b7280', fontSize: '0.9em', fontStyle: 'italic' }}>
-                          No rounds linked yet.
+                  ) : (
+                    linkedRounds.map(r => (
+                      <div key={r.id} className="round-weight-row">
+                        <div className="round-info-cell">
+                          <button onClick={() => handleUnlinkRound(r)} className="unlink-btn-tiny" title="Unlink Round">✕</button>
+                          <span className="round-name-text">{r.name}</span>
                         </div>
-                      ) : (
-                        linkedRounds.map(r => (
-                          <div key={r.id} style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            padding: '8px 12px',
-                            background: 'rgba(255, 255, 255, 0.03)',
-                            borderRadius: '6px'
-                          }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                              <button
-                                onClick={() => handleUnlinkRound(r)}
-                                style={{
-                                  background: 'none',
-                                  border: 'none',
-                                  color: '#ef4444',
-                                  cursor: 'pointer',
-                                  padding: '4px',
-                                  display: 'flex',
-                                  opacity: 0.7
-                                }}
-                                title="Unlink Round"
-                              >
-                                ✕
-                              </button>
-                              <span style={{ color: '#e5e7eb', fontSize: '0.9em' }}>{r.name}</span>
-                            </div>
-
-                            <div style={{ display: 'flex', alignItems: 'center' }}>
-                              <input
-                                type="number"
-                                defaultValue={r.weight || 0}
-                                onBlur={(e) => handleRoundWeightUpdate(r, e.target.value)}
-                                style={{
-                                  width: '45px',
-                                  background: 'transparent',
-                                  border: 'none',
-                                  borderBottom: '1px solid #4b5563',
-                                  color: '#fff',
-                                  textAlign: 'right',
-                                  fontSize: '0.9em',
-                                  padding: '2px'
-                                }}
-                              />
-                              <span style={{ color: '#6b7280', fontSize: '0.8em', marginLeft: '2px' }}>%</span>
-                            </div>
-                          </div>
-                        ))
-                      )}
-                    </div>
-
-                    {/* Weight Progress Bar */}
-                    {linkedRounds.length > 0 && (
-                      <div style={{ marginTop: '8px', height: '4px', background: '#374151', borderRadius: '2px', overflow: 'hidden' }}>
-                        <div style={{
-                          width: `${Math.min(totalWeight, 100)}%`,
-                          height: '100%',
-                          background: isWeightValid ? '#10b981' : '#f59e0b',
-                          transition: 'width 0.3s ease'
-                        }} />
+                        <div className="weight-input-container">
+                          <input
+                            type="number"
+                            className="weight-tiny-input"
+                            defaultValue={r.weight || 0}
+                            onBlur={(e) => handleRoundWeightUpdate(r, e.target.value)}
+                          />
+                          <span className="weight-pct-sign">%</span>
+                        </div>
                       </div>
-                    )}
+                    ))
+                  )}
+                </div>
 
-                    {!isWeightValid && linkedRounds.length > 0 && (
-                      <div style={{ marginTop: '6px', fontSize: '0.8em', color: '#ef4444', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        ⚠️ Weights must total 100%
-                      </div>
-                    )}
+                {!isWeightValid && linkedRounds.length > 0 && (
+                  <div style={{ marginTop: '12px', fontSize: '0.75rem', color: '#ef4444', display: 'flex', alignItems: 'center', gap: '5px', fontWeight: 600 }}>
+                    <span>⚠️</span> Weights must total 100%
                   </div>
+                )}
+              </div>
 
-                  {/* Card Actions */}
-                  <div style={{ display: 'flex', gap: '10px', marginTop: 'auto', paddingTop: '16px', borderTop: '1px solid rgba(255, 255, 255, 0.05)' }}>
-                    <button
-                      onClick={() => handleEdit(cut)}
-                      className="btn-secondary"
-                      style={{ flex: 1, justifyContent: 'center', fontSize: '0.9em' }}
-                    >
-                      ✏️ Edit Info
-                    </button>
-                    <button
-                      onClick={() => handleDelete(cut.id)}
-                      className="btn-danger"
-                      style={{ flex: 1, justifyContent: 'center', fontSize: '0.9em', background: 'rgba(239, 68, 68, 0.1)', color: '#fda4af', border: '1px solid rgba(239, 68, 68, 0.2)' }}
-                    >
-                      🗑️ Delete
+              <div className="judge-actions-footer">
+                <button onClick={() => handleEdit(cut)} className="btn-premium-action secondary">
+                  ✏️ Edit Rules
+                </button>
+                <button onClick={() => setDeleteConfirmationId(cut.id)} className="btn-premium-action secondary" style={{ color: '#ef4444', flex: '0 0 50px' }}>
+                  🗑️
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Premium Modal */}
+      {showForm && (
+        <div className="premium-modal-overlay">
+          <div className="premium-modal-container" style={{ width: '800px' }}>
+            <button className="modal-close-btn" onClick={resetForm}>✕</button>
+
+            <div className="modal-image-sidebar" style={{ width: '280px', background: 'linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%)' }}>
+              <div style={{ padding: '20px', textAlign: 'center', width: '100%' }}>
+                <div style={{ width: '100px', height: '100px', borderRadius: '30px', background: 'rgba(139, 92, 246, 0.1)', color: 'var(--accent-purple)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '3rem', margin: '0 auto 20px', border: '2px solid rgba(139, 92, 246, 0.2)' }}>
+                  ✂️
+                </div>
+                <h3 style={{ fontSize: '1.5rem', margin: '0' }}>{formData.name || 'New Cut'}</h3>
+                <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Advancement Logic</p>
+              </div>
+
+              <div style={{ marginTop: '30px', width: '100%', padding: '0 10px' }}>
+                <div className="info-item">
+                  <label>Rule Definition</label>
+                  <div style={{ background: 'white', borderRadius: '16px', padding: '15px', border: '1px solid #e2e8f0', marginTop: '8px', boxShadow: '0 4px 12px rgba(0,0,0,0.03)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <span style={{ fontSize: '1.5rem' }}>🏆</span>
+                      <div>
+                        <div style={{ fontWeight: 800, fontSize: '1.1rem' }}>{formData.count}</div>
+                        <div style={{ fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase' }}>Qualifiers</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="modal-fields-content">
+              <div className="modal-header-text">
+                <h2>{editingId ? 'Refine Cut Rules' : 'Define Advancement Cut'}</h2>
+                <p>Configure how many contestants move forward and the rules applied.</p>
+              </div>
+
+              <form onSubmit={handleSubmit} style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                <div className="form-section-header">
+                  <span style={{ fontSize: '1rem' }}>🛡️</span> CORE PARAMETERS
+                </div>
+
+                <div className="premium-field">
+                  <label className="label">Cut Name</label>
+                  <input
+                    type="text"
+                    className="premium-input"
+                    value={formData.name}
+                    onChange={e => setFormData({ ...formData, name: e.target.value })}
+                    placeholder="e.g. Top 15 Semifinalists"
+                    required
+                  />
+                </div>
+
+                <div className="premium-field" style={{ marginTop: '15px' }}>
+                  <label className="label">Number of Qualifiers</label>
+                  <div className="prefix-input-wrapper">
+                    <span className="input-prefix" style={{ fontSize: '1.2rem' }}>#</span>
+                    <input
+                      type="number"
+                      className="premium-input"
+                      value={formData.count}
+                      onChange={e => setFormData({ ...formData, count: parseInt(e.target.value) || 1 })}
+                      min="1"
+                      required
+                    />
+                  </div>
+                  <small style={{ color: '#94a3b8', fontSize: '0.75rem', marginTop: '6px', display: 'block' }}>
+                    The number of top-scoring contestants that will advance under this rule.
+                  </small>
+                </div>
+
+                <div className="form-section-header">
+                  <span style={{ fontSize: '1rem' }}>📝</span> DOCUMENTATION
+                </div>
+
+                <div className="premium-field">
+                  <label className="label">Description & Rules</label>
+                  <textarea
+                    className="premium-input textarea-premium"
+                    value={formData.description}
+                    onChange={e => setFormData({ ...formData, description: e.target.value })}
+                    placeholder="Describe relevant rules for this cut, e.g. 'Standard scores aggregated from preliminaries...'"
+                    rows="4"
+                  />
+                </div>
+
+                <div className="premium-modal-footer">
+                  <div />
+                  <div className="footer-actions-right">
+                    <button type="button" onClick={resetForm} className="btn-premium-cancel">Cancel</button>
+                    <button type="submit" className="btn-premium-save">
+                      {editingId ? '💾 Update Cut' : '✨ Create Cut'}
                     </button>
                   </div>
                 </div>
-              );
-            })}
+              </form>
+            </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {deleteConfirmationId && (
+        <div className="premium-modal-overlay">
+          <div className="premium-modal-container" style={{ width: '400px', flexDirection: 'column', padding: '30px', textAlign: 'center' }}>
+            <div style={{ fontSize: '3rem', marginBottom: '15px' }}>⚠️</div>
+            <h3 style={{ margin: '0 0 10px', fontSize: '1.4rem', color: '#1e293b' }}>Remove Cut Rule</h3>
+            <p style={{ color: '#64748b', marginBottom: '25px', fontSize: '0.95rem', lineHeight: '1.5' }}>
+              Are you sure you want to remove this cut? <br />
+              <span style={{ color: '#ef4444', fontWeight: 600 }}>Rounds linked to this cut will be unlinked.</span>
+            </p>
+            <div style={{ display: 'flex', gap: '15px', justifyContent: 'center' }}>
+              <button onClick={() => setDeleteConfirmationId(null)} className="btn-premium-cancel" style={{ flex: 1 }}>Cancel</button>
+              <button
+                onClick={confirmDelete}
+                className="btn-premium-save"
+                style={{ background: '#ef4444', flex: 1, boxShadow: '0 4px 12px rgba(239, 68, 68, 0.2)' }}
+              >
+                Remove
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
