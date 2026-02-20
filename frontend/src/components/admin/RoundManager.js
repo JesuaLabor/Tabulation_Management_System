@@ -40,7 +40,6 @@ function RoundManager() {
       setRounds(response.data || []);
     } catch (error) {
       console.error('Error fetching rounds:', error);
-      // alert('Error fetching rounds: ' + error.message);
     }
   };
 
@@ -50,19 +49,17 @@ function RoundManager() {
     try {
       const payload = {
         ...formData,
-        order: parseInt(formData.order),
-        weight: parseFloat(formData.weight),
-        contestant_count: parseInt(formData.contestant_count),
+        order: parseInt(formData.order) || 1,
+        weight: parseFloat(formData.weight) || 0,
+        contestant_count: parseInt(formData.contestant_count) || 0,
         scheduled_date: formData.scheduled_date ? new Date(formData.scheduled_date).toISOString() : null,
         cut_id: formData.cut_id || null
       };
 
       if (editingId) {
         await adminAPI.updateRound(editingId, payload);
-        alert('Round updated successfully');
       } else {
         await adminAPI.createRound(payload);
-        alert('Round created successfully');
       }
       resetForm();
       fetchRounds();
@@ -80,7 +77,7 @@ function RoundManager() {
       weight: round.weight || 0,
       qualification: round.qualification || '',
       status: round.status || 'Upcoming',
-      scheduled_date: round.scheduled_date ? round.scheduled_date.split('T')[0] : '', // Format for date input
+      scheduled_date: round.scheduled_date ? round.scheduled_date.split('T')[0] : '',
       contestant_count: round.contestant_count || 0,
       cut_id: round.cut_id || ''
     });
@@ -88,10 +85,11 @@ function RoundManager() {
     setShowForm(true);
   };
 
-  const handleDelete = async (id) => {
-    if (window.confirm('Are you sure you want to delete this round?')) {
+  const handleDeleteConfirm = async () => {
+    if (window.confirm('Are you sure you want to delete this round? This will remove all associated scoring rules.')) {
       try {
-        await adminAPI.deleteRound(id);
+        await adminAPI.deleteRound(editingId);
+        resetForm();
         fetchRounds();
       } catch (error) {
         alert('Error deleting round: ' + error.message);
@@ -117,198 +115,221 @@ function RoundManager() {
   };
 
   return (
-    <div className="manager-container">
-      <div className="header">
+    <div className="contestant-manager-layout">
+      {/* Controls Header */}
+      <div className="controls-row">
         <div>
-          <h2>Rounds</h2>
-          <p className="subtitle">Configure the flow of your competition stages.</p>
+          <h2 style={{ color: 'white', margin: 0, fontSize: '1.8rem' }}>Competition Rounds</h2>
+          <p style={{ color: '#94a3b8', fontSize: '0.9rem', margin: '5px 0 0' }}>Manage the progression and stages of your event.</p>
         </div>
-        <button onClick={() => { resetForm(); setShowForm(!showForm); }} className="btn-primary">
-          {showForm ? 'Cancel' : '+ Add Round'}
+
+        <button className="add-btn" onClick={() => { resetForm(); setShowForm(true); }}>
+          <span style={{ fontSize: '1.2rem' }}>+</span>
+          New Round
         </button>
       </div>
 
-      <div className="timeline-view">
-        <div className="timeline-line"></div>
+      {/* Timeline View */}
+      <div className="timeline-premium">
         {rounds.length === 0 ? (
-          <div className="no-data-msg" style={{ marginLeft: '40px' }}>
-            No rounds configured. Click "Add Round" to start.
+          <div className="no-data-msg" style={{ marginLeft: '80px', padding: '100px 0' }}>
+            <div style={{ fontSize: '3rem', marginBottom: '20px', opacity: 0.5 }}>🔄</div>
+            <h3>No Rounds Configured</h3>
+            <p>Define your first competition stage to get started.</p>
           </div>
         ) : (
-          rounds.map((round, index) => (
-            <div key={round.id} className="timeline-item">
-              <div className="timeline-marker"></div>
-              <div className="timeline-content card-glass">
-                <div className="round-header">
-                  <div>
-                    <h3>{round.name}</h3>
-                    <div className="round-meta">
-                      {round.scheduled_date && (
-                        <span>📅 {new Date(round.scheduled_date).toLocaleDateString()}</span>
-                      )}
-                      <span>👥 {round.contestant_count || 0} Contestants</span>
-                    </div>
-                  </div>
-                  <div className="round-status">
-                    <span className={`status-badge ${round.status?.toLowerCase()}`}>
-                      {round.status === 'Live' ? 'LIVE NOW' : round.status}
-                    </span>
-                  </div>
-                </div>
+          rounds.sort((a, b) => a.order - b.order).map((round, index) => (
+            <div key={round.id} className="round-card-premium">
+              <div className="round-number-label">STAGE {round.order}</div>
+              <div className="timeline-dot-premium"></div>
 
-                <div className="round-details">
-                  <div className="qualification-box">
-                    <span className="label">QUALIFICATION</span>
-                    <div className="value">🏆 {round.qualification || 'All Advance'}</div>
-                    {round.cut_id && cuts.find(c => c.id === round.cut_id) && (
-                      <div className="linked-cut" style={{ marginTop: '8px', fontSize: '0.9em', color: '#4f46e5', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                        <span>✂️</span>
-                        <strong>{cuts.find(c => c.id === round.cut_id).name}</strong>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="round-actions">
-                    <button onClick={() => handleEdit(round)} className="btn-text">Configure →</button>
-                  </div>
+              <div className="round-main-info">
+                <h3>{round.name}</h3>
+                <div className="round-stats-row">
+                  <span className={`round-badge-status ${round.status?.toLowerCase()}`}>
+                    {round.status === 'Live' ? '● LIVE' : round.status?.toUpperCase()}
+                  </span>
+                  <span>👥 {round.contestant_count || 0} Contestants</span>
+                  {round.scheduled_date && (
+                    <span>📅 {new Date(round.scheduled_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
+                  )}
                 </div>
+                <div style={{ marginTop: '10px', color: '#cbd5e1', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span style={{ color: 'var(--accent-purple)' }}>🏆</span>
+                  {round.qualification || 'Standard Advancement'}
+                </div>
+              </div>
+
+              <div className="round-right-section">
+                <div className="round-weight-pill">
+                  <span>WEIGHT</span>
+                  <span>{round.weight}%</span>
+                </div>
+                <button onClick={() => handleEdit(round)} className="btn-premium-action secondary" style={{ width: '120px' }}>
+                  ⚙️ Configure
+                </button>
               </div>
             </div>
           ))
         )}
       </div>
 
+      {/* Premium Modal */}
       {showForm && (
-        <div className="modal-overlay">
-          <div className="modal-content glass-panel" style={{ width: '500px' }}>
-            <h3>{editingId ? 'Edit Round' : 'New Round'}</h3>
-            <form onSubmit={handleSubmit}>
-              <div className="form-group">
-                <label>Round Name</label>
-                <input
-                  type="text"
-                  value={formData.name}
-                  onChange={e => setFormData({ ...formData, name: e.target.value })}
-                  placeholder="e.g. Preliminary Round"
-                  required
-                />
+        <div className="premium-modal-overlay">
+          <div className="premium-modal-container" style={{ width: '850px' }}>
+            <button className="modal-close-btn" onClick={resetForm}>✕</button>
+
+            <div className="modal-image-sidebar" style={{ width: '300px', background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)' }}>
+              <div style={{ padding: '20px', textAlign: 'center' }}>
+                <div style={{ width: '80px', height: '80px', borderRadius: '20px', background: 'var(--accent-purple)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2.5rem', margin: '0 auto 20px', boxShadow: '0 10px 20px rgba(139, 92, 246, 0.3)' }}>
+                  🔄
+                </div>
+                <h3 style={{ fontSize: '1.4rem', margin: '0' }}>Stage {formData.order}</h3>
+                <p style={{ color: '#64748b', fontSize: '0.9rem' }}>{editingId ? 'Updating Stage' : 'Defining New Stage'}</p>
               </div>
 
-              <div className="form-row">
-                <div className="form-group half">
-                  <label>Order</label>
+              <div style={{ marginTop: '30px', width: '100%', padding: '0 10px' }}>
+                <div className="info-item">
+                  <label>Quick Summary</label>
+                  <div style={{ background: 'white', borderRadius: '12px', padding: '15px', border: '1px solid #e2e8f0', marginTop: '8px' }}>
+                    <p style={{ margin: '0 0 10px', fontSize: '0.85rem' }}><strong>Name:</strong> {formData.name || '-'}</p>
+                    <p style={{ margin: '0', fontSize: '0.85rem' }}><strong>Status:</strong> {formData.status}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="modal-fields-content">
+              <div className="modal-header-text">
+                <h2>{editingId ? 'Edit Round Details' : 'Initialize New Round'}</h2>
+                <p>Configure how scores and qualifications are handled for this stage.</p>
+              </div>
+
+              <form onSubmit={handleSubmit} style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                {error && <div style={{ background: '#fef2f2', color: '#ef4444', padding: '12px', borderRadius: '8px', marginBottom: '20px', fontSize: '0.85rem', border: '1px solid #fee2e2' }}>{error}</div>}
+
+                <div className="form-section-header">
+                  <span style={{ fontSize: '1rem' }}>📋</span> GENERAL SETTINGS
+                </div>
+
+                <div className="premium-field">
+                  <label className="label">Round Name</label>
                   <input
-                    type="number"
-                    value={formData.order}
-                    onChange={e => setFormData({ ...formData, order: e.target.value })}
+                    type="text"
+                    className="premium-input"
+                    value={formData.name}
+                    onChange={e => setFormData({ ...formData, name: e.target.value })}
+                    placeholder="e.g. Preliminary Swimsuit Round"
                     required
                   />
                 </div>
-                <div className="form-group half">
-                  <label>Status</label>
-                  <select
-                    value={formData.status}
-                    onChange={e => setFormData({ ...formData, status: e.target.value })}
-                    className="select-input"
-                  >
-                    <option value="Upcoming">Upcoming</option>
-                    <option value="Live">Live</option>
-                    <option value="Completed">Completed</option>
-                  </select>
+
+                <div className="grid-2-col" style={{ marginTop: '15px' }}>
+                  <div className="premium-field">
+                    <label className="label">Sequence Order</label>
+                    <input
+                      type="number"
+                      className="premium-input"
+                      value={formData.order}
+                      onChange={e => setFormData({ ...formData, order: e.target.value })}
+                      required
+                      min="1"
+                    />
+                  </div>
+                  <div className="premium-field">
+                    <label className="label">Current Status</label>
+                    <select
+                      className="premium-input"
+                      value={formData.status}
+                      onChange={e => setFormData({ ...formData, status: e.target.value })}
+                    >
+                      <option value="Upcoming">Upcoming</option>
+                      <option value="Live">Live</option>
+                      <option value="Completed">Completed</option>
+                    </select>
+                  </div>
                 </div>
-              </div>
 
-              <div className="form-row">
-                <div className="form-group half">
-                  <label>Weight (%)</label>
-                  <input
-                    type="number"
-                    value={formData.weight}
-                    onChange={e => setFormData({ ...formData, weight: parseFloat(e.target.value) })}
-                    min="0"
-                    max="100"
-                    step="0.01"
-                    placeholder="e.g. 50"
-                  />
-                  <small className="help-text">Contribution to Cut score</small>
+                <div className="form-section-header">
+                  <span style={{ fontSize: '1rem' }}>⚙️</span> LOGISTICS & WEIGHTING
                 </div>
-              </div>
 
-              <div className="form-row">
-                <div className="form-group half">
-                  <label>Start Date</label>
-                  <input
-                    type="date"
-                    value={formData.scheduled_date}
-                    onChange={e => setFormData({ ...formData, scheduled_date: e.target.value })}
-                  />
+                <div className="grid-3-col">
+                  <div className="premium-field">
+                    <label className="label">Weight (%)</label>
+                    <input
+                      type="number"
+                      className="premium-input"
+                      value={formData.weight}
+                      onChange={e => setFormData({ ...formData, weight: e.target.value })}
+                      min="0"
+                      max="100"
+                      step="0.01"
+                    />
+                  </div>
+                  <div className="premium-field">
+                    <label className="label">Date</label>
+                    <input
+                      type="date"
+                      className="premium-input"
+                      value={formData.scheduled_date}
+                      onChange={e => setFormData({ ...formData, scheduled_date: e.target.value })}
+                    />
+                  </div>
+                  <div className="premium-field">
+                    <label className="label">Contestants</label>
+                    <input
+                      type="number"
+                      className="premium-input"
+                      value={formData.contestant_count}
+                      onChange={e => setFormData({ ...formData, contestant_count: e.target.value })}
+                      min="0"
+                    />
+                  </div>
                 </div>
-                <div className="form-group half">
-                  <label>Est. Contestants</label>
-                  <input
-                    type="number"
-                    value={formData.contestant_count}
-                    onChange={e => setFormData({ ...formData, contestant_count: e.target.value })}
-                  />
+
+                <div className="grid-2-col" style={{ marginTop: '15px' }}>
+                  <div className="premium-field">
+                    <label className="label">Qualification Goal</label>
+                    <input
+                      type="text"
+                      className="premium-input"
+                      value={formData.qualification}
+                      onChange={e => setFormData({ ...formData, qualification: e.target.value })}
+                      placeholder="e.g. Top 15 to Semis"
+                    />
+                  </div>
+                  <div className="premium-field">
+                    <label className="label">Linked Cut (Optional)</label>
+                    <select
+                      className="premium-input"
+                      value={formData.cut_id}
+                      onChange={e => setFormData({ ...formData, cut_id: e.target.value })}
+                    >
+                      <option value="">No Cut Association</option>
+                      {cuts.map(cut => (
+                        <option key={cut.id} value={cut.id}>{cut.name} ({cut.count} advance)</option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
-              </div>
 
-              <div className="form-group">
-                <label>Qualification Rule</label>
-                <input
-                  type="text"
-                  value={formData.qualification}
-                  onChange={e => setFormData({ ...formData, qualification: e.target.value })}
-                  placeholder="e.g. Top 12 Advance"
-                />
-              </div>
-
-              <div className="form-group">
-                <label>Associated Cut (Optional)</label>
-                <select
-                  value={formData.cut_id}
-                  onChange={e => setFormData({ ...formData, cut_id: e.target.value })}
-                  className="select-input"
-                >
-                  <option value="">-- No Cut Association --</option>
-                  {cuts.map(cut => (
-                    <option key={cut.id} value={cut.id}>
-                      {cut.name} ({cut.count} advance)
-                    </option>
-                  ))}
-                </select>
-                <small className="help-text">
-                  Link this round to a Cut to enable cut-specific reporting.
-                </small>
-              </div>
-
-              <div className="form-group">
-                <label>Description</label>
-                <textarea
-                  value={formData.description}
-                  onChange={e => setFormData({ ...formData, description: e.target.value })}
-                  rows="2"
-                />
-              </div>
-
-              <div className="modal-actions">
-                {editingId && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleDelete(editingId);
-                      setShowForm(false); // Close form immediately to prevent errors
-                    }}
-                    className="btn-danger"
-                    style={{ marginRight: 'auto', backgroundColor: '#fee2e2', color: '#dc2626', border: '1px solid #fecaca' }}
-                  >
-                    Delete Round
-                  </button>
-                )}
-                <button type="button" onClick={resetForm} className="btn-secondary">Cancel</button>
-                <button type="submit" className="btn-primary">Save Round</button>
-              </div>
-            </form>
+                <div className="premium-modal-footer">
+                  {editingId ? (
+                    <button type="button" onClick={handleDeleteConfirm} className="btn-delete-premium">
+                      🗑️ Delete
+                    </button>
+                  ) : <div />}
+                  <div className="footer-actions-right">
+                    <button type="button" onClick={resetForm} className="btn-premium-cancel">Cancel</button>
+                    <button type="submit" className="btn-premium-save">
+                      {editingId ? '💾 Save Changes' : '➕ Create Round'}
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
           </div>
         </div>
       )}
