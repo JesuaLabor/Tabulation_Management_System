@@ -74,7 +74,7 @@ func main() {
 	scoreHandler := handlers.NewScoreHandler(scoreCmd, scoreQuery)
 	roundHandler := handlers.NewRoundHandler(roundCmd, roundQuery, judgeQuery)
 	auditHandler := handlers.NewAuditHandler(auditQuery)
-	reportPDFHandler := handlers.NewReportPDFHandler(scoreQuery)
+	reportPDFHandler := handlers.NewReportPDFHandler(scoreQuery, brandingQuery, roundQuery, cutQuery, judgeQuery, criteriaQuery)
 	auditPDFHandler := handlers.NewAuditPDFHandler(auditQuery)
 	cutHandler := handlers.NewCutHandler(cutCmd, cutQuery, scoreQuery)
 	brandingHandler := handlers.NewBrandingHandler(brandingCmd, brandingQuery)
@@ -176,6 +176,7 @@ func main() {
 	admin.HandleFunc("/reports/pdf/judge-scores", reportPDFHandler.GenerateJudgeScoresPDF).Methods("GET", "OPTIONS")
 	admin.HandleFunc("/reports/pdf/criteria-scores", reportPDFHandler.GenerateCriteriaScoresPDF).Methods("GET", "OPTIONS")
 	admin.HandleFunc("/reports/pdf/cut-scores", reportPDFHandler.GenerateCutScoresPDF).Methods("GET", "OPTIONS")
+	admin.HandleFunc("/reports/pdf/cross-tab", reportPDFHandler.GenerateCrossTabulationPDF).Methods("GET", "OPTIONS")
 
 	// Audit routes (admin)
 	admin.HandleFunc("/audit-logs", auditHandler.GetAllAuditLogs).Methods("GET", "OPTIONS")

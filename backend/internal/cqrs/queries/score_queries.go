@@ -616,3 +616,60 @@ func (h *ScoreQueryHandler) CalculateTheoreticalMaxWeightedScoreForCut(ctx conte
 
 	return totalMax, nil
 }
+
+// GetScoresForCrossTab returns scores grouped by contestant and judge for a specific round
+func (h *ScoreQueryHandler) GetScoresForCrossTab(ctx context.Context, roundID primitive.ObjectID) ([]bson.M, error) {
+	pipeline := mongo.Pipeline{
+		bson.D{{Key: "$lookup", Value: bson.D{
+			{Key: "from", Value: "criteria"},
+			{Key: "localField", Value: "criteria_id"},
+			{Key: "foreignField", Value: "_id"},
+			{Key: "as", Value: "criteria"},
+		}}},
+		bson.D{{Key: "$unwind", Value: "$criteria"}},
+		bson.D{{Key: "$match", Value: bson.D{{Key: "criteria.round_id", Value: roundID}}}},
+		bson.D{{Key: "$lookup", Value: bson.D{
+			{Key: "from", Value: "contestants"},
+			{Key: "localField", Value: "contestant_id"},
+			{Key: "foreignField", Value: "_id"},
+			{Key: "as", Value: "contestant"},
+		}}},
+		bson.D{{Key: "$unwind", Value: "$contestant"}},
+		bson.D{{Key: "$lookup", Value: bson.D{
+			{Key: "from", Value: "judges"},
+			{Key: "localField", Value: "judge_id"},
+			{Key: "foreignField", Value: "_id"},
+			{Key: "as", Value: "judge"},
+		}}},
+		bson.D{{Key: "$unwind", Value: "$judge"}},
+		bson.D{{Key: "$group", Value: bson.D{
+			{Key: "_id", Value: bson.D{
+				{Key: "contestant_id", Value: "$contestant_id"},
+				{Key: "judge_id", Value: "$judge_id"},
+			}},
+			{Key: "contestant_id", Value: bson.D{{Key: "$first", Value: "$contestant_id"}}},
+			{Key: "contestant_name", Value: bson.D{{Key: "$first", Value: "$contestant.name"}}},
+			{Key: "pageant_number", Value: bson.D{{Key: "$first", Value: "$contestant.pageant_number"}}},
+			{Key: "judge_id", Value: bson.D{{Key: "$first", Value: "$judge_id"}}},
+			{Key: "judge_name", Value: bson.D{{Key: "$first", Value: "$judge.name"}}},
+			{Key: "total_score", Value: bson.D{{Key: "$sum", Value: "$score"}}},
+		}}},
+		bson.D{{Key: "$sort", Value: bson.D{
+			{Key: "pageant_number", Value: 1},
+			{Key: "judge_name", Value: 1},
+		}}},
+	}
+
+	cursor, err := h.collection.Aggregate(ctx, pipeline)
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.Close(ctx)
+
+	var results []bson.M
+	if err = cursor.All(ctx, &results); err != nil {
+		return nil, err
+	}
+
+	return results, nil
+}

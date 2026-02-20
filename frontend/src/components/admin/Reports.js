@@ -107,6 +107,23 @@ function Reports() {
     }
   };
 
+  const handleDetailedSheet = async () => {
+    if (!selectedRound) return alert("Please select a round first.");
+    try {
+      const response = await adminAPI.downloadCrossTabPDF(selectedRound);
+      const blob = new Blob([response.data], { type: "application/pdf" });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", `Detailed-Breakdown-${selectedRound}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (error) {
+      alert("Detailed Report Failed: " + error.message);
+    }
+  };
+
   // --- Intelligence Suite Logic ---
 
   const getConsensus = (contestantId) => {
@@ -185,6 +202,11 @@ function Reports() {
         </div>
 
         <div className="report-action-btns">
+          {activeTab === 'round' && selectedRound && (
+            <button onClick={handleDetailedSheet} className="btn-report-download" style={{ marginRight: '10px', background: 'linear-gradient(135deg, #0ea5e9, #2dd4bf)' }}>
+              📊 Detailed breakdown
+            </button>
+          )}
           <button onClick={handlePrint} className="btn-report-download">
             📥 Export Archive
           </button>

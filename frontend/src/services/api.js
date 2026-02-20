@@ -175,6 +175,10 @@ export const adminAPI = {
     headers: { Authorization: `Bearer ${localStorage.getItem('adminKey')}` },
     responseType: 'blob'
   }),
+  downloadCrossTabPDF: (roundId = '') => api.get(`/admin/reports/pdf/cross-tab${roundId ? `?round_id=${roundId}` : ''}`, {
+    headers: { Authorization: `Bearer ${localStorage.getItem('adminKey')}` },
+    responseType: 'blob'
+  }),
 
   // Monitoring (Chief Adjudicator)
   getAllScores: () => api.get('/admin/scores/all', {
