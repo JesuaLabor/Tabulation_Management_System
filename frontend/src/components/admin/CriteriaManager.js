@@ -24,7 +24,6 @@ function CriteriaManager() {
     fetchRounds();
   }, []);
 
-  // Update selected round when rounds are loaded
   useEffect(() => {
     if (rounds.length > 0 && !selectedRoundId) {
       const firstRoundId = rounds[0].id;
@@ -33,7 +32,6 @@ function CriteriaManager() {
     }
   }, [rounds, selectedRoundId]);
 
-  // When selectedRoundId changes, update the form data too so new entries go to this round
   useEffect(() => {
     if (selectedRoundId) {
       setFormData(prev => ({ ...prev, round_id: selectedRoundId }));
@@ -46,7 +44,6 @@ function CriteriaManager() {
       setCriteria(response.data || []);
     } catch (error) {
       console.error("Error fetching criteria:", error);
-      // specific error handling if needed
     }
   };
 
@@ -63,37 +60,28 @@ function CriteriaManager() {
     e.preventDefault();
     setError('');
 
-    // Payload validation and preparation
     const payload = {
       name: formData.name,
       description: formData.description,
       max_score: parseFloat(formData.max_score),
       weight: parseFloat(formData.weight),
-      round_id: selectedRoundId // Enforce the selected round ID
+      round_id: selectedRoundId
     };
 
     if (!payload.round_id) {
-      setError("Please create and select a Round first.");
-      return;
-    }
-
-    if (isNaN(payload.max_score) || isNaN(payload.weight)) {
-      setError("Max Score and Weight must be valid numbers.");
+      setError("Please select a Round first.");
       return;
     }
 
     try {
       if (editingId) {
         await adminAPI.updateCriteria(editingId, payload);
-        alert('Criteria updated successfully');
       } else {
         await adminAPI.createCriteria(payload);
-        alert('Criteria created successfully');
       }
       resetForm();
       fetchCriteria();
     } catch (error) {
-      console.error("Save Error:", error);
       const errorMessage = error.response?.data?.error || error.message || "Unknown error";
       setError('Failed to save: ' + errorMessage);
     }
@@ -102,7 +90,7 @@ function CriteriaManager() {
   const handleEdit = (criterion) => {
     setFormData({
       name: criterion.name,
-      description: criterion.description,
+      description: criterion.description || '',
       max_score: criterion.max_score,
       weight: criterion.weight,
       round_id: criterion.round_id || ''
@@ -112,29 +100,19 @@ function CriteriaManager() {
   };
 
   const handleDelete = (id, e) => {
-    if (e) {
-      e.stopPropagation();
-      // e.preventDefault(); // Removed based on debugging
-    }
+    if (e) e.stopPropagation();
     setDeleteConfirmationId(id);
   };
 
   const confirmDelete = async () => {
     if (!deleteConfirmationId) return;
-
     try {
       await adminAPI.deleteCriteria(deleteConfirmationId);
-      // alert('Criterion deleted successfully'); // Optional, removed for smoother UX
       setDeleteConfirmationId(null);
       fetchCriteria();
     } catch (error) {
-      console.error("Delete Error:", error);
       alert('Error deleting criterion: ' + error.message);
     }
-  };
-
-  const cancelDelete = () => {
-    setDeleteConfirmationId(null);
   };
 
   const resetForm = () => {
@@ -148,28 +126,25 @@ function CriteriaManager() {
   const currentTotalWeight = currentRoundCriteria.reduce((sum, c) => sum + c.weight, 0);
   const isBalanced = Math.abs(currentTotalWeight - 100) < 0.1;
 
-  // Chart Logic
   const getConicGradient = () => {
     let gradientString = 'conic-gradient(';
     let currentDeg = 0;
 
     if (currentRoundCriteria.length === 0) {
-      return 'conic-gradient(#334155 0% 100%)';
+      return 'conic-gradient(rgba(255, 255, 255, 0.05) 0% 100%)';
     }
 
     currentRoundCriteria.forEach((item, index) => {
       const startDeg = currentDeg;
       const deg = (item.weight / 100) * 360;
       currentDeg += deg;
-
-      const colors = ['#06b6d4', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981'];
+      const colors = ['#8b5cf6', '#06b6d4', '#ec4899', '#f59e0b', '#10b981'];
       const color = colors[index % colors.length];
-
       gradientString += `${color} ${startDeg}deg ${currentDeg}deg, `;
     });
 
     if (currentDeg < 360) {
-      gradientString += `#334155 ${currentDeg}deg 360deg)`;
+      gradientString += `rgba(255, 255, 255, 0.05) ${currentDeg}deg 360deg)`;
     } else {
       gradientString = gradientString.slice(0, -2) + ')';
     }
@@ -179,180 +154,240 @@ function CriteriaManager() {
 
   return (
     <div className="criteria-manager-layout">
-      {/* Left Column: Criteria List */}
+      {/* Left Column: List */}
       <div className="criteria-list-section">
-        <div className="section-header">
-          <div className="round-selector">
-            <label>Configure Round:</label>
+        <div className="controls-row">
+          <div className="round-selector" style={{ flex: 1 }}>
+            <label className="label">Configure Criteria For Stage:</label>
             <select
+              className="premium-input"
               value={selectedRoundId}
               onChange={(e) => setSelectedRoundId(e.target.value)}
-              className="round-select-input"
+              style={{ maxWidth: '400px' }}
             >
-              {rounds.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+              {rounds.map(r => <option key={r.id} value={r.id}>{r.name} (Stage {r.order})</option>)}
             </select>
           </div>
+          <button className="add-btn" onClick={() => { resetForm(); setShowForm(true); }}>
+            <span>+</span> New Criterion
+          </button>
         </div>
 
-        <div className="criteria-cards-container">
+        <div className="criteria-cards-container" style={{ marginTop: '20px' }}>
           <div className="criteria-list-header">
-            <span>Criterion Name</span>
-            <span>Max Points</span>
+            <span>Criteria Definition</span>
+            <span>Max Pts</span>
             <span>Weight</span>
-            <span>Actions</span>
+            <span style={{ textAlign: 'right' }}>Actions</span>
           </div>
 
           {currentRoundCriteria.length === 0 ? (
-            <div className="no-data-msg">No criteria defined for this round.</div>
+            <div className="no-data-msg" style={{ background: 'rgba(15, 23, 42, 0.4)', padding: '60px' }}>
+              <div style={{ fontSize: '3rem', marginBottom: '15px' }}>📝</div>
+              <h3>No Criteria Defined</h3>
+              <p>Add scoring parameters for this competition stage.</p>
+            </div>
           ) : (
-            currentRoundCriteria.map((c, idx) => (
-              <div key={c.id} className="params-row">
-                <div className="param-info">
-                  <div className="param-icon">📄</div>
-                  <div className="param-text">
+            currentRoundCriteria.map((c) => (
+              <div key={c.id} className="criteria-item-row">
+                <div className="criterion-main">
+                  <div className="criterion-icon-box">📊</div>
+                  <div className="criterion-text">
                     <h4>{c.name}</h4>
-                    <p>{c.description || 'No description'}</p>
+                    <p>{c.description || 'No detailed rules provided'}</p>
                   </div>
                 </div>
-                <div className="param-value">{c.max_score} pts</div>
-                <div className="param-weight">{c.weight}%</div>
-                <div className="param-actions">
+                <div className="criterion-pts">{c.max_score}</div>
+                <div className="criterion-weight">{c.weight}%</div>
+                <div className="criterion-actions">
                   <button onClick={() => handleEdit(c)} className="btn-icon">✏️</button>
-                  <button
-                    onClick={(e) => handleDelete(c.id, e)}
-                    className="btn-icon delete"
-                    title="Delete Criterion"
-                  >
-                    🗑️
-                  </button>
+                  <button onClick={(e) => handleDelete(c.id, e)} className="btn-icon delete">🗑️</button>
                 </div>
               </div>
             ))
           )}
-
-          <button
-            className="add-new-btn-dashed"
-            onClick={() => {
-              setFormData({
-                name: '',
-                description: '',
-                max_score: 100,
-                weight: 0,
-                round_id: selectedRoundId
-              });
-              setEditingId(null);
-              setShowForm(true);
-            }}
-          >
-            + Add New Criterion
-          </button>
         </div>
       </div>
 
-      {/* Right Column: Weight Distribution Chart */}
-      <div className="weight-distribution-card">
+      {/* Right Column: Visualization */}
+      <div className="criteria-weight-card-premium">
         <div className="card-header-row">
-          <h3>Weight Distribution</h3>
-          <span className="info-icon">ℹ️</span>
+          <h3 style={{ fontSize: '1.2rem', fontWeight: 800 }}>Weight Balance</h3>
+          <span style={{ color: '#64748b' }}>ℹ️</span>
         </div>
 
-        <div className="chart-wrapper">
-          <div className="radial-chart" style={{ background: getConicGradient() }}>
-            <div className="chart-inner">
+        <div className="chart-wrapper" style={{ margin: '40px 0' }}>
+          <div className="radial-chart" style={{
+            background: getConicGradient(),
+            width: '220px',
+            height: '220px',
+            transition: 'all 0.5s ease'
+          }}>
+            <div className="chart-inner" style={{ width: '160px', height: '160px', background: '#1e293b' }}>
               <div className="chart-content">
-                <span className="chart-percentage">{currentTotalWeight.toFixed(0)}%</span>
+                <span className="chart-percentage" style={{ fontSize: '2.5rem' }}>{currentTotalWeight.toFixed(0)}%</span>
                 <span className="chart-label">ALLOCATED</span>
               </div>
             </div>
           </div>
         </div>
 
-        <div className={`status-message ${isBalanced ? 'success' : 'warning'}`}>
+        <div className={`status-message ${isBalanced ? 'success' : 'warning'}`} style={{ width: '100%', borderRadius: '16px' }}>
           {isBalanced ? (
-            <>✓ Perfect! Total weight equals 100%.</>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', justifyContent: 'center' }}>
+              <span style={{ fontSize: '1.2rem' }}>✨</span>
+              <span>Perfect Weighting</span>
+            </div>
           ) : (
-            <>⚠ Total weight must equal 100% (Current: {currentTotalWeight}%)</>
+            <div>
+              <div style={{ fontWeight: 800 }}>Incomplete Weighting</div>
+              <div style={{ fontSize: '0.75rem', marginTop: '4px' }}>Target: 100% (Delta: {(100 - currentTotalWeight).toFixed(1)}%)</div>
+            </div>
           )}
         </div>
 
-        <button className="save-config-btn" onClick={() => fetchCriteria()}>
-          Refresh Configuration →
-        </button>
+        <div style={{ marginTop: '30px', width: '100%' }}>
+          <h4 style={{ color: '#94a3b8', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '15px' }}>Breakdown</h4>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            {currentRoundCriteria.map((c, i) => (
+              <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 15px', background: 'rgba(0,0,0,0.2)', borderRadius: '10px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <div style={{ width: '8px', height: '8px', borderRadius: '2px', background: ['#8b5cf6', '#06b6d4', '#ec4899', '#f59e0b', '#10b981'][i % 5] }}></div>
+                  <span style={{ fontSize: '0.85rem', color: '#cbd5e1', fontWeight: 600 }}>{c.name}</span>
+                </div>
+                <span style={{ fontSize: '0.85rem', color: 'white', fontWeight: 800 }}>{c.weight}%</span>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
 
-      {/* Add/Edit Modal (Simplified Overlay) */}
+      {/* Premium Modal */}
       {showForm && (
-        <div className="modal-overlay">
-          <div className="modal-content glass-panel">
-            <h3>{editingId ? 'Edit Criterion' : 'Add Criterion'}</h3>
-            <form onSubmit={handleSubmit}>
-              <div className="form-group">
-                <label>Name</label>
-                <input
-                  type="text"
-                  value={formData.name}
-                  onChange={e => setFormData({ ...formData, name: e.target.value })}
-                  required
-                />
-              </div>
-              <div className="form-group">
-                <label>Description (Optional)</label>
-                <input
-                  type="text"
-                  value={formData.description}
-                  onChange={e => setFormData({ ...formData, description: e.target.value })}
-                />
-              </div>
-              <div className="form-row">
-                <div className="form-group half">
-                  <label>Max Score</label>
-                  <input
-                    type="number"
-                    value={formData.max_score}
-                    onChange={e => setFormData({ ...formData, max_score: parseFloat(e.target.value) })}
-                    required
-                    min="1"
-                    step="0.1"
-                  />
+        <div className="premium-modal-overlay">
+          <div className="premium-modal-container" style={{ width: '800px' }}>
+            <button className="modal-close-btn" onClick={resetForm}>✕</button>
+
+            <div className="modal-image-sidebar" style={{ width: '280px', background: 'linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%)' }}>
+              <div style={{ padding: '20px', textAlign: 'center', width: '100%' }}>
+                <div style={{ width: '100px', height: '100px', borderRadius: '30px', background: 'rgba(139, 92, 246, 0.1)', color: 'var(--accent-purple)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '3rem', margin: '0 auto 20px', border: '2px solid rgba(139, 92, 246, 0.2)' }}>
+                  📝
                 </div>
-                <div className="form-group half">
-                  <label>Weight (%)</label>
-                  <input
-                    type="number"
-                    value={formData.weight}
-                    onChange={e => setFormData({ ...formData, weight: parseFloat(e.target.value) })}
-                    required
-                    min="0"
-                    max="100"
-                    step="0.1"
-                  />
-                </div>
+                <h3 style={{ fontSize: '1.5rem', margin: '0' }}>{formData.name || 'New Criterion'}</h3>
+                <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Scoring Parameter</p>
               </div>
 
-              <div className="modal-actions">
-                <button type="button" onClick={resetForm} className="btn-secondary">Cancel</button>
-                <button type="submit" className="btn-primary">Save Criterion</button>
+              <div style={{ marginTop: '30px', width: '100%', padding: '0 10px' }}>
+                <div className="info-item">
+                  <label>Impact on Score</label>
+                  <div style={{ background: 'white', borderRadius: '16px', padding: '15px', border: '1px solid #e2e8f0', marginTop: '8px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                      <span style={{ color: '#64748b', fontSize: '0.75rem', fontWeight: 700 }}>Weight</span>
+                      <span style={{ color: 'var(--accent-purple)', fontWeight: 800 }}>{formData.weight}%</span>
+                    </div>
+                    <div style={{ height: '6px', background: '#f1f5f9', borderRadius: '3px', overflow: 'hidden' }}>
+                      <div style={{ height: '100%', width: `${formData.weight}%`, background: 'var(--accent-purple)' }}></div>
+                    </div>
+                  </div>
+                </div>
               </div>
-            </form>
-            {error && <div className="error-message" style={{ color: '#ef4444', marginTop: '10px' }}>{error}</div>}
+            </div>
+
+            <div className="modal-fields-content">
+              <div className="modal-header-text">
+                <h2>{editingId ? 'Edit Scoring Rules' : 'Initialize New Criterion'}</h2>
+                <p>Define how judges will evaluate contestants for this stage.</p>
+              </div>
+
+              <form onSubmit={handleSubmit} style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                <div className="form-section-header">
+                  <span style={{ fontSize: '1rem' }}>📋</span> BASIC DETAILS
+                </div>
+
+                <div className="premium-field">
+                  <label className="label">Criterion Name</label>
+                  <input
+                    type="text"
+                    className="premium-input"
+                    value={formData.name}
+                    onChange={e => setFormData({ ...formData, name: e.target.value })}
+                    placeholder="e.g. Stage Presence & Carriage"
+                    required
+                  />
+                </div>
+
+                <div className="grid-2-col" style={{ marginTop: '15px' }}>
+                  <div className="premium-field">
+                    <label className="label">Max Points</label>
+                    <input
+                      type="number"
+                      className="premium-input"
+                      value={formData.max_score}
+                      onChange={e => setFormData({ ...formData, max_score: parseFloat(e.target.value) })}
+                      required
+                      min="1"
+                    />
+                  </div>
+                  <div className="premium-field">
+                    <label className="label">Weight Percentage (%)</label>
+                    <input
+                      type="number"
+                      className="premium-input"
+                      value={formData.weight}
+                      onChange={e => setFormData({ ...formData, weight: parseFloat(e.target.value) })}
+                      required
+                      min="0"
+                      max="100"
+                    />
+                  </div>
+                </div>
+
+                <div className="form-section-header">
+                  <span style={{ fontSize: '1rem' }}>📝</span> JUDGING INSTRUCTIONS
+                </div>
+
+                <div className="premium-field">
+                  <label className="label">Detailed Description</label>
+                  <textarea
+                    className="premium-input textarea-premium"
+                    value={formData.description}
+                    onChange={e => setFormData({ ...formData, description: e.target.value })}
+                    placeholder="Provide instructions for judges on how to score this criterion..."
+                    rows="4"
+                  />
+                </div>
+
+                <div className="premium-modal-footer">
+                  <div />
+                  <div className="footer-actions-right">
+                    <button type="button" onClick={resetForm} className="btn-premium-cancel">Cancel</button>
+                    <button type="submit" className="btn-premium-save">
+                      {editingId ? '💾 Update Criterion' : '➕ Create Criterion'}
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
           </div>
         </div>
       )}
 
       {/* Delete Confirmation Modal */}
       {deleteConfirmationId && (
-        <div className="modal-overlay">
-          <div className="modal-content glass-panel" style={{ maxWidth: '400px', textAlign: 'center' }}>
-            <h3 style={{ color: '#ef4444' }}>Confirm Deletion</h3>
-            <p style={{ color: '#cbd5e1', marginBottom: '25px' }}>
-              Are you sure you want to delete this criterion? This action cannot be undone.
+        <div className="premium-modal-overlay">
+          <div className="premium-modal-container" style={{ width: '400px', flexDirection: 'column', padding: '30px', textAlign: 'center' }}>
+            <div style={{ fontSize: '3rem', marginBottom: '15px' }}>⚠️</div>
+            <h3 style={{ margin: '0 0 10px', fontSize: '1.4rem', color: '#1e293b' }}>Confirm Removal</h3>
+            <p style={{ color: '#64748b', marginBottom: '25px', fontSize: '0.95rem', lineHeight: '1.5' }}>
+              Are you sure you want to delete this criterion? <br />
+              <span style={{ color: '#ef4444', fontWeight: 600 }}>This will also remove any scores already submitted for this criterion.</span>
             </p>
-            <div className="modal-actions" style={{ justifyContent: 'center' }}>
-              <button onClick={cancelDelete} className="btn-secondary">Cancel</button>
+            <div style={{ display: 'flex', gap: '15px', justifyContent: 'center' }}>
+              <button onClick={() => setDeleteConfirmationId(null)} className="btn-premium-cancel" style={{ flex: 1 }}>Cancel</button>
               <button
                 onClick={confirmDelete}
-                className="btn-primary"
-                style={{ background: '#ef4444', borderColor: '#ef4444' }}
+                className="btn-premium-save"
+                style={{ background: '#ef4444', flex: 1, boxShadow: '0 4px 12px rgba(239, 68, 68, 0.2)' }}
               >
                 Delete
               </button>
