@@ -543,9 +543,18 @@ function JudgeScoring() {
                     />
 
                     <div className="contestant-header">
-                      <div>
-                        <h3>{contestant.name}</h3>
-                        <p style={{ color: '#94abce', fontSize: '0.85rem' }}>#{contestant.pageant_number} • {contestant.description}</p>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+                        <div className="contestant-avatar-small">
+                          {contestant.image_url ? (
+                            <img src={contestant.image_url} alt={contestant.name} />
+                          ) : (
+                            <span role="img" aria-label="avatar">👤</span>
+                          )}
+                        </div>
+                        <div>
+                          <h3>{contestant.name}</h3>
+                          <p style={{ color: '#94abce', fontSize: '0.85rem' }}>#{contestant.pageant_number} • {contestant.description}</p>
+                        </div>
                       </div>
 
                       <button

@@ -226,7 +226,7 @@ func main() {
 		ReadTimeout:  15 * time.Second,
 	}
 
-	log.Printf("Server starting on port %s (NEW LOGIC V2)", port)
+	log.Printf("Server starting on port %s (NEW LOGIC V3)", port)
 	log.Printf("Admin Key: %s", adminKey)
 	log.Fatal(srv.ListenAndServe())
 }

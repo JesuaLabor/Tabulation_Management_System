@@ -1,4 +1,4 @@
-2026/02/20 08:45:31 Successfully connected to MongoDB
-2026/02/20 08:45:31 Successfully created unique index on scores collection
-2026/02/20 08:45:31 Server starting on port 8081 (NEW LOGIC V2)
-2026/02/20 08:45:31 Admin Key: admin-secret-key
+2026/02/21 00:30:10 Successfully connected to MongoDB
+2026/02/21 00:30:10 Successfully created unique index on scores collection
+2026/02/21 00:30:10 Server starting on port 8081 (NEW LOGIC V3)
+2026/02/21 00:30:10 Admin Key: admin-secret-key

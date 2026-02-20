@@ -7,17 +7,19 @@ function ContestantManager() {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [viewMode, setViewMode] = useState('grid'); // 'grid' or 'list'
 
   // Status & Filter
   const [filterStatus, setFilterStatus] = useState('All'); // All, Active, Eliminated
 
   const [formData, setFormData] = useState({
-    pageant_number: 0,
+    pageant_number: 1,
     name: '',
-    age: 0,
+    age: 18,
     description: '',
     category: '',
-    status: 'Active'
+    status: 'Active',
+    image_url: ''
   });
 
   // Modal helpers
@@ -33,7 +35,6 @@ function ContestantManager() {
       setContestants(response.data || []);
     } catch (error) {
       console.error('Error fetching contestants:', error);
-      // alert('Error fetching contestants: ' + error.message);
     }
   };
 
@@ -73,7 +74,8 @@ function ContestantManager() {
       age: contestant.age,
       description: contestant.description || '',
       category: contestant.category || '',
-      status: contestant.status || 'Active'
+      status: contestant.status || 'Active',
+      image_url: contestant.image_url || ''
     });
     setEditingId(contestant.id);
     setShowForm(true);
@@ -96,12 +98,13 @@ function ContestantManager() {
 
   const resetForm = () => {
     setFormData({
-      pageant_number: 0,
+      pageant_number: contestants.length + 1,
       name: '',
-      age: 0,
+      age: 18,
       description: '',
       category: '',
-      status: 'Active'
+      status: 'Active',
+      image_url: ''
     });
     setEditingId(null);
     setShowForm(false);
@@ -121,7 +124,7 @@ function ContestantManager() {
           <span className="search-icon">🔍</span>
           <input
             type="text"
-            placeholder="Search by name or ID..."
+            placeholder="Search by name, ID or #..."
             value={searchTerm}
             onChange={handleSearch}
             className="search-input-modern"
@@ -129,7 +132,6 @@ function ContestantManager() {
         </div>
 
         <button className="filter-btn" onClick={() => {
-          // Simple toggle for demo, or open a dropdown in future
           const nextState = filterStatus === 'All' ? 'Active' : (filterStatus === 'Active' ? 'Eliminated' : 'All');
           setFilterStatus(nextState);
         }}>
@@ -137,181 +139,347 @@ function ContestantManager() {
           Filter: {filterStatus}
         </button>
 
+        <div className="grid-list-toggle">
+          <button
+            className={`toggle-btn ${viewMode === 'list' ? 'active' : ''}`}
+            onClick={() => setViewMode('list')}
+            title="List View"
+          >
+            ☰
+          </button>
+          <button
+            className={`toggle-btn ${viewMode === 'grid' ? 'active' : ''}`}
+            onClick={() => setViewMode('grid')}
+            title="Grid View"
+          >
+            ⠿
+          </button>
+        </div>
+
         <button className="add-btn" onClick={() => { resetForm(); setShowForm(true); }}>
           <span style={{ fontSize: '1.2rem' }}>+</span>
           Add Contestant
         </button>
       </div>
 
-      {/* Contestant List Card */}
-      <div className="contestants-list-card">
-        <div className="list-header-row">
-          <div>CONTESTANT</div>
-          <div>CATEGORY</div>
-          <div>STATUS</div>
-          <div style={{ textAlign: 'right' }}>ACTIONS</div>
-        </div>
+      {/* Main Content Area */}
+      {viewMode === 'grid' ? (
+        <div className="contestants-grid">
+          {/* Add New Card */}
+          <div className="contestant-card-modern add-contestant-card" onClick={() => { resetForm(); setShowForm(true); }}>
+            <div className="plus-icon-circle">+</div>
+            <span>Add New Contestant</span>
+          </div>
 
-        <div className="list-body">
-          {filteredContestants.length === 0 ? (
-            <div className="no-data-msg" style={{ border: 'none', padding: '60px' }}>
-              No contestants found matching criteria.
-            </div>
-          ) : (
-            filteredContestants.map((c) => (
-              <div key={c.id} className="contestant-row">
-                {/* Contestant Column */}
-                <div className="col-contestant">
-                  <div className="avatar-circle">
-                    {/* Placeholder avatar based on ID hash or just generic */}
-                    <span role="img" aria-label="avatar">👤</span>
-                  </div>
-                  <div className="info-block">
-                    <h4>{c.name}</h4>
-                    <div className="meta-text">
-                      <span className="id-badge">#{String(c.pageant_number).padStart(3, '0')}</span>
-                      ID: {c.id.substring(c.id.length - 6).toUpperCase()}
-                    </div>
-                  </div>
-                </div>
+          {filteredContestants.map((c) => (
+            <div key={c.id} className="contestant-card-modern">
+              <div className="card-actions-overlay">
+                <button onClick={() => handleEdit(c)} className="btn-icon">✏️</button>
+                <button onClick={() => handleDelete(c.id)} className="btn-icon delete">🗑️</button>
+              </div>
 
-                {/* Category Column */}
-                <div>
-                  {c.category ? (
-                    <span className="badge-category">{c.category}</span>
+              <div className="card-avatar-wrapper">
+                <div className="avatar-circle">
+                  {c.image_url ? (
+                    <img src={c.image_url} alt={c.name} className="avatar-img" />
                   ) : (
-                    <span className="meta-text">-</span>
+                    <span role="img" aria-label="avatar" style={{ fontSize: '2.5rem' }}>👤</span>
                   )}
                 </div>
+                <div className={`status-dot ${c.status?.toLowerCase() === 'active' ? 'active' : 'eliminated'}`}></div>
+              </div>
 
-                {/* Status Column */}
-                <div>
-                  <span className={`badge-status ${c.status?.toLowerCase() || 'active'}`}>
-                    {c.status === 'Active' ? '◎ Active' : (c.status === 'Eliminated' ? '⊘ Eliminated' : c.status)}
-                  </span>
-                </div>
-
-                {/* Actions Column */}
-                <div className="actions-cell">
-                  <button onClick={() => handleEdit(c)} className="btn-icon">✏️</button>
-                  <button
-                    onClick={() => handleDelete(c.id)}
-                    className="btn-icon delete"
-                    title="Delete Contestant"
-                  >
-                    🗑️
-                  </button>
+              <div className="card-info">
+                <h3>{c.name}</h3>
+                <div className="card-meta">
+                  <div className="contestant-no-badge">
+                    <span className="no-label">#</span>
+                    {c.pageant_number || '-'}
+                  </div>
+                  <span className="meta-text">ID: {c.id.substring(c.id.length - 6).toUpperCase()}</span>
                 </div>
               </div>
-            ))
-          )}
+
+              <div className="card-category-section">
+                <div className="card-category-label">
+                  <span>CATEGORY</span>
+                  <span>{c.category || '-'}</span>
+                </div>
+                <span className={`badge-status ${c.status?.toLowerCase() || 'active'}`}>
+                  {c.status?.toUpperCase() || 'ACTIVE'}
+                </span>
+              </div>
+            </div>
+          ))}
         </div>
-      </div>
+      ) : (
+        /* Original List View */
+        <div className="contestants-list-card">
+          <div className="list-header-row">
+            <div>CONTESTANT</div>
+            <div>CATEGORY</div>
+            <div>STATUS</div>
+            <div style={{ textAlign: 'right' }}>ACTIONS</div>
+          </div>
 
-      {/* Add/Edit Modal */}
-      {showForm && (
-        <div className="modal-overlay">
-          <div className="modal-content glass-panel" style={{ width: '500px' }}>
-            <h3>{editingId ? 'Edit Contestant' : 'New Contestant'}</h3>
-            <form onSubmit={handleSubmit}>
-              <div className="form-row">
-                <div className="form-group half" style={{ flex: '0 0 100px' }}>
-                  <label>Number</label>
-                  <input
-                    type="number"
-                    value={formData.pageant_number}
-                    onChange={e => setFormData({ ...formData, pageant_number: parseInt(e.target.value) })}
-                    required
-                    min="1"
-                  />
+          <div className="list-body">
+            {filteredContestants.length === 0 ? (
+              <div className="no-data-msg" style={{ border: 'none', padding: '60px' }}>
+                No contestants found matching criteria.
+              </div>
+            ) : (
+              filteredContestants.map((c) => (
+                <div key={c.id} className="contestant-row">
+                  <div className="col-contestant">
+                    <div className="avatar-circle">
+                      {c.image_url ? (
+                        <img src={c.image_url} alt={c.name} className="avatar-img" />
+                      ) : (
+                        <span role="img" aria-label="avatar">👤</span>
+                      )}
+                    </div>
+                    <div className="info-block">
+                      <h4>{c.name}</h4>
+                      <div className="meta-text">
+                        <span className="id-badge">#{c.pageant_number}</span>
+                        ID: {c.id.substring(c.id.length - 6).toUpperCase()}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    {c.category ? (
+                      <span className="badge-category">{c.category}</span>
+                    ) : (
+                      <span className="meta-text">-</span>
+                    )}
+                  </div>
+
+                  <div>
+                    <span className={`badge-status ${c.status?.toLowerCase() || 'active'}`}>
+                      {c.status === 'Active' ? '◎ Active' : (c.status === 'Eliminated' ? '⊘ Eliminated' : c.status)}
+                    </span>
+                  </div>
+
+                  <div className="actions-cell">
+                    <button onClick={() => handleEdit(c)} className="btn-icon">✏️</button>
+                    <button
+                      onClick={() => handleDelete(c.id)}
+                      className="btn-icon delete"
+                      title="Delete Contestant"
+                    >
+                      🗑️
+                    </button>
+                  </div>
                 </div>
-                <div className="form-group" style={{ flex: 1 }}>
-                  <label>Full Name</label>
-                  <input
-                    type="text"
-                    value={formData.name}
-                    onChange={e => setFormData({ ...formData, name: e.target.value })}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="form-row">
-                <div className="form-group half">
-                  <label>Category</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Vocal Solo"
-                    value={formData.category}
-                    onChange={e => setFormData({ ...formData, category: e.target.value })}
-                  />
-                </div>
-                <div className="form-group half">
-                  <label>Age</label>
-                  <input
-                    type="number"
-                    value={formData.age}
-                    onChange={e => setFormData({ ...formData, age: parseInt(e.target.value) })}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="form-group">
-                <label>Description / Bio</label>
-                <textarea
-                  value={formData.description}
-                  onChange={e => setFormData({ ...formData, description: e.target.value })}
-                  rows="3"
-                />
-              </div>
-
-              <div className="form-group">
-                <label>Status</label>
-                <select
-                  value={formData.status}
-                  onChange={e => setFormData({ ...formData, status: e.target.value })}
-                  style={{ width: '100%', padding: '10px', background: 'rgba(15,23,42,0.6)', border: '1px solid rgba(255,255,255,0.1)', color: 'white', borderRadius: '8px' }}
-                >
-                  <option value="Active">Active</option>
-                  <option value="Eliminated">Eliminated</option>
-                  <option value="Withdrawn">Withdrawn</option>
-                </select>
-              </div>
-
-              <div className="modal-actions">
-                {editingId && (
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(editingId)}
-                    className="btn-secondary"
-                    style={{ marginRight: 'auto', color: '#ef4444', borderColor: 'rgba(239, 68, 68, 0.3)' }}
-                  >
-                    Delete
-                  </button>
-                )}
-                <button type="button" onClick={resetForm} className="btn-secondary">Cancel</button>
-                <button type="submit" className="btn-primary">Save Changes</button>
-              </div>
-            </form>
+              ))
+            )}
           </div>
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
+      {/* Add/Edit Modal - Premium Version */}
+      {showForm && (
+        <div className="premium-modal-overlay">
+          <div className="premium-modal-container">
+            <button className="modal-close-btn" onClick={resetForm}>✕</button>
+
+            {/* Left Sidebar: Image */}
+            <div className="modal-image-sidebar">
+              <div className="large-image-preview">
+                {formData.image_url ? (
+                  <img src={formData.image_url} alt="Preview" />
+                ) : (
+                  <span>👤</span>
+                )}
+              </div>
+
+              <div className="image-controls-section" style={{ textAlign: 'center' }}>
+                <input
+                  id="premiumImageUpload"
+                  type="file"
+                  accept="image/*"
+                  onChange={e => {
+                    const file = e.target.files[0];
+                    if (file) {
+                      const reader = new FileReader();
+                      reader.onloadend = () => {
+                        setFormData({ ...formData, image_url: reader.result });
+                      };
+                      reader.readAsDataURL(file);
+                    }
+                  }}
+                  style={{ display: 'none' }}
+                />
+
+                <h4 style={{ color: '#475569', margin: '0 0 10px', fontSize: '0.9rem' }}>Contestant Portrait</h4>
+                <p style={{ color: '#94a3b8', fontSize: '0.75rem', marginBottom: '20px' }}>
+                  Recommended: Square image, <br /> max 5MB
+                </p>
+
+                <button
+                  type="button"
+                  className="premium-btn-save"
+                  onClick={() => document.getElementById('premiumImageUpload').click()}
+                  style={{ width: '100%', justifyContent: 'center', background: '#f1f5f9', color: '#475569', boxShadow: 'none', border: '1px solid #e2e8f0' }}
+                >
+                  � {formData.image_url ? 'Change Photo' : 'Upload Photo'}
+                </button>
+
+                {formData.image_url && formData.image_url.startsWith('data:') && (
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px', marginTop: '12px' }}>
+                    <span style={{ color: '#10b981', fontSize: '0.8rem' }}>●</span>
+                    <span style={{ fontSize: '0.7rem', color: '#10b981', fontWeight: 600 }}>File Ready</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Right Content: Fields */}
+            <div className="modal-fields-content">
+              <div className="modal-header-text">
+                <h2>{editingId ? 'Edit Contestant' : 'New Contestant'}</h2>
+                <p>Update contestant details and information.</p>
+              </div>
+
+              <form onSubmit={handleSubmit} style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                {/* Section: Basic Info */}
+                <div className="form-section-header">
+                  <span style={{ fontSize: '1rem' }}>👤</span> BASIC INFO
+                </div>
+
+                <div className="premium-input-grid">
+                  <div className="premium-field">
+                    <label className="label"> Number</label>
+                    <div className="prefix-input-wrapper">
+                      <span className="input-prefix">#</span>
+                      <input
+                        type="number"
+                        className="premium-input"
+                        value={formData.pageant_number}
+                        onChange={e => setFormData({ ...formData, pageant_number: parseInt(e.target.value) || 0 })}
+                        required
+                        min="1"
+                      />
+                    </div>
+                  </div>
+                  <div className="premium-field">
+                    <label className="label">Full Name</label>
+                    <input
+                      type="text"
+                      className="premium-input"
+                      placeholder="e.g. Jane Doe"
+                      value={formData.name}
+                      onChange={e => setFormData({ ...formData, name: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div className="premium-field">
+                    <label className="label">Age</label>
+                    <input
+                      type="number"
+                      className="premium-input"
+                      value={formData.age}
+                      onChange={e => setFormData({ ...formData, age: parseInt(e.target.value) || 0 })}
+                      required
+                    />
+                  </div>
+                </div>
+
+                {/* Section: Competition Details */}
+                <div className="form-section-header">
+                  <span style={{ fontSize: '1rem' }}>🏆</span> COMPETITION DETAILS
+                </div>
+
+                <div className="grid-2-col">
+                  <div className="premium-field">
+                    <label className="label">Category</label>
+                    <input
+                      type="text"
+                      className="premium-input"
+                      placeholder="e.g. Miss World"
+                      value={formData.category}
+                      onChange={e => setFormData({ ...formData, category: e.target.value })}
+                    />
+                  </div>
+                  <div className="premium-field">
+                    <label className="label">Status</label>
+                    <div className="select-with-indicator">
+                      <select
+                        className="premium-input"
+                        value={formData.status}
+                        onChange={e => setFormData({ ...formData, status: e.target.value })}
+                        style={{ appearance: 'none' }}
+                      >
+                        <option value="Active">Active</option>
+                        <option value="Eliminated">Eliminated</option>
+                        <option value="Withdrawn">Withdrawn</option>
+                      </select>
+                      {formData.status === 'Active' && <span className="status-active-indicator" style={{ pointerEvents: 'none' }}>✅</span>}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Section: Biography */}
+                <div className="form-section-header">
+                  <span style={{ fontSize: '1rem' }}>📝</span> BIOGRAPHY
+                </div>
+                <div className="premium-field">
+                  <textarea
+                    className="premium-input textarea-premium"
+                    placeholder="Brief description or bio..."
+                    value={formData.description}
+                    onChange={e => setFormData({ ...formData, description: e.target.value })}
+                    maxLength="500"
+                  />
+                  <span className="char-counter">{formData.description.length}/500 characters</span>
+                </div>
+
+                {/* Footer Actions */}
+                <div className="premium-modal-footer">
+                  {editingId ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (window.confirm('Are you sure you want to delete this contestant?')) {
+                          confirmDelete();
+                        }
+                      }}
+                      className="btn-delete-premium"
+                    >
+                      🗑️ Delete Contestant
+                    </button>
+                  ) : <div></div>}
+
+                  <div className="footer-actions-right">
+                    <button type="button" onClick={resetForm} className="btn-premium-cancel">Cancel</button>
+                    <button type="submit" className="btn-premium-save">
+                      💾 {editingId ? 'Save Changes' : 'Create Contestant'}
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal - Premium Style */}
       {deleteConfirmationId && (
-        <div className="modal-overlay">
-          <div className="modal-content glass-panel" style={{ maxWidth: '400px', textAlign: 'center' }}>
-            <h3 style={{ color: '#ef4444' }}>Delete Contestant</h3>
-            <p style={{ color: '#cbd5e1', marginBottom: '25px' }}>
-              Are you sure you want to delete this contestant? This will remove all their scores and history.
+        <div className="premium-modal-overlay">
+          <div className="premium-modal-container" style={{ width: '400px', flexDirection: 'column', padding: '30px', textAlign: 'center' }}>
+            <div style={{ fontSize: '3rem', marginBottom: '15px' }}>⚠️</div>
+            <h3 style={{ margin: '0 0 10px', fontSize: '1.4rem', color: '#1e293b' }}>Confirm Deletion</h3>
+            <p style={{ color: '#64748b', marginBottom: '25px', fontSize: '0.95rem', lineHeight: '1.5' }}>
+              Are you sure you want to delete this contestant? <br />
+              <span style={{ color: '#ef4444', fontWeight: 600 }}>This action cannot be undone.</span>
             </p>
-            <div className="modal-actions" style={{ justifyContent: 'center' }}>
-              <button onClick={() => setDeleteConfirmationId(null)} className="btn-secondary">Cancel</button>
+            <div style={{ display: 'flex', gap: '15px', justifyContent: 'center' }}>
+              <button onClick={() => setDeleteConfirmationId(null)} className="btn-premium-cancel" style={{ flex: 1 }}>Cancel</button>
               <button
                 onClick={confirmDelete}
-                className="btn-primary"
-                style={{ background: '#ef4444', borderColor: '#ef4444' }}
+                className="btn-premium-save"
+                style={{ background: '#ef4444', flex: 1, boxShadow: '0 4px 12px rgba(239, 68, 68, 0.2)' }}
               >
                 Delete
               </button>
