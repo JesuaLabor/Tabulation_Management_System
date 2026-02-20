@@ -1,0 +1,52 @@
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: pageant-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: pageant_tabulation
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - pageant-network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: pageant-backend
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      MONGO_URI: mongodb://mongodb:27017
+      DB_NAME: pageant_tabulation
+      PORT: 8080
+      ADMIN_KEY: admin-secret-key
+    depends_on:
+      - mongodb
+    networks:
+      - pageant-network
+
+  # Nginx serves frontend and proxies API calls to backend
+  nginx:
+    build:
+      context: .
+      dockerfile: Dockerfile.nginx
+    container_name: pageant-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - pageant-network
+
+volumes:
+  mongodb_data:
+
+networks:
+  pageant-network:
+    driver: bridge

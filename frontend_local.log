@@ -1,0 +1,61 @@
+
+> frontend@0.1.0 start
+> react-scripts start
+
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+Attempting to bind to HOST environment variable: 0.0.0.0
+If this was unintentional, check that you haven't mistakenly set it in your shell.
+Learn more here: https://cra.link/advanced-config
+
+[HPM] Proxy created: /  -> http://localhost:8081
+(node:12636) [DEP_WEBPACK_DEV_SERVER_ON_AFTER_SETUP_MIDDLEWARE] DeprecationWarning: 'onAfterSetupMiddleware' option is deprecated. Please use the 'setupMiddlewares' option.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:12636) [DEP_WEBPACK_DEV_SERVER_ON_BEFORE_SETUP_MIDDLEWARE] DeprecationWarning: 'onBeforeSetupMiddleware' option is deprecated. Please use the 'setupMiddlewares' option.
+Starting the development server...
+
+Compiled with warnings.
+
+[eslint] 
+src/components/admin/AuditTrail.js
+  Line 21:6:  React Hook useEffect has a missing dependency: 'applyFilters'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+src/components/admin/BrandingManager.js
+  Line 7:12:  'activeBranding' is assigned a value but never used  no-unused-vars
+
+src/components/admin/ChiefAdjudicator.js
+  Line 10:27:  'setSelectedRound' is assigned a value but never used                                                            no-unused-vars
+  Line 11:12:  'rounds' is assigned a value but never used                                                                      no-unused-vars
+  Line 19:8:   React Hook useEffect has a missing dependency: 'fetchAllData'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+src/components/admin/RoundManager.js
+  Line 10:10:  'error' is assigned a value but never used  no-unused-vars
+
+src/components/judge/JudgeScoring.js
+  Line 15:10:   'existingScores' is assigned a value but never used                                                                                    no-unused-vars
+  Line 156:6:   React Hook useEffect has missing dependencies: 'fetchData' and 'syncOfflineQueue'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+  Line 175:11:  'isReadOnly' is assigned a value but never used                                                                                        no-unused-vars
+
+Search for the keywords to learn more about each warning.
+To ignore, add // eslint-disable-next-line to the line before.
+
+WARNING in [eslint] 
+src/components/admin/AuditTrail.js
+  Line 21:6:  React Hook useEffect has a missing dependency: 'applyFilters'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+src/components/admin/BrandingManager.js
+  Line 7:12:  'activeBranding' is assigned a value but never used  no-unused-vars
+
+src/components/admin/ChiefAdjudicator.js
+  Line 10:27:  'setSelectedRound' is assigned a value but never used                                                            no-unused-vars
+  Line 11:12:  'rounds' is assigned a value but never used                                                                      no-unused-vars
+  Line 19:8:   React Hook useEffect has a missing dependency: 'fetchAllData'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+src/components/admin/RoundManager.js
+  Line 10:10:  'error' is assigned a value but never used  no-unused-vars
+
+src/components/judge/JudgeScoring.js
+  Line 15:10:   'existingScores' is assigned a value but never used                                                                                    no-unused-vars
+  Line 156:6:   React Hook useEffect has missing dependencies: 'fetchData' and 'syncOfflineQueue'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+  Line 175:11:  'isReadOnly' is assigned a value but never used                                                                                        no-unused-vars
+
+webpack compiled with 1 warning

@@ -1,0 +1,318 @@
+/* Chief Adjudicator Monitor Styles */
+.monitor-container {
+    padding: 0;
+}
+
+.monitor-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+}
+
+.monitor-header h2 {
+    margin: 0 0 5px 0;
+    font-size: 1.8rem;
+    color: white;
+}
+
+.monitor-header p {
+    margin: 0;
+    color: #94abce;
+    font-size: 0.95rem;
+}
+
+.monitor-controls {
+    display: flex;
+    gap: 15px;
+}
+
+.refresh-select {
+    padding: 10px 15px;
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    color: white;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+/* Alert Section */
+.alert-section {
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 30px;
+}
+
+.alert-section h3 {
+    margin: 0 0 20px 0;
+    color: #fca5a5;
+    font-size: 1.2rem;
+}
+
+.deviation-list {
+    display: grid;
+    gap: 15px;
+}
+
+.deviation-card {
+    background: rgba(30, 41, 59, 0.6);
+    border-left: 4px solid #f59e0b;
+    border-radius: 8px;
+    padding: 15px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.deviation-card.high {
+    border-left-color: #ef4444;
+    background: rgba(239, 68, 68, 0.1);
+}
+
+.deviation-info {
+    flex-grow: 1;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: #cbd5e1;
+}
+
+.deviation-info strong {
+    color: white;
+}
+
+.deviation-stats {
+    display: flex;
+    gap: 20px;
+}
+
+.stat {
+    text-align: center;
+}
+
+.stat-label {
+    display: block;
+    font-size: 0.75rem;
+    color: #64748b;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+}
+
+.stat-value {
+    display: block;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: white;
+}
+
+.stat-value.danger {
+    color: #ef4444;
+}
+
+/* Judge Overview */
+.judges-overview {
+    margin-bottom: 30px;
+}
+
+.judges-overview h3 {
+    margin: 0 0 20px 0;
+    font-size: 1.3rem;
+    color: white;
+}
+
+.judge-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 15px;
+}
+
+.judge-card {
+    background: rgba(30, 41, 59, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    transition: all 0.2s;
+}
+
+.judge-card:hover {
+    background: rgba(30, 41, 59, 0.6);
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+.judge-card.complete {
+    border-color: rgba(16, 185, 129, 0.3);
+    background: rgba(16, 185, 129, 0.05);
+}
+
+.judge-card.in-progress {
+    border-color: rgba(245, 158, 11, 0.3);
+}
+
+.judge-avatar {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: rgba(139, 92, 246, 0.2);
+    border: 2px solid rgba(139, 92, 246, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #8b5cf6;
+}
+
+.judge-info {
+    flex-grow: 1;
+}
+
+.judge-info h4 {
+    margin: 0 0 10px 0;
+    font-size: 1rem;
+    color: white;
+}
+
+.progress-bar-container {
+    width: 100%;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 5px;
+}
+
+.progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #8b5cf6, #6366f1);
+    transition: width 0.3s ease;
+}
+
+.judge-card.complete .progress-bar-fill {
+    background: #10b981;
+}
+
+.progress-text {
+    font-size: 0.8rem;
+    color: #94abce;
+}
+
+.status-indicator {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.status-indicator.complete {
+    background: rgba(16, 185, 129, 0.2);
+    color: #10b981;
+}
+
+.status-indicator.in-progress {
+    background: rgba(245, 158, 11, 0.2);
+    color: #f59e0b;
+}
+
+.status-indicator.not-started {
+    background: rgba(255, 255, 255, 0.05);
+    color: #64748b;
+}
+
+/* Scoring Matrix */
+.scoring-matrix-section {
+    margin-bottom: 30px;
+}
+
+.scoring-matrix-section h3 {
+    margin: 0 0 20px 0;
+    font-size: 1.3rem;
+    color: white;
+}
+
+.matrix-table-wrapper {
+    overflow-x: auto;
+    background: rgba(30, 41, 59, 0.4);
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.scoring-matrix {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.scoring-matrix thead {
+    background: rgba(15, 23, 42, 0.6);
+}
+
+.scoring-matrix th {
+    padding: 15px;
+    text-align: left;
+    color: #94abce;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.scoring-matrix td {
+    padding: 12px 15px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+}
+
+.contestant-cell {
+    color: white;
+    font-size: 0.9rem;
+}
+
+.contestant-cell strong {
+    color: #8b5cf6;
+    margin-right: 8px;
+}
+
+.matrix-cell {
+    text-align: center;
+    font-size: 1.2rem;
+}
+
+.matrix-cell.scored {
+    color: #10b981;
+}
+
+.matrix-cell.pending {
+    color: #64748b;
+}
+
+.scoring-matrix tbody tr:hover {
+    background: rgba(255, 255, 255, 0.02);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .monitor-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+    }
+
+    .deviation-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+    }
+
+    .deviation-stats {
+        width: 100%;
+        justify-content: space-around;
+    }
+}
