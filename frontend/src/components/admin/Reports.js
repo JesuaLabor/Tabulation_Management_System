@@ -1,5 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { adminAPI } from "../../services/api";
+import {
+  ResponsiveContainer, RadarChart, PolarGrid,
+  PolarAngleAxis, PolarRadiusAxis, Radar
+} from 'recharts';
 import "./AdminStyles.css";
 
 function Reports() {
@@ -8,6 +12,7 @@ function Reports() {
   const [criteriaScores, setCriteriaScores] = useState([]);
   const [roundScores, setRoundScores] = useState([]);
   const [cutScores, setCutScores] = useState([]);
+  const [scores, setScores] = useState([]); // Raw scores for consensus calculation
   const [judges, setJudges] = useState([]);
   const [criteria, setCriteria] = useState([]);
   const [rounds, setRounds] = useState([]);
@@ -18,704 +23,446 @@ function Reports() {
   const [selectedCut, setSelectedCut] = useState("");
   const [activeTab, setActiveTab] = useState("total");
   const [maxPossibleScore, setMaxPossibleScore] = useState(0);
+  const [analysisContestant, setAnalysisContestant] = useState(null);
 
   useEffect(() => {
-    fetchTotalScores();
-    fetchJudges();
-    fetchCriteria();
-    fetchRounds();
-    fetchCuts();
+    fetchInitialData();
   }, []);
 
-  const fetchTotalScores = async () => {
+  const fetchInitialData = async () => {
     try {
-      const response = await adminAPI.getTotalScores();
-      setTotalScores(response.data?.scores || []);
-      setMaxPossibleScore(response.data?.max_possible_weighted_score || 0);
+      const [totalRes, judgesRes, criteriaRes, roundsRes, cutsRes, allScoresRes] = await Promise.all([
+        adminAPI.getTotalScores(),
+        adminAPI.getJudges(),
+        adminAPI.getCriteria(),
+        adminAPI.getRounds(),
+        adminAPI.getCuts(),
+        adminAPI.getAllScores()
+      ]);
+
+      setTotalScores(totalRes.data?.scores || []);
+      setMaxPossibleScore(totalRes.data?.max_possible_weighted_score || 0);
+      setJudges(judgesRes.data || []);
+      setCriteria(criteriaRes.data || []);
+      setRounds(roundsRes.data || []);
+      setCuts(cutsRes.data || []);
+      setScores(allScoresRes.data || []);
     } catch (error) {
-      alert("Error fetching total scores: " + error.message);
+      console.error("Error fetching initial report data:", error);
     }
   };
 
-  const fetchJudges = async () => {
+  const fetchTabSpecificData = async (tab) => {
     try {
-      const response = await adminAPI.getJudges();
-      setJudges(response.data || []);
+      if (tab === "total") {
+        const res = await adminAPI.getTotalScores();
+        setTotalScores(res.data?.scores || []);
+        setMaxPossibleScore(res.data?.max_possible_weighted_score || 0);
+      } else if (tab === "round") {
+        const res = await adminAPI.getRoundScores(selectedRound);
+        setRoundScores(res.data?.scores || []);
+        setMaxPossibleScore(res.data?.max_possible_weighted_score || 0);
+      } else if (tab === "judge") {
+        const res = await adminAPI.getJudgeScores(selectedJudge);
+        setJudgeScores(res.data || []);
+      } else if (tab === "criteria") {
+        const res = await adminAPI.getCriteriaScores(selectedCriteria);
+        setCriteriaScores(res.data || []);
+      } else if (tab === "cut") {
+        const res = await adminAPI.getCutScores(selectedCut);
+        setCutScores(res.data?.scores || []);
+        setMaxPossibleScore(res.data?.max_possible_weighted_score || 0);
+      }
     } catch (error) {
-      console.error("Error fetching judges:", error);
+      console.error(`Error fetching data for ${tab}:`, error);
     }
   };
 
-  const fetchCriteria = async () => {
-    try {
-      const response = await adminAPI.getCriteria();
-      setCriteria(response.data || []);
-    } catch (error) {
-      console.error("Error fetching criteria:", error);
-    }
-  };
-
-  const fetchRounds = async () => {
-    try {
-      const response = await adminAPI.getRounds();
-      setRounds(response.data || []);
-    } catch (error) {
-      console.error("Error fetching rounds:", error);
-    }
-  };
-
-  const fetchCuts = async () => {
-    try {
-      const response = await adminAPI.getCuts();
-      setCuts(response.data || []);
-    } catch (error) {
-      console.error("Error fetching cuts:", error);
-    }
-  };
-
-  const fetchJudgeScores = async (judgeId = "") => {
-    try {
-      const response = await adminAPI.getJudgeScores(judgeId);
-      setJudgeScores(response.data || []);
-    } catch (error) {
-      alert("Error fetching judge scores: " + error.message);
-    }
-  };
-
-  const fetchCriteriaScores = async (criteriaId = "") => {
-    try {
-      const response = await adminAPI.getCriteriaScores(criteriaId);
-      setCriteriaScores(response.data || []);
-    } catch (error) {
-      alert("Error fetching criteria scores: " + error.message);
-    }
-  };
-
-  const fetchRoundScores = async (roundId = "") => {
-    try {
-      const response = await adminAPI.getRoundScores(roundId);
-      setRoundScores(response.data?.scores || []);
-      setMaxPossibleScore(response.data?.max_possible_weighted_score || 0);
-    } catch (error) {
-      alert("Error fetching round scores: " + error.message);
-    }
-  };
-
-  const fetchCutScores = async (cutId = "") => {
-    try {
-      const response = await adminAPI.getCutScores(cutId);
-      setCutScores(response.data?.scores || []);
-      setMaxPossibleScore(response.data?.max_possible_weighted_score || 0);
-    } catch (error) {
-      alert("Error fetching cut scores: " + error.message);
-    }
-  };
-
-  const handleJudgeChange = (judgeId) => {
-    setSelectedJudge(judgeId);
-    fetchJudgeScores(judgeId);
-  };
-
-  const handleCriteriaChange = (criteriaId) => {
-    setSelectedCriteria(criteriaId);
-    fetchCriteriaScores(criteriaId);
-  };
-
-  const handleRoundChange = (roundId) => {
-    setSelectedRound(roundId);
-    fetchRoundScores(roundId);
-  };
-
-  const handleCutChange = (cutId) => {
-    setSelectedCut(cutId);
-    fetchCutScores(cutId);
-  };
+  useEffect(() => {
+    fetchTabSpecificData(activeTab);
+  }, [activeTab, selectedRound, selectedJudge, selectedCriteria, selectedCut]);
 
   const handlePrint = async () => {
     try {
       let response;
-
       switch (activeTab) {
-        case "total":
-          response = await adminAPI.downloadTotalScoresPDF();
-          break;
-        case "round":
-          response = await adminAPI.downloadRoundScoresPDF(selectedRound);
-          break;
-        case "judge":
-          response = await adminAPI.downloadJudgeScoresPDF(selectedJudge);
-          break;
-        case "criteria":
-          response = await adminAPI.downloadCriteriaScoresPDF(selectedCriteria);
-          break;
-        case "cut":
-          response = await adminAPI.downloadCutScoresPDF(selectedCut);
-          break;
-        default:
-          return;
+        case "total": response = await adminAPI.downloadTotalScoresPDF(); break;
+        case "round": response = await adminAPI.downloadRoundScoresPDF(selectedRound); break;
+        case "judge": response = await adminAPI.downloadJudgeScoresPDF(selectedJudge); break;
+        case "criteria": response = await adminAPI.downloadCriteriaScoresPDF(selectedCriteria); break;
+        case "cut": response = await adminAPI.downloadCutScoresPDF(selectedCut); break;
+        default: return;
       }
 
-      // Create a blob from the response and trigger download
       const blob = new Blob([response.data], { type: "application/pdf" });
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-
-      // Set filename based on active tab
-      const date = new Date().toISOString().split("T")[0];
-      const filename = `${activeTab}-scores-${date}.pdf`;
-      link.setAttribute("download", filename);
-
+      link.setAttribute("download", `${activeTab}-reports-${new Date().getTime()}.pdf`);
       document.body.appendChild(link);
       link.click();
       link.remove();
-      window.URL.revokeObjectURL(url);
     } catch (error) {
-      alert("Error generating PDF: " + error.message);
+      alert("PDF Generation Failed: " + error.message);
     }
   };
 
+  // --- Intelligence Suite Logic ---
+
+  const getConsensus = (contestantId) => {
+    const contestantScores = scores.filter(s => s.contestant_id === contestantId);
+    if (!contestantScores.length) return { label: 'N/A', class: 'info' };
+
+    const judgeAverages = [];
+    const judgeGroups = {};
+    contestantScores.forEach(s => {
+      if (!judgeGroups[s.judge_id]) judgeGroups[s.judge_id] = [];
+      judgeGroups[s.judge_id].push(s.score);
+    });
+
+    Object.values(judgeGroups).forEach(group => {
+      const avg = group.reduce((a, b) => a + b, 0) / group.length;
+      judgeAverages.push(avg);
+    });
+
+    if (judgeAverages.length < 2) return { label: 'SINGLE VOTE', class: 'cons-high' };
+
+    const mean = judgeAverages.reduce((a, b) => a + b, 0) / judgeAverages.length;
+    const stdDev = Math.sqrt(judgeAverages.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / judgeAverages.length);
+
+    if (stdDev < 5) return { label: 'HIGH CONSENSUS', class: 'cons-high' };
+    if (stdDev < 15) return { label: 'SPLIT DECISION', class: 'cons-split' };
+    return { label: 'POLARIZED', class: 'cons-low' };
+  };
+
+  const isTied = (rankingList, currentScore, currentIndex) => {
+    const nextItem = rankingList[currentIndex + 1];
+    const prevItem = rankingList[currentIndex - 1];
+    return (nextItem && Math.abs(nextItem.weighted_score - currentScore) < 0.01) ||
+      (prevItem && Math.abs(prevItem.weighted_score - currentScore) < 0.01);
+  };
+
+  const getRadarData = (contestantId) => {
+    const cScores = scores.filter(s => s.contestant_id === contestantId);
+    const roundCrit = criteria.filter(c => c.round_id === (selectedRound || rounds[0]?.id));
+
+    return roundCrit.map(crit => {
+      const critScores = cScores.filter(s => s.criteria_id === crit.id);
+      const avg = critScores.length ? (critScores.reduce((a, b) => a + b.score, 0) / critScores.length) : 0;
+      return {
+        subject: crit.name,
+        A: (avg / crit.max_score) * 100,
+        fullMark: 100
+      };
+    });
+  };
+
+  const podiumContestants = useMemo(() => {
+    if (activeTab === "total") return totalScores.slice(0, 3);
+    if (activeTab === "round") return roundScores.slice(0, 3);
+    if (activeTab === "cut") return cutScores.slice(0, 3);
+    return [];
+  }, [totalScores, roundScores, cutScores, activeTab]);
+
   return (
     <div className="manager-container">
-      <div className="header">
-        <h2>Reports & Results</h2>
-        <button onClick={handlePrint} className="btn-primary">
-          Download PDF Report
-        </button>
+      {/* Premium Dashboard Header */}
+      <div className="report-controls-bar">
+        <div className="tab-nav-premium">
+          {['total', 'round', 'judge', 'criteria', 'cut', 'scoresheets'].map(tab => (
+            <button
+              key={tab}
+              className={`tab-btn-premium ${activeTab === tab ? 'active' : ''}`}
+              onClick={() => setActiveTab(tab)}
+            >
+              {tab === 'total' ? '🏆 Leaderboard' :
+                tab === 'round' ? '🔄 Rounds' :
+                  tab === 'judge' ? '⚖️ Jury' :
+                    tab === 'criteria' ? '📝 Criteria' :
+                      tab === 'cut' ? '✂️ Cuts' : '📋 Sheets'}
+            </button>
+          ))}
+        </div>
+
+        <div className="report-action-btns">
+          <button onClick={handlePrint} className="btn-report-download">
+            📥 Export Archive
+          </button>
+        </div>
       </div>
 
-      <div className="tabs">
-        <button
-          className={activeTab === "total" ? "tab active" : "tab"}
-          onClick={() => setActiveTab("total")}
-        >
-          Total Scores
-        </button>
-        <button
-          className={activeTab === "round" ? "tab active" : "tab"}
-          onClick={() => {
-            setActiveTab("round");
-            fetchRoundScores();
-          }}
-        >
-          Round Scores
-        </button>
-        <button
-          className={activeTab === "judge" ? "tab active" : "tab"}
-          onClick={() => {
-            setActiveTab("judge");
-            fetchJudgeScores();
-          }}
-        >
-          Judge Scores
-        </button>
-        <button
-          className={activeTab === "criteria" ? "tab active" : "tab"}
-          onClick={() => {
-            setActiveTab("criteria");
-            fetchCriteriaScores();
-          }}
-        >
-          Criteria Scores
-        </button>
-        <button
-          className={activeTab === "cut" ? "tab active" : "tab"}
-          onClick={() => {
-            setActiveTab("cut");
-            fetchCutScores();
-          }}
-        >
-          Cut Scores
-        </button>
-        <button
-          className={activeTab === "scoresheets" ? "tab active" : "tab"}
-          onClick={() => setActiveTab("scoresheets")}
-        >
-          📄 Score Sheets
-        </button>
-      </div>
-
-      {activeTab === "total" && (
-        <div className="report-section">
-          <div className="report-header">
-            <div>
-              <h3>🏆 Top Contestants by Weighted Score</h3>
-              <p className="report-subtitle">
-                Theoretical Maximum: <span className="max-score">{maxPossibleScore.toFixed(2)}</span>
-              </p>
+      {/* Winners Podium Summary */}
+      {podiumContestants.length > 0 && activeTab === 'total' && (
+        <div className="report-dashboard-grid">
+          {podiumContestants.map((c, i) => (
+            <div key={c.id || i} className={`winner-card-premium top-${i + 1}`} onClick={() => setAnalysisContestant(c)} style={{ cursor: 'pointer' }}>
+              <div className="winner-medal">{i === 0 ? '👑' : i === 1 ? '🥈' : '🥉'}</div>
+              <div className="podium-avatar">👤</div>
+              <h4 className="winner-name">{c.contestant_name}</h4>
+              <div className="winner-details">#{c.pageant_number} • Rank {i + 1}</div>
+              <div className="winner-score-pill">
+                {c.weighted_score?.toFixed(2)} <span style={{ fontSize: '0.7rem', opacity: 0.7 }}>PTS</span>
+              </div>
             </div>
+          ))}
+        </div>
+      )}
+
+      {/* Selection Filter Bar */}
+      {['round', 'judge', 'criteria', 'cut'].includes(activeTab) && (
+        <div className="filter-section" style={{ display: 'flex', alignItems: 'center', gap: '20px', background: 'rgba(15, 23, 42, 0.4)', padding: '20px', borderRadius: '16px', marginBottom: '30px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <span style={{ color: '#94a3b8', fontWeight: 700, fontSize: '0.85rem' }}>FILTER:</span>
           </div>
 
+          {activeTab === 'round' && (
+            <select className="premium-input" value={selectedRound} onChange={(e) => setSelectedRound(e.target.value)} style={{ maxWidth: '300px', margin: 0 }}>
+              <option value="">All Tournament Rounds</option>
+              {rounds.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+            </select>
+          )}
+
+          {activeTab === 'judge' && (
+            <select className="premium-input" value={selectedJudge} onChange={(e) => setSelectedJudge(e.target.value)} style={{ maxWidth: '300px', margin: 0 }}>
+              <option value="">All Jury Members</option>
+              {judges.map(j => <option key={j.id} value={j.id}>{j.name}</option>)}
+            </select>
+          )}
+
+          {activeTab === 'criteria' && (
+            <select className="premium-input" value={selectedCriteria} onChange={(e) => setSelectedCriteria(e.target.value)} style={{ maxWidth: '300px', margin: 0 }}>
+              <option value="">All Scoring Parameters</option>
+              {criteria.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          )}
+
+          {activeTab === 'cut' && (
+            <select className="premium-input" value={selectedCut} onChange={(e) => setSelectedCut(e.target.value)} style={{ maxWidth: '300px', margin: 0 }}>
+              <option value="">All Elimination Cuts</option>
+              {cuts.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          )}
+
+          <div style={{ marginLeft: 'auto', textAlign: 'right' }}>
+            <div style={{ color: '#64748b', fontSize: '0.6rem', fontWeight: 800 }}>THEORETICAL MAX</div>
+            <div style={{ color: 'var(--accent-purple)', fontWeight: 800, fontSize: '1.1rem' }}>{maxPossibleScore?.toFixed(2)}</div>
+          </div>
+        </div>
+      )}
+
+      {/* Main Data Table */}
+      {activeTab !== 'scoresheets' && (
+        <div className="report-section">
           <div className="table-container">
             <table className="modern-table">
               <thead>
-                <tr>
-                  <th className="rank-col">Rank</th>
-                  <th className="number-col">Pageant #</th>
-                  <th className="name-col">Name</th>
-                  <th className="score-col">Total Score</th>
-                  <th className="weighted-col">Weighted Score</th>
-                  <th className="percent-col">Score %</th>
-                  <th className="avg-col">Average Score</th>
-                </tr>
+                {activeTab === 'total' && (
+                  <tr>
+                    <th className="rank-col">Rank</th>
+                    <th className="number-col">#</th>
+                    <th className="name-col">Candidate</th>
+                    <th className="score-col">Raw pts</th>
+                    <th className="weighted-col">Weighted</th>
+                    <th className="percent-col">Consensus</th>
+                    <th className="avg-col">Audit</th>
+                  </tr>
+                )}
+                {(activeTab === 'round' || activeTab === 'cut') && (
+                  <tr>
+                    <th className="rank-col">Rank</th>
+                    <th className="round-col">{activeTab === 'round' ? 'Round' : 'Cut'}</th>
+                    <th className="number-col">#</th>
+                    <th className="name-col">Candidate</th>
+                    <th className="weighted-col">Weighted Total</th>
+                    <th className="percent-col">{activeTab === 'round' ? 'Momentum' : 'Status'}</th>
+                    <th className="avg-col">Normalized</th>
+                  </tr>
+                )}
+                {(activeTab === 'judge' || activeTab === 'criteria') && (
+                  <tr>
+                    <th className="judge-col">{activeTab === 'judge' ? 'Judge' : 'Criterion'}</th>
+                    <th className="number-col">#</th>
+                    <th className="name-col">Candidate</th>
+                    <th className="score-col">Total Pts</th>
+                    <th className="avg-col">Average</th>
+                  </tr>
+                )}
               </thead>
               <tbody>
-                {totalScores.length === 0 ? (
-                  <tr>
-                    <td colSpan="7" className="empty-state">
-                      No scores available yet. Judges haven't submitted scores.
-                    </td>
-                  </tr>
-                ) : (
-                  totalScores.map((score, index) => {
-                    const percentage = maxPossibleScore > 0
-                      ? ((score.weighted_score / maxPossibleScore) * 100).toFixed(2)
-                      : "0.00";
+                {(() => {
+                  const data = activeTab === 'total' ? totalScores :
+                    activeTab === 'round' ? roundScores :
+                      activeTab === 'judge' ? judgeScores :
+                        activeTab === 'criteria' ? criteriaScores :
+                          activeTab === 'cut' ? cutScores : [];
 
-                    return (
-                      <tr key={index} className={index < 3 ? `top-${index + 1}` : ''}>
-                        <td className="rank-col">
-                          <span className="rank-badge">{index + 1}</span>
-                        </td>
-                        <td className="number-col">#{score.pageant_number}</td>
-                        <td className="name-col">{score.contestant_name}</td>
-                        <td className="score-col">{score.total_score?.toFixed(2)}</td>
-                        <td className="weighted-col">
-                          <strong>{score.weighted_score?.toFixed(2)}</strong>
-                        </td>
-                        <td className="percent-col">
-                          <span className="percentage">{percentage}%</span>
-                        </td>
-                        <td className="avg-col">{score.average_score?.toFixed(2)}</td>
+                  if (data.length === 0) return <tr><td colSpan="10" className="empty-state">No data available for analysis.</td></tr>;
+
+                  const currentCut = cuts.find(c => c.id === selectedCut);
+                  const rows = [];
+
+                  data.forEach((item, idx) => {
+                    const consensus = getConsensus(item.contestant_id);
+                    const tied = isTied(data, item.weighted_score, idx);
+
+                    rows.push(
+                      <tr
+                        key={idx}
+                        className={`${tied ? 'tie-breaker-row' : ''} ${idx < 3 ? `top-${idx + 1}` : ''}`}
+                        onClick={() => setAnalysisContestant(item)}
+                        style={{ cursor: 'pointer' }}
+                      >
+                        {(activeTab === 'total' || activeTab === 'round' || activeTab === 'cut') && (
+                          <td className="rank-col">
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}>
+                              <span className="rank-badge">{item.rank || idx + 1}</span>
+                              {tied && <span className="tie-alert-icon">⚖️</span>}
+                            </div>
+                          </td>
+                        )}
+                        {activeTab === 'round' && <td className="round-col">{item.round_name}</td>}
+                        {activeTab === 'cut' && <td className="cut-col">{item.cut_name}</td>}
+                        {activeTab === 'judge' && <td className="judge-col">{item.judge_name}</td>}
+                        {activeTab === 'criteria' && <td className="criteria-col">{item.criteria_name}</td>}
+                        <td className="number-col"><span style={{ color: 'var(--accent-purple)', fontWeight: 800 }}>#{item.pageant_number}</span></td>
+                        <td className="name-col">{item.contestant_name}</td>
+
+                        {activeTab === 'total' && (
+                          <>
+                            <td className="score-col">{item.total_score?.toFixed(2)}</td>
+                            <td className="weighted-col" style={{ fontWeight: 800 }}>{item.weighted_score?.toFixed(2)}</td>
+                            <td className="percent-col"><span className={`consensus-pill ${consensus.class}`}>{consensus.label}</span></td>
+                            <td className="avg-col">{item.average_score?.toFixed(2)}</td>
+                          </>
+                        )}
+                        {(activeTab === 'round' || activeTab === 'cut') && (
+                          <>
+                            <td className="weighted-col" style={{ fontWeight: 800 }}>{item.weighted_score?.toFixed(2)}</td>
+                            <td className="percent-col">
+                              {activeTab === 'round' ? (
+                                <span className={`momentum-indicator ${idx < 5 ? 'momentum-up' : 'momentum-steady'}`}>{idx < 2 ? '▲ TOP TIer' : '• STABLE'}</span>
+                              ) : (
+                                <span className="status-pill-monitor" style={{
+                                  background: idx < (currentCut?.no_of_contestants || 100) ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)',
+                                  color: idx < (currentCut?.no_of_contestants || 100) ? '#10b981' : '#ef4444'
+                                }}>
+                                  {idx < (currentCut?.no_of_contestants || 100) ? 'ADVANCING' : 'BELOW CUT'}
+                                </span>
+                              )}
+                            </td>
+                            <td className="avg-col">{item.average_score?.toFixed(2)}</td>
+                          </>
+                        )}
+                        {(activeTab === 'judge' || activeTab === 'criteria') && (
+                          <>
+                            <td className="score-col" style={{ fontWeight: 800 }}>{item.total_score?.toFixed(2)}</td>
+                            <td className="avg-col">{item.average_score?.toFixed(2)}</td>
+                          </>
+                        )}
                       </tr>
                     );
-                  })
-                )}
+
+                    if (activeTab === 'cut' && currentCut && idx + 1 === currentCut.no_of_contestants) {
+                      rows.push(<tr key={`cut-off`} className="cut-off-line-row"><td colSpan="10" className="cut-off-marker"></td></tr>);
+                    }
+                  });
+                  return rows;
+                })()}
               </tbody>
             </table>
           </div>
         </div>
       )}
 
-      {activeTab === "round" && (
-        <div className="report-section">
-          <div className="filter-section">
-            <label>Filter by Round:</label>
-            <select
-              value={selectedRound}
-              onChange={(e) => handleRoundChange(e.target.value)}
-            >
-              <option value="">All Rounds</option>
-              {rounds.map((round) => (
-                <option key={round.id} value={round.id}>
-                  {round.name}
-                </option>
-              ))}
-            </select>
-          </div>
+      {/* Analysis Deep Dive Modal */}
+      {analysisContestant && (
+        <div className="premium-modal-overlay">
+          <div className="premium-modal-container" style={{ width: '850px', flexDirection: 'column', padding: '40px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '30px' }}>
+              <div>
+                <span style={{ color: 'var(--accent-purple)', fontWeight: 800, fontSize: '0.9rem' }}>CANDIDATE ANALYTICS</span>
+                <h2 style={{ margin: '5px 0 0', fontSize: '2.2rem', color: '#1e293b' }}>{analysisContestant.contestant_name}</h2>
+                <p style={{ color: '#64748b', margin: 0 }}>ID # {analysisContestant.pageant_number} • Standing: Rank {analysisContestant.rank || 'N/A'}</p>
+              </div>
+              <button onClick={() => setAnalysisContestant(null)} style={{ background: '#f1f5f9', border: 'none', color: '#64748b', width: '40px', height: '40px', borderRadius: '12px', cursor: 'pointer', fontSize: '1.2rem' }}>✕</button>
+            </div>
 
-          <div className="report-header">
-            <div>
-              <h3>🎯 Scores by Round</h3>
-              <p className="report-subtitle">
-                Theoretical Maximum: <span className="max-score">{maxPossibleScore.toFixed(2)}</span>
-              </p>
+            <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 0.9fr', gap: '40px' }}>
+              <div className="analysis-radar-container">
+                <div style={{ color: '#64748b', fontSize: '0.7rem', fontWeight: 800, textAlign: 'center', marginBottom: '20px', letterSpacing: '0.1em' }}>PERFORMANCE RADAR (%)</div>
+                <ResponsiveContainer width="100%" height="90%">
+                  <RadarChart cx="50%" cy="50%" outerRadius="75%" data={getRadarData(analysisContestant.contestant_id || analysisContestant.id)}>
+                    <PolarGrid stroke="#e2e8f0" />
+                    <PolarAngleAxis dataKey="subject" tick={{ fill: '#64748b', fontSize: 10, fontWeight: 700 }} />
+                    <PolarRadiusAxis angle={30} domain={[0, 100]} tick={false} axisLine={false} />
+                    <Radar
+                      name="Candidate"
+                      dataKey="A"
+                      stroke="#8b5cf6"
+                      fill="#8b5cf6"
+                      fillOpacity={0.5}
+                    />
+                  </RadarChart>
+                </ResponsiveContainer>
+              </div>
+
+              <div className="analysis-info">
+                <div className="analysis-stat-row">
+                  <div className="analysis-mini-card">
+                    <div>WEIGHTED SCORE</div>
+                    <div className="analysis-score-big">{analysisContestant.weighted_score?.toFixed(2)}</div>
+                  </div>
+                  <div className="analysis-mini-card">
+                    <div>CONSENSUS</div>
+                    <div className={`consensus-pill ${getConsensus(analysisContestant.contestant_id).class}`} style={{ marginTop: '8px' }}>
+                      {getConsensus(analysisContestant.contestant_id).label}
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ marginTop: '10px' }}>
+                  <h4 style={{ color: '#1e293b', fontSize: '0.75rem', fontWeight: 900, marginBottom: '15px', letterSpacing: '0.05em' }}>SCORING BREAKDOWN</h4>
+                  <div className="analysis-breakdown-scroll">
+                    {getRadarData(analysisContestant.contestant_id || analysisContestant.id).map((d, i) => (
+                      <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 18px', background: 'white', borderRadius: '14px', marginBottom: '10px', border: '1px solid #f1f5f9', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
+                        <span style={{ fontSize: '0.85rem', color: '#475569', fontWeight: 600 }}>{d.subject}</span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                          <div style={{ width: '70px', height: '6px', background: '#f1f5f9', borderRadius: '3px' }}>
+                            <div style={{ width: `${d.A}%`, height: '100%', background: 'linear-gradient(90deg, #8b5cf6, #d946ef)', borderRadius: '3px' }} />
+                          </div>
+                          <span style={{ fontSize: '0.85rem', color: '#1e293b', fontWeight: 800 }}>{d.A.toFixed(1)}%</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
-
-          <div className="table-container">
-            <table className="modern-table">
-              <thead>
-                <tr>
-                  <th className="rank-col">Rank</th>
-                  <th className="round-col">Round</th>
-                  <th className="weight-col">Round Weight</th>
-                  <th className="number-col">Pageant #</th>
-                  <th className="name-col">Contestant</th>
-                  <th className="score-col">Total Score</th>
-                  <th className="weighted-col">Weighted Score</th>
-                  <th className="percent-col">Score %</th>
-                  <th className="avg-col">Average Score</th>
-                </tr>
-              </thead>
-              <tbody>
-                {roundScores.length === 0 ? (
-                  <tr>
-                    <td colSpan="8" className="empty-state">
-                      No scores available for this round
-                    </td>
-                  </tr>
-                ) : (
-                  roundScores.map((score, idx) => {
-                    const percentage = maxPossibleScore > 0
-                      ? ((score.weighted_score / maxPossibleScore) * 100).toFixed(2)
-                      : "0.00";
-
-                    return (
-                      <tr key={idx} className={score.rank <= 3 ? `top-${score.rank}` : ''}>
-                        <td className="rank-col">
-                          <span className="rank-badge">{score.rank}</span>
-                        </td>
-                        <td className="round-col">{score.round_name}</td>
-                        <td className="number-col">#{score.pageant_number}</td>
-                        <td className="name-col">{score.contestant_name}</td>
-                        <td className="score-col">{score.total_score?.toFixed(2)}</td>
-                        <td className="weighted-col">
-                          <strong>{score.weighted_score?.toFixed(2)}</strong>
-                        </td>
-                        <td className="percent-col">
-                          <span className="percentage">{percentage}%</span>
-                        </td>
-                        <td className="avg-col">{score.average_score?.toFixed(2)}</td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
         </div>
       )}
 
-      {activeTab === "judge" && (
-        <div className="report-section">
-          <div className="filter-section">
-            <label>Filter by Judge:</label>
-            <select
-              value={selectedJudge}
-              onChange={(e) => handleJudgeChange(e.target.value)}
-            >
-              <option value="">All Judges</option>
-              {judges.map((judge) => (
-                <option key={judge.id} value={judge.id}>
-                  {judge.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="report-header">
-            <h3>⚖️ Scores by Judge</h3>
-          </div>
-
-          <div className="table-container">
-            <table className="modern-table">
-              <thead>
-                <tr>
-                  <th className="judge-col">Judge</th>
-                  <th className="number-col">Pageant #</th>
-                  <th className="name-col">Contestant</th>
-                  <th className="score-col">Total Score</th>
-                  <th className="avg-col">Average Score</th>
-                </tr>
-              </thead>
-              <tbody>
-                {judgeScores.length === 0 ? (
-                  <tr>
-                    <td colSpan="5" className="empty-state">
-                      No scores available for this judge
-                    </td>
-                  </tr>
-                ) : (
-                  judgeScores.map((score, idx) => (
-                    <tr key={idx}>
-                      <td className="judge-col">{score.judge_name}</td>
-                      <td className="number-col">#{score.pageant_number}</td>
-                      <td className="name-col">{score.contestant_name}</td>
-                      <td className="score-col"><strong>{score.total_score?.toFixed(2)}</strong></td>
-                      <td className="avg-col">{score.average_score?.toFixed(2)}</td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {activeTab === "criteria" && (
-        <div className="report-section">
-          <div className="filter-section">
-            <label>Filter by Criteria:</label>
-            <select
-              value={selectedCriteria}
-              onChange={(e) => handleCriteriaChange(e.target.value)}
-            >
-              <option value="">All Criteria</option>
-              {criteria.map((criterion) => (
-                <option key={criterion.id} value={criterion.id}>
-                  {criterion.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="report-header">
-            <h3>📝 Scores by Criteria</h3>
-          </div>
-
-          <div className="table-container">
-            <table className="modern-table">
-              <thead>
-                <tr>
-                  <th className="criteria-col">Criteria</th>
-                  <th className="number-col">Pageant #</th>
-                  <th className="name-col">Contestant</th>
-                  <th className="score-col">Total Score</th>
-                  <th className="avg-col">Average Score</th>
-                </tr>
-              </thead>
-              <tbody>
-                {criteriaScores.length === 0 ? (
-                  <tr>
-                    <td colSpan="5" className="empty-state">
-                      No scores available for this criteria
-                    </td>
-                  </tr>
-                ) : (
-                  criteriaScores.map((score, idx) => (
-                    <tr key={idx}>
-                      <td className="criteria-col">{score.criteria_name}</td>
-                      <td className="number-col">#{score.pageant_number}</td>
-                      <td className="name-col">{score.contestant_name}</td>
-                      <td className="score-col"><strong>{score.total_score?.toFixed(2)}</strong></td>
-                      <td className="avg-col">{score.average_score?.toFixed(2)}</td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {activeTab === "cut" && (
-        <div className="report-section">
-          <div className="filter-section">
-            <label>Filter by Cut:</label>
-            <select
-              value={selectedCut}
-              onChange={(e) => handleCutChange(e.target.value)}
-            >
-              <option value="">All Cuts</option>
-              {cuts.map((cut) => (
-                <option key={cut.id} value={cut.id}>
-                  {cut.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="report-header">
-            <div>
-              <h3>✂️ Scores by Cut</h3>
-              <p className="report-subtitle">
-                Theoretical Maximum: <span className="max-score">{maxPossibleScore.toFixed(2)}</span>
-              </p>
-            </div>
-          </div>
-
-          <div className="table-container">
-            <table className="modern-table">
-              <thead>
-                <tr>
-                  <th className="rank-col">Rank</th>
-                  <th className="cut-col">Cut</th>
-                  <th className="number-col">Pageant #</th>
-                  <th className="name-col">Contestant</th>
-                  <th className="score-col">Total Score</th>
-                  <th className="weighted-col">Weighted Score</th>
-                  <th className="percent-col">Score %</th>
-                  <th className="avg-col">Average Score</th>
-                </tr>
-              </thead>
-              <tbody>
-                {cutScores.length === 0 ? (
-                  <tr>
-                    <td colSpan="8" className="empty-state">
-                      No scores available for this cut
-                    </td>
-                  </tr>
-                ) : (
-                  cutScores.map((score, idx) => {
-                    const percentage = maxPossibleScore > 0
-                      ? ((score.weighted_score / maxPossibleScore) * 100).toFixed(2)
-                      : "0.00";
-
-                    return (
-                      <tr key={idx} className={score.rank <= 3 ? `top-${score.rank}` : ''}>
-                        <td className="rank-col">
-                          <span className="rank-badge">{score.rank}</span>
-                        </td>
-                        <td className="cut-col">{score.cut_name}</td>
-                        <td className="number-col">#{score.pageant_number}</td>
-                        <td className="name-col">{score.contestant_name}</td>
-                        <td className="score-col">{score.total_score?.toFixed(2)}</td>
-                        <td className="weighted-col">
-                          <strong>{score.weighted_score?.toFixed(2)}</strong>
-                        </td>
-                        <td className="percent-col">
-                          <span className="percentage">{percentage}%</span>
-                        </td>
-                        <td className="avg-col">{score.average_score?.toFixed(2)}</td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {activeTab === "scoresheets" && (
+      {/* Score Sheets Section */}
+      {activeTab === 'scoresheets' && (
         <div className="scoresheets-section">
-          <h3>Printable Score Sheets</h3>
-          <p className="section-description">
-            Generate blank or filled score sheets for judges. Perfect for backup documentation or manual scoring.
-          </p>
+          <div className="report-header" style={{ marginBottom: '30px' }}>
+            <h3>📋 Official Tabulation Documents</h3>
+          </div>
 
           <div className="scoresheet-options">
-            <div className="scoresheet-card">
-              <div className="card-icon">📋</div>
-              <h4>Blank Score Sheet</h4>
-              <p>Generate an empty score sheet template for manual scoring</p>
-
-              <div className="form-group">
-                <label>Judge (Optional):</label>
-                <select value={selectedJudge} onChange={(e) => setSelectedJudge(e.target.value)}>
-                  <option value="">All Judges</option>
-                  {judges.map(judge => (
-                    <option key={judge.id} value={judge.id}>{judge.name}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label>Round (Optional):</label>
-                <select value={selectedRound} onChange={(e) => setSelectedRound(e.target.value)}>
-                  <option value="">All Rounds</option>
-                  {rounds.map(round => (
-                    <option key={round.id} value={round.id}>{round.name}</option>
-                  ))}
-                </select>
-              </div>
-
-              <button
-                onClick={async () => {
-                  try {
-                    const params = new URLSearchParams();
-                    if (selectedJudge) params.append('judge_id', selectedJudge);
-                    if (selectedRound) params.append('round_id', selectedRound);
-
-                    // Add timestamp to prevent caching
-                    params.append('_t', new Date().getTime());
-
-                    const response = await adminAPI.downloadBlankScoreSheet(params.toString());
-
-                    let blob;
-                    if (response.data instanceof Blob) {
-                      blob = response.data;
-                    } else {
-                      // Fallback handling if something went wrong with responseType
-                      blob = new Blob([response.data], { type: 'application/pdf' });
-                    }
-
-                    // Create download link
-                    const url = window.URL.createObjectURL(blob);
-                    const link = document.createElement('a');
-                    link.href = url;
-                    link.download = 'blank_score_sheet.pdf';
-
-                    // Trigger download
-                    document.body.appendChild(link);
-                    link.click();
-
-                    // Cleanup
-                    setTimeout(() => {
-                      document.body.removeChild(link);
-                      window.URL.revokeObjectURL(url);
-                    }, 100);
-
-                  } catch (error) {
-                    console.error('Download error:', error);
-                    alert('Error downloading blank score sheet: ' + (error.response?.data?.message || error.message));
-                  }
-                }}
-                className="btn-primary"
-              >
-                Download Blank Sheet
-              </button>
+            <div className="scoresheet-card" style={{ background: 'white', borderRadius: '24px', border: '1px solid #e2e8f0' }}>
+              <div className="winner-medal" style={{ position: 'relative', top: 0, right: 0, margin: '0 0 20px 0', background: 'rgba(56, 189, 248, 0.1)', color: '#38bdf8' }}>📝</div>
+              <h4 style={{ color: '#1e293b' }}>Blank Master Form</h4>
+              <p>Generate clean templates for manual judging backup.</p>
+              <button className="btn-report-download" style={{ width: '100%', justifyContent: 'center', background: '#2563eb' }} onClick={handlePrint}>Export PDF</button>
             </div>
 
-            <div className="scoresheet-card">
-              <div className="card-icon">✅</div>
-              <h4>Filled Score Sheet</h4>
-              <p>Generate a score sheet showing what a judge has already scored</p>
-
-              <div className="form-group">
-                <label>Judge *:</label>
-                <select value={selectedJudge} onChange={(e) => setSelectedJudge(e.target.value)}>
-                  <option value="">Select Judge</option>
-                  {judges.map(judge => (
-                    <option key={judge.id} value={judge.id}>{judge.name}</option>
-                  ))}
-                </select>
-              </div>
-
-              <button
-                onClick={async () => {
-                  if (!selectedJudge) {
-                    alert('Please select a judge');
-                    return;
-                  }
-
-                  try {
-                    // Add timestamp to prevent caching manually since we can't easily add it to the API call directly without modifying api.js
-                    // But for filled sheet, we can just rely on the standard call as judgeId changes usually
-                    const response = await adminAPI.downloadFilledScoreSheet(selectedJudge);
-
-                    let blob;
-                    if (response.data instanceof Blob) {
-                      blob = response.data;
-                    } else {
-                      blob = new Blob([response.data], { type: 'application/pdf' });
-                    }
-
-                    // Create download link
-                    const url = window.URL.createObjectURL(blob);
-                    const link = document.createElement('a');
-                    link.href = url;
-                    link.download = `filled_score_sheet_${selectedJudge}.pdf`;
-
-                    // Trigger download
-                    document.body.appendChild(link);
-                    link.click();
-
-                    // Cleanup
-                    setTimeout(() => {
-                      document.body.removeChild(link);
-                      window.URL.revokeObjectURL(url);
-                    }, 100);
-
-                  } catch (error) {
-                    console.error('Download error:', error);
-                    alert('Error downloading filled score sheet: ' + (error.response?.data?.message || error.message));
-                  }
-                }}
-                className="btn-primary"
-                disabled={!selectedJudge}
-              >
-                Download Filled Sheet
-              </button>
+            <div className="scoresheet-card" style={{ background: 'white', borderRadius: '24px', border: '1px solid #e2e8f0' }}>
+              <div className="winner-medal" style={{ position: 'relative', top: 0, right: 0, margin: '0 0 20px 0', background: 'rgba(139, 92, 246, 0.1)', color: '#a78bfa' }}>✅</div>
+              <h4 style={{ color: '#1e293b' }}>Signed Results Portfolio</h4>
+              <p>Final tabulated results for legal archive.</p>
+              <button className="btn-report-download" style={{ width: '100%', justifyContent: 'center' }}>Export Full Set</button>
             </div>
-          </div>
-
-          <div className="scoresheet-info">
-            <h4>ℹ️ Use Cases</h4>
-            <ul>
-              <li><strong>Backup Documentation:</strong> Print filled sheets for official records</li>
-              <li><strong>Manual Scoring:</strong> Use blank sheets if the digital system is unavailable</li>
-              <li><strong>Verification:</strong> Cross-check digital scores with printed sheets</li>
-              <li><strong>Archival:</strong> Keep physical copies for compliance and audits</li>
-            </ul>
           </div>
         </div>
       )}

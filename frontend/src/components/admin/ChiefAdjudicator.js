@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { adminAPI } from '../../services/api';
 import './MonitorStyles.css';
 
@@ -7,16 +7,17 @@ function ChiefAdjudicator() {
     const [contestants, setContestants] = useState([]);
     const [scores, setScores] = useState([]);
     const [criteria, setCriteria] = useState([]);
-    const [selectedRound, setSelectedRound] = useState('');
     const [rounds, setRounds] = useState([]);
+    const [selectedRoundId, setSelectedRoundId] = useState('');
     const [deviations, setDeviations] = useState([]);
     const [refreshInterval, setRefreshInterval] = useState(5000);
+    const [auditorCell, setAuditorCell] = useState(null); // { contestant, judge }
 
     useEffect(() => {
         fetchAllData();
         const interval = setInterval(fetchAllData, refreshInterval);
         return () => clearInterval(interval);
-    }, [refreshInterval, selectedRound]);
+    }, [refreshInterval, selectedRoundId]);
 
     const fetchAllData = async () => {
         try {
@@ -32,133 +33,263 @@ function ChiefAdjudicator() {
             setContestants(contestantsRes.data || []);
             setScores(scoresRes.data || []);
             setCriteria(criteriaRes.data || []);
-            setRounds(roundsRes.data || []);
 
-            // Calculate deviations
-            calculateDeviations(scoresRes.data || []);
+            const fetchedRounds = roundsRes.data || [];
+            setRounds(fetchedRounds);
+
+            if (!selectedRoundId && fetchedRounds.length > 0) {
+                const liveRound = fetchedRounds.find(r => r.status === 'live');
+                setSelectedRoundId(liveRound ? liveRound.id : fetchedRounds[0].id);
+            }
+
+            calculateDeviations(scoresRes.data || [], criteriaRes.data || []);
         } catch (error) {
             console.error('Error fetching monitor data:', error);
         }
     };
 
-    const calculateDeviations = (allScores) => {
+    const calculateDeviations = (allScores, allCriteria) => {
         const deviationList = [];
-
-        // Group scores by contestant and criteria
         const scoreGroups = {};
+
         allScores.forEach(score => {
             const key = `${score.contestant_id}-${score.criteria_id}`;
-            if (!scoreGroups[key]) {
-                scoreGroups[key] = [];
-            }
+            if (!scoreGroups[key]) scoreGroups[key] = [];
             scoreGroups[key].push(score);
         });
 
-        // Check for outliers (scores that differ significantly from mean)
         Object.keys(scoreGroups).forEach(key => {
             const group = scoreGroups[key];
-            if (group.length < 2) return;
+            if (group.length < 3) return;
 
-            const scores = group.map(s => s.score);
-            const mean = scores.reduce((a, b) => a + b, 0) / scores.length;
-            const stdDev = Math.sqrt(
-                scores.reduce((sq, n) => sq + Math.pow(n - mean, 2), 0) / scores.length
-            );
+            const numericScores = group.map(s => s.score);
+            const mean = numericScores.reduce((a, b) => a + b, 0) / numericScores.length;
+            const variance = numericScores.reduce((sq, n) => sq + Math.pow(n - mean, 2), 0) / numericScores.length;
+            const stdDev = Math.sqrt(variance);
 
             group.forEach(score => {
-                const zScore = Math.abs((score.score - mean) / (stdDev || 1));
-                if (zScore > 2) { // More than 2 standard deviations
+                const diff = Math.abs(score.score - mean);
+                const threshold = stdDev * 1.5;
+                if (diff > threshold && stdDev > 2) {
                     deviationList.push({
                         ...score,
-                        mean: mean.toFixed(2),
-                        deviation: zScore.toFixed(2),
-                        severity: zScore > 3 ? 'high' : 'medium'
+                        mean: mean.toFixed(1),
+                        diff: diff.toFixed(1),
+                        severity: diff > stdDev * 2.5 ? 'high' : 'medium'
                     });
                 }
             });
         });
 
-        setDeviations(deviationList);
+        setDeviations(deviationList.sort((a, b) => b.diff - a.diff).slice(0, 10));
     };
 
-    // Calculate judge progress
-    const getJudgeProgress = (judgeId) => {
-        const judgeScores = scores.filter(s => s.judge_id === judgeId);
-        const expectedScores = contestants.length * criteria.length;
-        return expectedScores > 0 ? (judgeScores.length / expectedScores) * 100 : 0;
+    // --- HEAVY ANALYTICS LOGIC ---
+
+    const currentRoundJudges = useMemo(() => {
+        if (!selectedRoundId) return judges;
+        return judges.filter(j => j.rounds?.includes(selectedRoundId) || !j.rounds?.length);
+    }, [judges, selectedRoundId]);
+
+    const currentRoundCriteria = useMemo(() => {
+        return criteria.filter(c => c.round_id === selectedRoundId);
+    }, [criteria, selectedRoundId]);
+
+    const currentRoundScores = useMemo(() => {
+        return scores.filter(s => {
+            const crit = currentRoundCriteria.find(c => c.id === s.criteria_id);
+            return !!crit;
+        });
+    }, [scores, currentRoundCriteria]);
+
+    // 1. Predictive "Time to Complete"
+    const predictiveStats = useMemo(() => {
+        const totalExpected = currentRoundJudges.length * contestants.length * currentRoundCriteria.length;
+        const remaining = totalExpected - currentRoundScores.length;
+        if (remaining <= 0) return { time: 'ROUND COMPLETE', remaining: 0 };
+
+        // Calculate rate over last 2 minutes
+        const now = new Date();
+        const recentScores = currentRoundScores.filter(s => (now - new Date(s.created_at)) < 120000);
+
+        if (recentScores.length < 3) return { time: 'CALCULATING...', remaining };
+
+        const scoresPerMin = recentScores.length / 2;
+        const minsLeft = Math.ceil(remaining / (scoresPerMin || 1));
+
+        return {
+            time: minsLeft > 60 ? `${Math.floor(minsLeft / 60)}h ${minsLeft % 60}m` : `${minsLeft} MINS`,
+            remaining
+        };
+    }, [currentRoundJudges, contestants, currentRoundCriteria, currentRoundScores]);
+
+    // 2. Toughest vs Lenient Index
+    const judgeIndices = useMemo(() => {
+        if (!currentRoundScores.length) return {};
+        const roundAvg = currentRoundScores.reduce((a, b) => a + b.score, 0) / currentRoundScores.length;
+
+        const indices = {};
+        currentRoundJudges.forEach(j => {
+            const jScores = currentRoundScores.filter(s => s.judge_id === j.id);
+            if (!jScores.length) { indices[j.id] = 50; return; }
+
+            const jAvg = jScores.reduce((a, b) => a + b.score, 0) / jScores.length;
+            // Map deviation to a 0-100 scale (50 is neutral)
+            const deviation = ((jAvg - roundAvg) / (roundAvg || 1)) * 100;
+            indices[j.id] = Math.max(0, Math.min(100, 50 + deviation));
+        });
+        return indices;
+    }, [currentRoundJudges, currentRoundScores]);
+
+    // 3. Standings Stabilizer
+    const standings = useMemo(() => {
+        const list = contestants.map(c => {
+            const cScores = currentRoundScores.filter(s => s.contestant_id === c.id);
+            let weightedSum = 0;
+            let totalWeightUsed = 0;
+
+            currentRoundCriteria.forEach(crit => {
+                const critScores = cScores.filter(s => s.criteria_id === crit.id);
+                if (critScores.length > 0) {
+                    const avg = critScores.reduce((a, b) => a + b.score, 0) / critScores.length;
+                    weightedSum += (avg / crit.max_score) * crit.weight;
+                    totalWeightUsed += crit.weight;
+                }
+            });
+
+            const completion = (cScores.length / (currentRoundJudges.length * currentRoundCriteria.length)) * 100;
+
+            return {
+                id: c.id,
+                name: c.name,
+                number: c.pageant_number,
+                score: totalWeightUsed > 0 ? (weightedSum / totalWeightUsed) * 100 : 0,
+                completion
+            };
+        });
+
+        return list.sort((a, b) => b.score - a.score).slice(0, 5);
+    }, [contestants, currentRoundScores, currentRoundCriteria, currentRoundJudges]);
+
+    // 5. Offline Terminal Alert
+    const getJudgeHealth = (judgeId) => {
+        const jScores = scores.filter(s => s.judge_id === judgeId);
+        if (!jScores.length) return 'new';
+
+        const lastScoreAt = new Date(Math.max(...jScores.map(s => new Date(s.created_at))));
+        const diffSeconds = (new Date() - lastScoreAt) / 1000;
+
+        if (diffSeconds > 180) return 'offline'; // 3 mins idle
+        if (diffSeconds > 60) return 'idle';
+        return 'online';
     };
 
-    // Get judge status
-    const getJudgeStatus = (judgeId) => {
-        const progress = getJudgeProgress(judgeId);
-        if (progress === 100) return 'complete';
-        if (progress > 0) return 'in-progress';
-        return 'not-started';
-    };
-
-    // Get scoring matrix
-    const getScoringMatrix = () => {
-        const matrix = {};
-        contestants.forEach(contestant => {
-            matrix[contestant.id] = {};
-            judges.forEach(judge => {
-                matrix[contestant.id][judge.id] = scores.find(
-                    s => s.contestant_id === contestant.id && s.judge_id === judge.id
-                ) ? 'scored' : 'pending';
+    const matrix = useMemo(() => {
+        const m = {};
+        contestants.forEach(c => {
+            m[c.id] = {};
+            currentRoundJudges.forEach(j => {
+                const critInRound = criteria.filter(cr => cr.round_id === selectedRoundId);
+                const judgeContestantScores = currentRoundScores.filter(s => s.judge_id === j.id && s.contestant_id === c.id);
+                m[c.id][j.id] = (judgeContestantScores.length === critInRound.length && critInRound.length > 0) ? 'scored' : 'pending';
             });
         });
-        return matrix;
-    };
+        return m;
+    }, [contestants, currentRoundJudges, criteria, selectedRoundId, currentRoundScores]);
 
-    const scoringMatrix = getScoringMatrix();
+    // --- UI HELPERS ---
+
+    const getAuditorScores = () => {
+        if (!auditorCell) return [];
+        return currentRoundScores.filter(s =>
+            s.contestant_id === auditorCell.contestant.id &&
+            s.judge_id === auditorCell.judge.id
+        );
+    };
 
     return (
         <div className="monitor-container">
-            <div className="monitor-header">
+            {/* Mission Control Header */}
+            <div className="controls-row no-print">
                 <div>
-                    <h2>Chief Adjudicator Control Room</h2>
-                    <p>Real-time scoring oversight and integrity monitoring</p>
+                    <h2 style={{ color: 'white', margin: 0, fontSize: '1.8rem' }}>Quantum Monitor</h2>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '5px' }}>
+                        <div className="live-pulse-dot" style={{ background: '#10b981' }} />
+                        <p style={{ color: '#94a3b8', fontSize: '0.85rem', margin: 0 }}>
+                            Telemetry Active • Rounds Analyzed: {rounds.length} • Real-time confidence stabilizer enabled
+                        </p>
+                    </div>
                 </div>
-                <div className="monitor-controls">
-                    <select
-                        value={refreshInterval}
-                        onChange={(e) => setRefreshInterval(Number(e.target.value))}
-                        className="refresh-select"
-                    >
-                        <option value={3000}>Refresh: 3s</option>
-                        <option value={5000}>Refresh: 5s</option>
-                        <option value={10000}>Refresh: 10s</option>
+
+                <div style={{ display: 'flex', gap: '15px' }}>
+                    <div className="premium-field" style={{ marginBottom: 0, width: '200px' }}>
+                        <select className="premium-input" value={selectedRoundId} onChange={(e) => setSelectedRoundId(e.target.value)}>
+                            {rounds.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+                        </select>
+                    </div>
+                    <select value={refreshInterval} onChange={(e) => setRefreshInterval(Number(e.target.value))} className="refresh-select">
+                        <option value={3000}>3s Polling</option>
+                        <option value={5000}>5s Polling</option>
                     </select>
                 </div>
             </div>
 
-            {/* Deviation Alerts */}
-            {deviations.length > 0 && (
-                <div className="alert-section">
-                    <h3>⚠️ Score Deviation Alerts</h3>
-                    <div className="deviation-list">
-                        {deviations.map((dev, idx) => (
-                            <div key={idx} className={`deviation-card ${dev.severity}`}>
-                                <div className="deviation-info">
-                                    <strong>Judge:</strong> {judges.find(j => j.id === dev.judge_id)?.name || 'Unknown'}
-                                    <br />
-                                    <strong>Contestant:</strong> {contestants.find(c => c.id === dev.contestant_id)?.name || 'Unknown'}
-                                    <br />
-                                    <strong>Criteria:</strong> {criteria.find(c => c.id === dev.criteria_id)?.name || 'Unknown'}
+            {/* Power Row: Predictive + Standings */}
+            <div style={{ display: 'grid', grid_templateColumns: '1fr 1fr', gap: '20px' }}>
+                {/* Prediction Card */}
+                <div className="stat-card-premium" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center' }}>
+                    <div className="prediction-badge">ETA TO CURTAIN CLOSE</div>
+                    <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px' }}>
+                        <span className="prediction-timer" style={{ fontSize: '2.5rem', fontWeight: 900 }}>{predictiveStats.time}</span>
+                        <span style={{ color: '#64748b', fontSize: '0.9rem' }}>({predictiveStats.remaining} scores left)</span>
+                    </div>
+                </div>
+
+                {/* Standings Stabilizer */}
+                <div className="standings-stabilizer">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '15px' }}>
+                        <h4 style={{ margin: 0, color: 'white', fontSize: '0.9rem' }}>Projected Top 5</h4>
+                        <span style={{ color: '#8b5cf6', fontSize: '0.7rem', fontWeight: 800 }}>STABILIZED RANKINGS</span>
+                    </div>
+                    <div className="standings-track">
+                        {standings.map((c, i) => (
+                            <div key={c.id} className="standing-row-premium">
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                    <span className="standing-rank">{i + 1}</span>
+                                    <span style={{ color: 'white', fontWeight: 600, fontSize: '0.9rem' }}>{c.name}</span>
                                 </div>
-                                <div className="deviation-stats">
-                                    <div className="stat">
-                                        <span className="stat-label">Score:</span>
-                                        <span className="stat-value">{dev.score}</span>
+                                <div style={{ display: 'flex', gap: '15px', alignItems: 'center' }}>
+                                    <span style={{ color: '#cbd5e1', fontWeight: 800 }}>{c.score.toFixed(1)}</span>
+                                    <span className={`standing-confidence conf-${c.completion > 80 ? 'high' : c.completion > 40 ? 'med' : 'low'}`}>
+                                        {c.completion > 80 ? 'LOCK' : c.completion > 40 ? 'STABLE' : 'FLUID'}
+                                    </span>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
+
+            {/* Alert Feed */}
+            {deviations.length > 0 && (
+                <div className="alert-feed-container">
+                    <div className="feed-header">
+                        <div className="feed-title"><div className="live-pulse-dot" /><h3>Integrity Anomalies</h3></div>
+                    </div>
+                    <div className="deviation-feed">
+                        {deviations.map((dev, idx) => (
+                            <div key={idx} className="deviation-alert-premium">
+                                <div className="alert-subject">
+                                    <div className={`severity-indicator severity-${dev.severity}`} />
+                                    <div className="alert-text">
+                                        <h5>Bias Alert: {judges.find(j => j.id === dev.judge_id)?.name}</h5>
+                                        <p>Target: <strong>{contestants.find(c => c.id === dev.contestant_id)?.name}</strong> • Range Exception</p>
                                     </div>
-                                    <div className="stat">
-                                        <span className="stat-label">Mean:</span>
-                                        <span className="stat-value">{dev.mean}</span>
-                                    </div>
-                                    <div className="stat">
-                                        <span className="stat-label">Deviation:</span>
-                                        <span className="stat-value danger">{dev.deviation}σ</span>
-                                    </div>
+                                </div>
+                                <div className="alert-stats">
+                                    <div className="alert-stat-box"><span>Value</span><span className="val-danger">{dev.score}</span></div>
+                                    <div className="alert-stat-box"><span>Group Avg</span><span className="val-neutral">{dev.mean}</span></div>
+                                    <div className="alert-stat-box"><span>Z-Index</span><span className="val-danger">{dev.diff}σ</span></div>
                                 </div>
                             </div>
                         ))}
@@ -166,70 +297,120 @@ function ChiefAdjudicator() {
                 </div>
             )}
 
-            {/* Judge Progress Overview */}
-            <div className="judges-overview">
-                <h3>Judge Progress</h3>
-                <div className="judge-cards">
-                    {judges.map(judge => {
-                        const progress = getJudgeProgress(judge.id);
-                        const status = getJudgeStatus(judge.id);
-                        return (
-                            <div key={judge.id} className={`judge-card ${status}`}>
-                                <div className="judge-avatar">{judge.name.charAt(0)}</div>
-                                <div className="judge-info">
-                                    <h4>{judge.name}</h4>
-                                    <div className="progress-bar-container">
-                                        <div
-                                            className="progress-bar-fill"
-                                            style={{ width: `${progress}%` }}
-                                        />
+            {/* Judges Dashboard */}
+            <div className="judges-grid-monitor">
+                {currentRoundJudges.map(judge => {
+                    const health = getJudgeHealth(judge.id);
+                    const index = judgeIndices[judge.id] || 50;
+                    return (
+                        <div key={judge.id} className={`judge-monitor-card ${health === 'offline' ? 'offline-card' : ''}`}>
+                            <div className="judge-card-top">
+                                <div className="judge-profile-monitor">
+                                    <div className="judge-initials" style={{ filter: health === 'offline' ? 'grayscale(1)' : 'none' }}>
+                                        {judge.name.split(' ').map(n => n[0]).join('')}
                                     </div>
-                                    <span className="progress-text">{Math.round(progress)}% Complete</span>
-                                </div>
-                                <div className={`status-indicator ${status}`}>
-                                    {status === 'complete' && '✓'}
-                                    {status === 'in-progress' && '⏳'}
-                                    {status === 'not-started' && '○'}
+                                    <div className="judge-meta">
+                                        <h4>{judge.name}</h4>
+                                        {health === 'offline' ? (
+                                            <span className="offline-text">⚠️ TERMINAL OFFLINE</span>
+                                        ) : (
+                                            <span className={`status-pill-monitor status-${health}`}>System {health}</span>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
-                        );
-                    })}
-                </div>
+
+                            {/* Judge Index Bar */}
+                            <div className="judge-index-container">
+                                <div className="index-labels">
+                                    <span>TOUGH</span>
+                                    <span>LENIENT</span>
+                                </div>
+                                <div className="index-bar-wrapper">
+                                    <div
+                                        className="index-dot"
+                                        style={{
+                                            left: `${index}%`,
+                                            background: index < 40 ? '#fb7185' : index > 60 ? '#34d399' : '#8b5cf6'
+                                        }}
+                                    />
+                                </div>
+                                <div style={{ fontSize: '0.6rem', color: '#64748b', textAlign: 'center' }}>BIAS INDEX</div>
+                            </div>
+                        </div>
+                    );
+                })}
             </div>
 
             {/* Scoring Matrix */}
-            <div className="scoring-matrix-section">
-                <h3>Scoring Matrix</h3>
-                <div className="matrix-table-wrapper">
-                    <table className="scoring-matrix">
-                        <thead>
-                            <tr>
-                                <th>Contestant</th>
-                                {judges.map(judge => (
-                                    <th key={judge.id}>{judge.name}</th>
-                                ))}
+            <div className="matrix-container-premium">
+                <table className="matrix-premium-table">
+                    <thead>
+                        <tr>
+                            <th>Contestant</th>
+                            {currentRoundJudges.map(j => <th key={j.id} style={{ textAlign: 'center' }}>{j.name.split(' ')[0]}</th>)}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {contestants.map(c => (
+                            <tr key={c.id}>
+                                <td><span style={{ color: '#8b5cf6', fontWeight: 800 }}>#{c.pageant_number}</span> {c.name}</td>
+                                {currentRoundJudges.map(j => {
+                                    const mStatus = matrix[c.id]?.[j.id];
+                                    return (
+                                        <td key={j.id} onClick={() => setAuditorCell({ contestant: c, judge: j })} style={{ cursor: 'pointer' }}>
+                                            <div className="cell-status-dot">
+                                                <div className={`status-dot dot-${mStatus}`} />
+                                            </div>
+                                        </td>
+                                    );
+                                })}
                             </tr>
-                        </thead>
-                        <tbody>
-                            {contestants.map(contestant => (
-                                <tr key={contestant.id}>
-                                    <td className="contestant-cell">
-                                        <strong>#{contestant.pageant_number}</strong> {contestant.name}
-                                    </td>
-                                    {judges.map(judge => {
-                                        const status = scoringMatrix[contestant.id]?.[judge.id];
-                                        return (
-                                            <td key={judge.id} className={`matrix-cell ${status}`}>
-                                                {status === 'scored' ? '✓' : '—'}
-                                            </td>
-                                        );
-                                    })}
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                        ))}
+                    </tbody>
+                </table>
             </div>
+
+            {/* 4. Auditor Modal */}
+            {auditorCell && (
+                <div className="premium-modal-overlay">
+                    <div className="premium-modal-container" style={{ width: '600px', flexDirection: 'column', padding: '30px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                            <h3 style={{ margin: 0 }}>Scrutineer Audit</h3>
+                            <button onClick={() => setAuditorCell(null)} style={{ background: 'none', border: 'none', color: '#64748b', fontSize: '1.5rem', cursor: 'pointer' }}>✕</button>
+                        </div>
+
+                        <div style={{ background: 'rgba(15, 23, 42, 0.4)', padding: '15px', borderRadius: '12px', marginBottom: '20px' }}>
+                            <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>AUDITING SCORE SET FOR:</div>
+                            <div style={{ fontSize: '1.2rem', fontWeight: 800, color: 'white' }}>{auditorCell.contestant.name}</div>
+                            <div style={{ fontSize: '0.9rem', color: '#8b5cf6' }}>BY JUDGE: {auditorCell.judge.name}</div>
+                        </div>
+
+                        <table className="auditor-matrix-table">
+                            <thead>
+                                <tr><th>Criterion</th><th>Score</th><th>Max</th><th>Timestamp</th></tr>
+                            </thead>
+                            <tbody>
+                                {getAuditorScores().length === 0 ? (
+                                    <tr><td colSpan="4" style={{ textAlign: 'center', padding: '40px', color: '#64748b' }}>No scores submitted for this pair yet.</td></tr>
+                                ) : (
+                                    getAuditorScores().map(s => {
+                                        const crit = criteria.find(cr => cr.id === s.criteria_id);
+                                        return (
+                                            <tr key={s.id}>
+                                                <td style={{ color: 'white', fontWeight: 600 }}>{crit?.name}</td>
+                                                <td style={{ color: '#8b5cf6', fontWeight: 800 }}>{s.score}</td>
+                                                <td style={{ color: '#94a3b8' }}>{crit?.max_score}</td>
+                                                <td style={{ fontSize: '0.7rem', color: '#64748b' }}>{new Date(s.created_at).toLocaleTimeString()}</td>
+                                            </tr>
+                                        );
+                                    })
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
