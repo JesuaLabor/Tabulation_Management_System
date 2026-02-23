@@ -3,8 +3,33 @@ import { judgeAPI } from '../../services/api';
 import OfflineQueueManager from '../../utils/OfflineQueueManager';
 import './JudgeStyles.css';
 
-// Criteria icon mapping — picks an icon based on index
-const CRITERIA_ICONS = ['⚡', '✦', '💎', '🎯', '🌟', '🏆', '🎭', '🎵', '📐', '🔥'];
+// Intelligent Criteria Icon Mapping
+const getCriteriaIcon = (name = '', index = 0) => {
+  const n = name.toLowerCase();
+  if (n.includes('beauty') || n.includes('face') || n.includes('appearance')) return { icon: '✨', color: '#fbbf24' };
+  if (n.includes('poise') || n.includes('carriage') || n.includes('elegance')) return { icon: '💃', color: '#ec4899' };
+  if (n.includes('intelligence') || n.includes('q&a') || n.includes('answer') || n.includes('speech')) return { icon: '💡', color: '#60a5fa' };
+  if (n.includes('talent') || n.includes('performance') || n.includes('creative')) return { icon: '🎭', color: '#a855f7' };
+  if (n.includes('costume') || n.includes('attire') || n.includes('gown') || n.includes('clothing')) return { icon: '👗', color: '#10b981' };
+  if (n.includes('confidence') || n.includes('stage') || n.includes('presence')) return { icon: '🌟', color: '#f59e0b' };
+  if (n.includes('personality') || n.includes('charisma')) return { icon: '😊', color: '#fb923c' };
+  if (n.includes('voice') || n.includes('vocal') || n.includes('sing')) return { icon: '🎵', color: '#3b82f6' };
+  if (n.includes('walk') || n.includes('catwalk') || n.includes('stride')) return { icon: '👠', color: '#ef4444' };
+  if (n.includes('overall') || n.includes('total') || n.includes('final')) return { icon: '🏆', color: '#fbbf24' };
+  if (n.includes('impact') || n.includes('wow') || n.includes('factor')) return { icon: '⚡', color: '#8b5cf6' };
+
+  // High-quality fallbacks
+  const fallbacks = [
+    { icon: '✦', color: '#3b82f6' },
+    { icon: '💎', color: '#60a5fa' },
+    { icon: '🎯', color: '#ef4444' },
+    { icon: '🌟', color: '#f59e0b' },
+    { icon: '🏆', color: '#fbbf24' },
+    { icon: '�', color: '#a855f7' },
+    { icon: '🎵', color: '#3b82f6' }
+  ];
+  return fallbacks[index % fallbacks.length];
+};
 
 function JudgeScoring() {
   const [authenticated, setAuthenticated] = useState(false);
@@ -744,16 +769,25 @@ function JudgeScoring() {
                     ? parseFloat(scoreData.score)
                     : 0;
                   const hasValue = scoreData.score !== undefined && scoreData.score !== '';
+                  const criterionTheme = getCriteriaIcon(criterion.name, idx);
 
                   return (
                     <div
                       key={criterion.id}
                       className={`criteria-score-card ${hasValue ? 'has-value' : ''}`}
+                      style={{ '--criterion-color': criterionTheme.color }}
                     >
                       <div className="criteria-card-top">
                         <div className="criteria-card-info">
-                          <div className="criteria-icon-circle">
-                            {CRITERIA_ICONS[idx % CRITERIA_ICONS.length]}
+                          <div
+                            className="criteria-icon-circle"
+                            style={{
+                              background: `${criterionTheme.color}20`,
+                              color: criterionTheme.color,
+                              border: `1px solid ${criterionTheme.color}40`
+                            }}
+                          >
+                            {criterionTheme.icon}
                           </div>
                           <div className="criteria-card-text">
                             <h4>{criterion.name}</h4>

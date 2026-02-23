@@ -226,7 +226,27 @@
   border-radius: 50%;
   background: currentColor;
   box-shadow: 0 0 8px currentColor;
-  animation: judgePulse 2s ease-in-out infinite;
+}
+
+.sync-status.online .sync-dot {
+  animation: judgeBreathingPulse 2.5s ease-in-out infinite;
+}
+
+@keyframes judgeBreathingPulse {
+  0% {
+    box-shadow: 0 0 2px var(--judge-green);
+    opacity: 0.6;
+  }
+
+  50% {
+    box-shadow: 0 0 12px var(--judge-green);
+    opacity: 1;
+  }
+
+  100% {
+    box-shadow: 0 0 2px var(--judge-green);
+    opacity: 0.6;
+  }
 }
 
 .top-bar-right {
@@ -748,6 +768,42 @@
   transform: translateY(-3px);
 }
 
+.criteria-score-card {
+  background: var(--judge-bg-card);
+  border: 1px solid var(--judge-border);
+  border-radius: var(--judge-radius-lg);
+  padding: 24px;
+  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  position: relative;
+  overflow: hidden;
+}
+
+.criteria-score-card:focus-within {
+  transform: translateY(-4px) scale(1.01);
+  border-color: var(--criterion-color);
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.4),
+    0 0 20px rgba(0, 0, 0, 0.2),
+    0 0 15px var(--criterion-color);
+  background: var(--judge-bg-card-hover);
+}
+
+.criteria-score-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  height: 100%;
+  background: var(--criterion-color);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.criteria-score-card:focus-within::after {
+  opacity: 1;
+}
+
 .hero-info {
   flex: 1;
   padding-bottom: 20px;
@@ -860,16 +916,6 @@
   margin-bottom: 28px;
 }
 
-.criteria-score-card {
-  background: var(--judge-bg-card);
-  border: 1px solid var(--judge-border);
-  border-radius: var(--judge-radius-lg);
-  padding: 20px 24px;
-  transition: all 0.25s ease;
-  position: relative;
-  overflow: hidden;
-}
-
 .criteria-score-card:hover {
   border-color: var(--judge-border-hover);
   background: var(--judge-bg-card-hover);
@@ -947,7 +993,7 @@
   height: 100%;
   background: transparent;
   border: none;
-  color: var(--judge-accent);
+  color: var(--criterion-color);
   font-size: 1.3rem;
   font-weight: 800;
   text-align: center;
@@ -966,8 +1012,8 @@
 }
 
 .criteria-score-display.valid {
-  border-color: rgba(59, 130, 246, 0.3);
-  background: rgba(59, 130, 246, 0.06);
+  border-color: var(--criterion-color);
+  background: color-mix(in srgb, var(--criterion-color) 10%, transparent);
 }
 
 .criteria-score-display.invalid {
@@ -1011,11 +1057,12 @@
   appearance: none;
   width: 18px;
   height: 18px;
+  background: var(--criterion-color);
   border-radius: 50%;
-  background: var(--judge-accent);
   cursor: pointer;
-  border: 3px solid var(--judge-bg-card);
-  box-shadow: 0 0 10px var(--judge-accent-glow);
+  border: 4px solid var(--judge-bg-secondary);
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+  transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
 .criteria-slider::-webkit-slider-thumb:hover {
@@ -1103,24 +1150,43 @@
    ================================================================ */
 
 .score-summary-sidebar {
-  background: var(--judge-bg-primary);
+  background: linear-gradient(180deg, var(--judge-bg-primary) 0%, var(--judge-bg-deep) 100%);
   border-left: 1px solid var(--judge-border);
-  height: calc(100vh - 60px);
+  padding: 24px;
   display: flex;
   flex-direction: column;
-  padding: 24px 20px;
-  box-sizing: border-box;
-  overflow-y: auto;
   gap: 20px;
+  height: calc(100vh - 60px);
+  position: relative;
+  z-index: 10;
+  overflow-y: auto;
+  box-sizing: border-box;
 }
 
 /* Current Score Card */
 .current-score-card {
-  background: var(--judge-bg-card);
-  border: 1px solid var(--judge-border);
-  border-radius: var(--judge-radius-lg);
-  padding: 24px 20px;
+  background: rgba(19, 26, 46, 0.4);
+  backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--judge-radius-xl);
+  padding: 28px 24px;
   text-align: center;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+  position: relative;
+  overflow: hidden;
+}
+
+.current-score-card::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(circle at center, var(--judge-accent-glow) 0%, transparent 70%);
+  opacity: 0.2;
+  pointer-events: none;
 }
 
 .current-score-label {
