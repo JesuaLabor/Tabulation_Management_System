@@ -45,6 +45,7 @@ func (h *ContestantCommandHandler) UpdateContestant(ctx context.Context, id prim
 			"category":       contestant.Category,
 			"status":         contestant.Status,
 			"image_url":      contestant.ImageUrl,
+			"location":       contestant.Location,
 			"updated_at":     contestant.UpdatedAt,
 		},
 	}

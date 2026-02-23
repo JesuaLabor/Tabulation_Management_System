@@ -14,6 +14,7 @@ type Contestant struct {
 	Category      string             `json:"category" bson:"category"` // e.g., Vocal Solo, Dance
 	Status        string             `json:"status" bson:"status"`     // "Active" or "Eliminated"
 	ImageUrl      string             `json:"image_url" bson:"image_url"`
+	Location      string             `json:"location" bson:"location"`
 	Description   string             `json:"description" bson:"description"`
 
 	CreatedAt time.Time `json:"created_at" bson:"created_at"`

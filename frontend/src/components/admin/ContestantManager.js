@@ -19,7 +19,8 @@ function ContestantManager() {
     description: '',
     category: '',
     status: 'Active',
-    image_url: ''
+    image_url: '',
+    location: ''
   });
 
   // Modal helpers
@@ -75,7 +76,8 @@ function ContestantManager() {
       description: contestant.description || '',
       category: contestant.category || '',
       status: contestant.status || 'Active',
-      image_url: contestant.image_url || ''
+      image_url: contestant.image_url || '',
+      location: contestant.location || ''
     });
     setEditingId(contestant.id);
     setShowForm(true);
@@ -104,7 +106,8 @@ function ContestantManager() {
       description: '',
       category: '',
       status: 'Active',
-      image_url: ''
+      image_url: '',
+      location: ''
     });
     setEditingId(null);
     setShowForm(false);
@@ -304,7 +307,7 @@ function ContestantManager() {
                     if (file) {
                       const reader = new FileReader();
                       reader.onloadend = () => {
-                        setFormData({ ...formData, image_url: reader.result });
+                        setFormData(prev => ({ ...prev, image_url: reader.result }));
                       };
                       reader.readAsDataURL(file);
                     }
@@ -403,6 +406,19 @@ function ContestantManager() {
                     />
                   </div>
                   <div className="premium-field">
+                    <label className="label">Location / Origin</label>
+                    <input
+                      type="text"
+                      className="premium-input"
+                      placeholder="e.g. London, UK"
+                      value={formData.location}
+                      onChange={e => setFormData({ ...formData, location: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid-2-col">
+                  <div className="premium-field">
                     <label className="label">Status</label>
                     <div className="select-with-indicator">
                       <select
@@ -417,6 +433,9 @@ function ContestantManager() {
                       </select>
                       {formData.status === 'Active' && <span className="status-active-indicator" style={{ pointerEvents: 'none' }}>✅</span>}
                     </div>
+                  </div>
+                  <div className="premium-field">
+                    {/* Placeholder for spacing if needed or another field */}
                   </div>
                 </div>
 
