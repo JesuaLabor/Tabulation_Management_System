@@ -78,7 +78,7 @@ func main() {
 	auditPDFHandler := handlers.NewAuditPDFHandler(auditQuery)
 	cutHandler := handlers.NewCutHandler(cutCmd, cutQuery, scoreQuery)
 	brandingHandler := handlers.NewBrandingHandler(brandingCmd, brandingQuery)
-	scoreSheetPDFHandler := handlers.NewScoreSheetPDFHandler(scoreQuery, contestantQuery, judgeQuery, criteriaQuery, roundQuery)
+	scoreSheetPDFHandler := handlers.NewScoreSheetPDFHandler(scoreQuery, contestantQuery, judgeQuery, criteriaQuery, roundQuery, brandingQuery)
 
 	// Setup router
 	r := mux.NewRouter()

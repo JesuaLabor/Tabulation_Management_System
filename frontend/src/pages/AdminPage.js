@@ -18,9 +18,28 @@ function AdminPage() {
   const [activeSection, setActiveSection] = useState('contestants');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [activeBranding, setActiveBranding] = useState(null);
   const navigate = useNavigate();
 
+  const refreshBranding = () => {
+    adminAPI.getActiveBranding()
+      .then(res => setActiveBranding(res.data))
+      .catch(err => console.error('Error fetching branding:', err));
+  };
+
   useEffect(() => {
+    // Fetch active branding
+    refreshBranding();
+
+    // Listen for branding updates from other tabs
+    let bc;
+    if (window.BroadcastChannel) {
+      bc = new BroadcastChannel('branding_updates');
+      bc.onmessage = (event) => {
+        if (event.data === 'refresh') refreshBranding();
+      };
+    }
+
     const savedKey = localStorage.getItem('adminKey');
     if (savedKey) {
       setAdminKey(savedKey);
@@ -35,6 +54,10 @@ function AdminPage() {
           setAdminKey('');
         });
     }
+
+    return () => {
+      if (bc) bc.close();
+    };
   }, []);
 
   const handleLogin = async (e) => {
@@ -47,6 +70,11 @@ function AdminPage() {
       await adminAPI.verifyAdminKey(adminKey);
       localStorage.setItem('adminKey', adminKey);
       setAuthenticated(true);
+
+      // Refresh branding on login
+      adminAPI.getActiveBranding()
+        .then(res => setActiveBranding(res.data))
+        .catch(err => console.error(err));
     } catch (err) {
       // Display user-friendly error message
       if (err.response && err.response.status === 401) {
@@ -115,11 +143,15 @@ function AdminPage() {
     <div className="admin-page">
       {/* Sidebar Navigation */}
       <aside className="admin-sidebar">
-        <div className="sidebar-header">
-          <div className="logo-icon">🏆</div>
+        <div className="sidebar-header" onClick={() => setActiveSection('branding')} style={{ cursor: 'pointer' }}>
+          <div className="logo-icon">
+            {activeBranding?.event_logo ? (
+              <img src={activeBranding.event_logo} alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+            ) : '🏆'}
+          </div>
           <div className="brand-info">
-            <h1>Tabulate.io</h1>
-            <span>Competition Manager</span>
+            <h1>{activeBranding?.event_name || 'Tabulate.io'}</h1>
+            <span>{activeBranding?.is_active ? 'System Branding Active' : 'Competition Manager'}</span>
           </div>
         </div>
 
@@ -140,8 +172,8 @@ function AdminPage() {
           <div className="user-profile">
             <div className="avatar">A</div>
             <div className="user-info">
-              <h4>Alex Morgan</h4>
-              <p>Lead Administrator</p>
+              <h4>Administrator</h4>
+              <p>System Control</p>
             </div>
           </div>
           <button onClick={handleLogout} className="btn-logout">
@@ -173,7 +205,15 @@ function AdminPage() {
           {activeSection === 'cuts' && <CutManager />}
           {activeSection === 'criteria' && <CriteriaManager />}
           {activeSection === 'monitor' && <ChiefAdjudicator />}
-          {activeSection === 'branding' && <BrandingManager />}
+          {activeSection === 'branding' && <BrandingManager onBrandingUpdate={() => {
+            refreshBranding();
+            // Broadcast to other tabs
+            if (window.BroadcastChannel) {
+              const bc = new BroadcastChannel('branding_updates');
+              bc.postMessage('refresh');
+              bc.close();
+            }
+          }} />}
           {activeSection === 'reports' && <Reports />}
           {activeSection === 'audit' && <AuditTrail />}
         </div>

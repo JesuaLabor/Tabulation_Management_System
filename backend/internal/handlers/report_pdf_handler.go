@@ -1,8 +1,13 @@
 package handlers
 
 import (
+	"bytes"
+	"encoding/base64"
 	"fmt"
+	"io"
+	"log"
 	"net/http"
+	"strings"
 	"time"
 
 	"pageant-tabulation/internal/cqrs/queries"
@@ -44,15 +49,81 @@ func (h *ReportPDFHandler) addOfficialHeader(pdf *gofpdf.Fpdf, title string, r *
 	// Fetch active branding
 	eventName := "Pageant Tabulation System"
 	brand, err := h.branding.GetActiveBranding(r.Context())
+
+	// Logo handling
+	hasLogo := false
 	if err == nil && brand != nil {
 		eventName = brand.EventName
+
+		if brand.EventLogo != "" {
+			var logoData io.Reader
+			var format string
+
+			if strings.HasPrefix(brand.EventLogo, "data:image/") {
+				// Handle Base64
+				parts := strings.Split(brand.EventLogo, ",")
+				if len(parts) == 2 {
+					header := parts[0]
+					if strings.Contains(header, "png") {
+						format = "PNG"
+					} else if strings.Contains(header, "jpg") || strings.Contains(header, "jpeg") {
+						format = "JPG"
+					} else if strings.Contains(header, "gif") {
+						format = "GIF"
+					}
+
+					data, derr := base64.StdEncoding.DecodeString(parts[1])
+					if derr == nil {
+						logoData = bytes.NewReader(data)
+					}
+				}
+			} else if strings.HasPrefix(brand.EventLogo, "http") {
+				// Handle URL
+				resp, herr := http.Get(brand.EventLogo)
+				if herr == nil && resp.StatusCode == http.StatusOK {
+					defer resp.Body.Close()
+					data, _ := io.ReadAll(resp.Body)
+					logoData = bytes.NewReader(data)
+					if strings.Contains(strings.ToLower(brand.EventLogo), ".png") {
+						format = "PNG"
+					} else {
+						format = "JPG"
+					}
+				}
+			}
+
+			if logoData != nil && format != "" {
+				if strings.ToUpper(format) == "SVG" {
+					log.Printf("PDF: SVG logo detected. gofpdf lacks native SVG support. Please use PNG or JPG for PDF reports.")
+				} else {
+					imageName := fmt.Sprintf("logo_%d", time.Now().UnixNano())
+					info := pdf.RegisterImageOptionsReader(imageName, gofpdf.ImageOptions{ImageType: format, ReadDpi: true}, logoData)
+					if info != nil {
+						logoWidth := 40.0
+						pdf.ImageOptions(imageName, 105-(logoWidth/2), 10, logoWidth, 0, false, gofpdf.ImageOptions{ImageType: format}, 0, "")
+						pdf.SetY(45)
+						hasLogo = true
+					} else {
+						log.Printf("PDF: Failed to register image %s with format %s. Check if data is a valid image.", imageName, format)
+					}
+				}
+			} else {
+				if brand.EventLogo != "" {
+					log.Printf("PDF: Skip logo - Data is nil or format unknown. Logo string starts with: %.30s", brand.EventLogo)
+				}
+			}
+		}
+	}
+
+	if !hasLogo {
+		pdf.SetY(15)
 	}
 
 	pdf.SetFont("Arial", "B", 18)
 	pdf.SetTextColor(31, 41, 55) // Dark Gray
 	pdf.CellFormat(0, 10, eventName, "", 1, "C", false, 0, "")
 
-	pdf.SetFont("Arial", "B", 14)
+	pdf.SetFont("Arial", "B", 13)
 	pdf.SetTextColor(75, 85, 99) // Gray
 	pdf.CellFormat(0, 8, title, "", 1, "C", false, 0, "")
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { judgeAPI } from '../../services/api';
+import { judgeAPI, adminAPI } from '../../services/api';
 import OfflineQueueManager from '../../utils/OfflineQueueManager';
 import './JudgeStyles.css';
 
@@ -50,6 +50,7 @@ function JudgeScoring() {
   const [searchQuery, setSearchQuery] = useState('');
   const [contestantFeedback, setContestantFeedback] = useState({}); // Keyed by contestantId
   const [lastAutoSave, setLastAutoSave] = useState(null);
+  const [activeBranding, setActiveBranding] = useState(null);
 
   // Offline queue management
   const [isOnline, setIsOnline] = useState(navigator.onLine);
@@ -145,6 +146,23 @@ function JudgeScoring() {
   };
 
   useEffect(() => {
+    const fetchBranding = () => {
+      adminAPI.getActiveBranding()
+        .then(res => setActiveBranding(res.data))
+        .catch(err => console.error('Error fetching branding:', err));
+    };
+
+    fetchBranding();
+
+    // Listen for branding updates from other tabs
+    let bc;
+    if (window.BroadcastChannel) {
+      bc = new BroadcastChannel('branding_updates');
+      bc.onmessage = (event) => {
+        if (event.data === 'refresh') fetchBranding();
+      };
+    }
+
     offlineQueueRef.current = new OfflineQueueManager();
     setQueueStatus(offlineQueueRef.current.getSyncStatus());
 
@@ -184,6 +202,7 @@ function JudgeScoring() {
       window.removeEventListener('offlineQueueUpdated', handleQueueUpdate);
       window.removeEventListener('online', handleOnlineStatus);
       window.removeEventListener('offline', handleOnlineStatus);
+      if (bc) bc.close();
     };
   }, []);
 
@@ -530,9 +549,13 @@ function JudgeScoring() {
       {/* ───── TOP HEADER BAR ───── */}
       <div className="judge-top-bar">
         <div className="top-bar-brand">
-          <div className="brand-icon">⬡</div>
+          <div className="brand-icon">
+            {activeBranding?.event_logo ? (
+              <img src={activeBranding.event_logo} alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+            ) : '⬡'}
+          </div>
           <div className="brand-text">
-            Tabulate<span>.io</span>
+            {activeBranding?.event_name || 'Tabulate'}
           </div>
         </div>
 

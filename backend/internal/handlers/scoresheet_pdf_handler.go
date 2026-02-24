@@ -1,8 +1,12 @@
 package handlers
 
 import (
+	"bytes"
+	"encoding/base64"
 	"fmt"
+	"io"
 	"net/http"
+	"strings"
 	"time"
 
 	"pageant-tabulation/internal/cqrs/queries"
@@ -18,6 +22,7 @@ type ScoreSheetPDFHandler struct {
 	judgeQuery      *queries.JudgeQueryHandler
 	criteriaQuery   *queries.CriteriaQueryHandler
 	roundQuery      *queries.RoundQueryHandler
+	branding        *queries.BrandingQueryHandler
 }
 
 func NewScoreSheetPDFHandler(
@@ -26,6 +31,7 @@ func NewScoreSheetPDFHandler(
 	judgeQuery *queries.JudgeQueryHandler,
 	criteriaQuery *queries.CriteriaQueryHandler,
 	roundQuery *queries.RoundQueryHandler,
+	brandQuery *queries.BrandingQueryHandler,
 ) *ScoreSheetPDFHandler {
 	return &ScoreSheetPDFHandler{
 		scoreQuery:      scoreQuery,
@@ -33,6 +39,7 @@ func NewScoreSheetPDFHandler(
 		judgeQuery:      judgeQuery,
 		criteriaQuery:   criteriaQuery,
 		roundQuery:      roundQuery,
+		branding:        brandQuery,
 	}
 }
 
@@ -92,13 +99,61 @@ func (h *ScoreSheetPDFHandler) GenerateBlankScoreSheet(w http.ResponseWriter, r 
 		}
 	}
 
+	// Fetch active branding
+	eventName := "Pageant Tabulation System"
+	brand, _ := h.branding.GetActiveBranding(r.Context())
+	if brand != nil {
+		eventName = brand.EventName
+	}
+
 	// Generate PDF with landscape orientation for better table fit
 	pdf := gofpdf.New("L", "mm", "A4", "")
 	pdf.AddPage()
 	pdf.SetMargins(10, 10, 10)
 
+	// Logo handling
+	if brand != nil && brand.EventLogo != "" {
+		var logoData io.Reader
+		var format string
+
+		if strings.HasPrefix(brand.EventLogo, "data:image/") {
+			parts := strings.Split(brand.EventLogo, ",")
+			if len(parts) == 2 {
+				formatPart := strings.TrimPrefix(strings.Split(parts[0], ";")[0], "data:image/")
+				format = formatPart
+				data, derr := base64.StdEncoding.DecodeString(parts[1])
+				if derr == nil {
+					logoData = bytes.NewReader(data)
+				}
+			}
+		} else if strings.HasPrefix(brand.EventLogo, "http") {
+			resp, herr := http.Get(brand.EventLogo)
+			if herr == nil && resp.StatusCode == http.StatusOK {
+				defer resp.Body.Close()
+				data, _ := io.ReadAll(resp.Body)
+				logoData = bytes.NewReader(data)
+				if strings.Contains(brand.EventLogo, ".png") {
+					format = "png"
+				} else {
+					format = "jpg"
+				}
+			}
+		}
+
+		if logoData != nil {
+			pdf.RegisterImageOptionsReader("event_logo", gofpdf.ImageOptions{ImageType: format}, logoData)
+			pdf.ImageOptions("event_logo", 10, 10, 25, 0, false, gofpdf.ImageOptions{ImageType: format}, 0, "")
+		}
+	}
+
+	// Event Name Top Center
+	pdf.SetFont("Arial", "B", 14)
+	pdf.SetTextColor(70, 130, 180)
+	pdf.CellFormat(0, 10, eventName, "", 1, "C", false, 0, "")
+
 	// Title - Centered
-	pdf.SetFont("Arial", "B", 18)
+	pdf.SetFont("Arial", "B", 16)
+	pdf.SetTextColor(0, 0, 0)
 	pageWidth, _ := pdf.GetPageSize()
 	titleWidth := pdf.GetStringWidth("OFFICIAL SCORE SHEET")
 	pdf.SetX((pageWidth - titleWidth) / 2)
@@ -237,13 +292,61 @@ func (h *ScoreSheetPDFHandler) GenerateFilledScoreSheet(w http.ResponseWriter, r
 		commentMap[key] = score.Comments
 	}
 
+	// Fetch active branding
+	eventName := "Pageant Tabulation System"
+	brand, _ := h.branding.GetActiveBranding(r.Context())
+	if brand != nil {
+		eventName = brand.EventName
+	}
+
 	// Generate PDF with landscape orientation
 	pdf := gofpdf.New("L", "mm", "A4", "")
 	pdf.AddPage()
 	pdf.SetMargins(10, 10, 10)
 
+	// Logo handling
+	if brand != nil && brand.EventLogo != "" {
+		var logoData io.Reader
+		var format string
+
+		if strings.HasPrefix(brand.EventLogo, "data:image/") {
+			parts := strings.Split(brand.EventLogo, ",")
+			if len(parts) == 2 {
+				formatPart := strings.TrimPrefix(strings.Split(parts[0], ";")[0], "data:image/")
+				format = formatPart
+				data, derr := base64.StdEncoding.DecodeString(parts[1])
+				if derr == nil {
+					logoData = bytes.NewReader(data)
+				}
+			}
+		} else if strings.HasPrefix(brand.EventLogo, "http") {
+			resp, herr := http.Get(brand.EventLogo)
+			if herr == nil && resp.StatusCode == http.StatusOK {
+				defer resp.Body.Close()
+				data, _ := io.ReadAll(resp.Body)
+				logoData = bytes.NewReader(data)
+				if strings.Contains(brand.EventLogo, ".png") {
+					format = "png"
+				} else {
+					format = "jpg"
+				}
+			}
+		}
+
+		if logoData != nil {
+			pdf.RegisterImageOptionsReader("event_logo", gofpdf.ImageOptions{ImageType: format}, logoData)
+			pdf.ImageOptions("event_logo", 10, 10, 25, 0, false, gofpdf.ImageOptions{ImageType: format}, 0, "")
+		}
+	}
+
+	// Event Name Top Center
+	pdf.SetFont("Arial", "B", 14)
+	pdf.SetTextColor(70, 130, 180)
+	pdf.CellFormat(0, 10, eventName, "", 1, "C", false, 0, "")
+
 	// Title - Centered
-	pdf.SetFont("Arial", "B", 18)
+	pdf.SetFont("Arial", "B", 16)
+	pdf.SetTextColor(0, 0, 0)
 	pageWidth, _ := pdf.GetPageSize()
 	titleWidth := pdf.GetStringWidth("OFFICIAL SCORE SHEET")
 	pdf.SetX((pageWidth - titleWidth) / 2)

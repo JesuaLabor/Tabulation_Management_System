@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 // Use relative path for API calls - nginx will proxy to backend
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8081/api';
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080/api';
 
 
 const api = axios.create({

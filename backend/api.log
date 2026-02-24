@@ -1,0 +1,4 @@
+2026/02/24 21:21:48 Successfully connected to MongoDB
+2026/02/24 21:21:48 Successfully created unique index on scores collection
+2026/02/24 21:21:48 Server starting on port 8080 (NEW LOGIC V3)
+2026/02/24 21:21:48 Admin Key: admin-secret-key
