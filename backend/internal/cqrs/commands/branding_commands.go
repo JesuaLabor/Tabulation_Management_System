@@ -59,6 +59,7 @@ func (h *BrandingCommandHandler) UpdateBranding(ctx context.Context, id primitiv
 			"background_color":   branding.BackgroundColor,
 			"text_color":         branding.TextColor,
 			"font_family":        branding.FontFamily,
+			"theme":              branding.Theme,
 			"show_powered_by":    branding.ShowPoweredBy,
 			"custom_css":         branding.CustomCSS,
 			"projector_title":    branding.ProjectorTitle,

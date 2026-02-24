@@ -17,6 +17,7 @@ type BrandingConfig struct {
 	BackgroundColor   string             `json:"background_color" bson:"background_color"`
 	TextColor         string             `json:"text_color" bson:"text_color"`
 	FontFamily        string             `json:"font_family" bson:"font_family"`
+	Theme             string             `json:"theme" bson:"theme"` // "light" or "dark"
 	ShowPoweredBy     bool               `json:"show_powered_by" bson:"show_powered_by"`
 	CustomCSS         string             `json:"custom_css" bson:"custom_css"`
 	ProjectorTitle    string             `json:"projector_title" bson:"projector_title"`

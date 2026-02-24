@@ -15,6 +15,7 @@ function BrandingManager({ onBrandingUpdate }) {
         background_color: '#0f172a',
         text_color: '#ffffff',
         font_family: 'Inter, system-ui, sans-serif',
+        theme: 'dark',
         show_powered_by: true,
         projector_title: 'Live Results',
         projector_subtitle: '',
@@ -123,6 +124,7 @@ function BrandingManager({ onBrandingUpdate }) {
             background_color: '#0f172a',
             text_color: '#ffffff',
             font_family: 'Inter, system-ui, sans-serif',
+            theme: 'dark',
             show_powered_by: true,
             projector_title: 'Live Results',
             projector_subtitle: '',
@@ -338,99 +340,76 @@ function BrandingManager({ onBrandingUpdate }) {
                                     </div>
                                 </div>
 
-                                {/* Color Scheme */}
+                                {/* Theme & Aesthetics */}
                                 <div className="editor-section">
-                                    <h4>Color Scheme</h4>
+                                    <h4>Theme & Aesthetics</h4>
 
-                                    <div className="color-grid">
-                                        <div className="form-group">
-                                            <label>Primary</label>
-                                            <div className="color-input-group">
-                                                <input
-                                                    type="color"
-                                                    value={currentBranding.primary_color}
-                                                    onChange={(e) => handleInputChange('primary_color', e.target.value)}
-                                                />
-                                                <input
-                                                    type="text"
-                                                    value={currentBranding.primary_color}
-                                                    onChange={(e) => handleInputChange('primary_color', e.target.value)}
-                                                />
-                                            </div>
-                                        </div>
-
-                                        <div className="form-group">
-                                            <label>Secondary</label>
-                                            <div className="color-input-group">
-                                                <input
-                                                    type="color"
-                                                    value={currentBranding.secondary_color}
-                                                    onChange={(e) => handleInputChange('secondary_color', e.target.value)}
-                                                />
-                                                <input
-                                                    type="text"
-                                                    value={currentBranding.secondary_color}
-                                                    onChange={(e) => handleInputChange('secondary_color', e.target.value)}
-                                                />
-                                            </div>
-                                        </div>
-
-                                        <div className="form-group">
-                                            <label>Accent</label>
-                                            <div className="color-input-group">
-                                                <input
-                                                    type="color"
-                                                    value={currentBranding.accent_color}
-                                                    onChange={(e) => handleInputChange('accent_color', e.target.value)}
-                                                />
-                                                <input
-                                                    type="text"
-                                                    value={currentBranding.accent_color}
-                                                    onChange={(e) => handleInputChange('accent_color', e.target.value)}
-                                                />
-                                            </div>
-                                        </div>
-
-                                        <div className="form-group">
-                                            <label>Background</label>
-                                            <div className="color-input-group">
-                                                <input
-                                                    type="color"
-                                                    value={currentBranding.background_color}
-                                                    onChange={(e) => handleInputChange('background_color', e.target.value)}
-                                                />
-                                                <input
-                                                    type="text"
-                                                    value={currentBranding.background_color}
-                                                    onChange={(e) => handleInputChange('background_color', e.target.value)}
-                                                />
-                                            </div>
+                                    <div className="form-group">
+                                        <label>Theme Gallery</label>
+                                        <div className="theme-gallery" style={{
+                                            display: 'grid',
+                                            gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))',
+                                            gap: '12px',
+                                            marginTop: '10px'
+                                        }}>
+                                            {[
+                                                { id: 'dark', label: 'Dark', icon: '🌙', bg: '#0f172a' },
+                                                { id: 'light', label: 'Light', icon: '☀️', bg: '#f8fafc' },
+                                                { id: 'royal', label: 'Royal', icon: '👑', bg: '#020617' },
+                                                { id: 'midnight', label: 'Eclipse', icon: '🌑', bg: '#000000' },
+                                                { id: 'emerald', label: 'Emerald', icon: '🌿', bg: '#064e3b' }
+                                            ].map(theme => (
+                                                <div
+                                                    key={theme.id}
+                                                    onClick={() => handleInputChange('theme', theme.id)}
+                                                    style={{
+                                                        background: theme.bg,
+                                                        border: `2px solid ${currentBranding.theme === theme.id ? '#8b5cf6' : 'rgba(255,255,255,0.05)'}`,
+                                                        borderRadius: '12px',
+                                                        padding: '12px 8px',
+                                                        textAlign: 'center',
+                                                        cursor: 'pointer',
+                                                        transition: 'all 0.2s',
+                                                        boxShadow: currentBranding.theme === theme.id ? '0 0 15px rgba(139, 92, 246, 0.4)' : 'none',
+                                                        transform: currentBranding.theme === theme.id ? 'scale(1.05)' : 'scale(1)'
+                                                    }}
+                                                >
+                                                    <div style={{ fontSize: '1.2rem', marginBottom: '4px' }}>{theme.icon}</div>
+                                                    <div style={{
+                                                        fontSize: '0.7rem',
+                                                        fontWeight: '700',
+                                                        color: theme.id === 'light' ? '#0f172a' : '#fff'
+                                                    }}>
+                                                        {theme.label}
+                                                    </div>
+                                                </div>
+                                            ))}
                                         </div>
                                     </div>
 
-                                    <div className="form-group">
+                                    <div className="form-group" style={{ marginTop: '20px' }}>
                                         <label>Font Family</label>
                                         <select
                                             value={currentBranding.font_family}
                                             onChange={(e) => handleInputChange('font_family', e.target.value)}
+                                            style={{ width: '100%', padding: '12px', borderRadius: '10px', background: 'rgba(0,0,0,0.2)', color: '#fff', border: '1px solid rgba(255,255,255,0.1)' }}
                                         >
-                                            <option value="Inter, system-ui, sans-serif">Inter</option>
-                                            <option value="Roboto, sans-serif">Roboto</option>
-                                            <option value="Outfit, sans-serif">Outfit</option>
-                                            <option value="Poppins, sans-serif">Poppins</option>
-                                            <option value="Montserrat, sans-serif">Montserrat</option>
-                                            <option value="Georgia, serif">Georgia</option>
+                                            <option value="Inter, system-ui, sans-serif">Inter (Modern)</option>
+                                            <option value="Outfit, sans-serif">Outfit (Premium)</option>
+                                            <option value="Poppins, sans-serif">Poppins (Clean)</option>
+                                            <option value="Montserrat, sans-serif">Montserrat (Classic)</option>
+                                            <option value="Playfair Display, serif">Playfair (Elegant)</option>
                                         </select>
                                     </div>
 
-                                    <div className="form-group checkbox-group">
-                                        <label>
+                                    <div className="form-group checkbox-group" style={{ marginTop: '20px' }}>
+                                        <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}>
                                             <input
                                                 type="checkbox"
                                                 checked={currentBranding.show_powered_by}
                                                 onChange={(e) => handleInputChange('show_powered_by', e.target.checked)}
                                             />
-                                            Show Attribution in Footer
+                                            Show Attribution In Footer
                                         </label>
                                     </div>
                                 </div>
@@ -447,11 +426,33 @@ function BrandingManager({ onBrandingUpdate }) {
                                         fontFamily: currentBranding.font_family
                                     }}
                                 >
-                                    <div className="preview-header" style={{ background: `linear-gradient(135deg, ${currentBranding.primary_color}, ${currentBranding.secondary_color})` }}>
+                                    <div
+                                        className="preview-header"
+                                        style={{
+                                            background: currentBranding.theme === 'light' ? '#f8fafc' :
+                                                currentBranding.theme === 'royal' ? '#0c1a3a' :
+                                                    currentBranding.theme === 'midnight' ? '#050505' :
+                                                        currentBranding.theme === 'emerald' ? '#064e3b' : '#1e293b',
+                                            borderBottom: '1px solid rgba(255,255,255,0.05)',
+                                            color: currentBranding.theme === 'light' ? '#0f172a' :
+                                                currentBranding.theme === 'royal' ? '#f59e0b' : '#fff'
+                                        }}
+                                    >
                                         {currentBranding.event_name || 'Event Title'}
                                     </div>
-                                    <div className="preview-content">
-                                        <div className="preview-button" style={{ backgroundColor: currentBranding.accent_color }}>
+                                    <div
+                                        className="preview-content"
+                                        style={{
+                                            background: currentBranding.theme === 'light' ? '#fff' :
+                                                currentBranding.theme === 'royal' ? '#020617' :
+                                                    currentBranding.theme === 'midnight' ? '#000' :
+                                                        currentBranding.theme === 'emerald' ? '#065f46' : '#0f172a'
+                                        }}
+                                    >
+                                        <div className="preview-button" style={{
+                                            backgroundColor: currentBranding.theme === 'royal' ? '#f59e0b' : '#8b5cf6',
+                                            color: currentBranding.theme === 'royal' ? '#000' : '#fff'
+                                        }}>
                                             Action Button
                                         </div>
                                     </div>

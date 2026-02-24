@@ -21,9 +21,30 @@ function AdminPage() {
   const [activeBranding, setActiveBranding] = useState(null);
   const navigate = useNavigate();
 
+  const applyBranding = (branding) => {
+    if (!branding) return;
+    const root = document.documentElement;
+
+    // Apply Theme
+    if (branding.theme) {
+      document.body.setAttribute('data-theme', branding.theme);
+    } else {
+      document.body.setAttribute('data-theme', 'dark'); // Default
+    }
+
+    // Apply Font
+    if (branding.font_family) {
+      root.style.setProperty('--font-family', branding.font_family);
+      document.body.style.fontFamily = branding.font_family;
+    }
+  };
+
   const refreshBranding = () => {
     adminAPI.getActiveBranding()
-      .then(res => setActiveBranding(res.data))
+      .then(res => {
+        setActiveBranding(res.data);
+        applyBranding(res.data);
+      })
       .catch(err => console.error('Error fetching branding:', err));
   };
 

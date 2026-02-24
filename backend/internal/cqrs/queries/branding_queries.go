@@ -71,6 +71,7 @@ func (h *BrandingQueryHandler) getDefaultBranding() *models.BrandingConfig {
 		BackgroundColor:   "#0f172a",
 		TextColor:         "#ffffff",
 		FontFamily:        "Inter, system-ui, sans-serif",
+		Theme:             "dark",
 		ShowPoweredBy:     true,
 		ProjectorTitle:    "Live Results",
 		ProjectorSubtitle: "",
