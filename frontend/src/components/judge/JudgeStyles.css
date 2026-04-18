@@ -188,6 +188,7 @@ body {
   grid-template-columns: 1fr 1fr;
   gap: 20px 12px;
   align-content: start;
+  align-items: stretch; /* Ensures cards in the same row have equal height */
   overflow-y: auto;
   overflow-x: hidden;
   padding: 4px 4px 30px 14px;
@@ -215,9 +216,10 @@ body {
   opacity: 1;
   cursor: pointer;
   transition: var(--transition-smooth);
-  min-height: 200px;
+  height: 100%; /* Stretch to fill grid row height */
+  min-height: 220px;
   min-width: 0;
-  justify-content: space-between;
+  justify-content: flex-start; /* Changed to flex-start so flex-grow can manage spacing */
   position: relative;
 }
 
@@ -288,20 +290,24 @@ body {
 }
 
 .c-info {
-  padding: 0 12px 16px;
+  padding: 8px 10px 14px;
   width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
+  flex-grow: 1;
+  justify-content: center;
+  min-height: 80px; /* Base height for text area */
 }
 
 .c-name {
-  font-size: 0.95rem;
-  font-weight: 500;
+  font-size: 0.85rem;
+  font-weight: 600;
   color: var(--text-offwhite);
   white-space: normal;
-  line-height: 1.2;
+  line-height: 1.1;
   word-wrap: break-word;
+  overflow-wrap: break-word;
 }
 
 .c-location {
@@ -314,25 +320,33 @@ body {
 
 .c-status {
   width: 100%;
-  padding: 12px;
+  padding: 10px 12px;
   justify-content: center;
   align-items: center;
   display: flex;
-  font-size: 1.1rem;
-  font-weight: 700;
+  font-size: 1.05rem;
+  font-weight: 800;
   font-family: 'Inter', sans-serif;
   background: var(--bg-panel);
   margin-top: auto;
-  border-radius: 0;
+  border-radius: 0 0 10px 10px;
   flex-shrink: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
 }
 
 .c-status.scored {
   background: #00e676;
   color: #000;
-  font-weight: 800;
 }
 
+.c-status.judging {
+  background: #fbbf24;
+  color: #000;
+}
+
+.c-val {
+  color: inherit; /* Ensure score takes the color of the status background label */
+}
 .c-status.pending {
   background: var(--bg-panel);
   color: var(--text-grey);
