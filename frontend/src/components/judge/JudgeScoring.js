@@ -52,6 +52,7 @@ function JudgeScoring() {
   const [lastAutoSave, setLastAutoSave] = useState(null);
   const [activeBranding, setActiveBranding] = useState(null);
   const [localTheme, setLocalTheme] = useState('dark');
+  const [submittedIds, setSubmittedIds] = useState(new Set());
 
   // Offline queue management
   const [isOnline, setIsOnline] = useState(navigator.onLine);
@@ -108,6 +109,8 @@ function JudgeScoring() {
 
       const scoresMap = {};
       const feedbackMap = {};
+      const alreadySubmitted = new Set();
+
       (scoresRes.data || []).forEach((score) => {
         const scoreKey = `${score.contestant_id}-${score.criteria_id}`;
         scoresMap[scoreKey] = {
@@ -120,8 +123,25 @@ function JudgeScoring() {
           feedbackMap[score.contestant_id] = score.comments;
         }
       });
+
+      // Initialize submittedIds based on which contestants have scores for ALL current criteria
+      const roundCriteria = roundsData[0] ? (criteriaRes.data || []).filter(c => c.round_id === roundsData[0].id) : (criteriaRes.data || []);
+      const contestantsRes = await judgeAPI.getContestants(key, roundsData[0]?.required_cut);
+      const allContestants = contestantsRes.data || [];
+
+      allContestants.forEach(contestant => {
+        const contestantScores = roundCriteria.filter(c => {
+          const key = `${contestant.id}-${c.id}`;
+          return scoresMap[key]?.score !== undefined && scoresMap[key]?.score !== '';
+        });
+        if (contestantScores.length > 0 && contestantScores.length === roundCriteria.length) {
+          alreadySubmitted.add(contestant.id);
+        }
+      });
+
       setScores(scoresMap);
       setContestantFeedback(feedbackMap);
+      setSubmittedIds(alreadySubmitted);
     } catch (error) {
       alert('Error fetching data: ' + error.message);
     }
@@ -260,6 +280,12 @@ function JudgeScoring() {
         [field]: value,
       },
     }));
+    // Remove from submitted when edited
+    setSubmittedIds(prev => {
+      const newSet = new Set(prev);
+      newSet.delete(contestantId);
+      return newSet;
+    });
     setLastAutoSave(new Date());
   };
 
@@ -401,6 +427,9 @@ function JudgeScoring() {
         alert('Scores submitted successfully!');
       }
 
+      // Mark as submitted
+      setSubmittedIds(prev => new Set(prev).add(contestantId));
+
       setConfirmModal(null);
 
       // Move to next contestant
@@ -472,10 +501,10 @@ function JudgeScoring() {
 
   const getContestantStatus = useCallback((contestantId) => {
     const progress = getContestantProgress(contestantId);
-    if (progress.percent === 100) return 'scored';
+    if (progress.percent === 100 && submittedIds.has(contestantId)) return 'scored';
     if (progress.percent > 0) return 'judging';
     return 'pending';
-  }, [getContestantProgress]);
+  }, [getContestantProgress, submittedIds]);
 
   const getContestantTotalScore = useCallback((contestantId) => {
     const relevantCriteria = selectedRound
@@ -635,14 +664,25 @@ function JudgeScoring() {
                       <div className="c-location">{contestant.location || 'Manila'}</div>
                     </div>
                     <div className={`c-status ${status}`}>
-                      {status === 'scored' ? (
+                      {status === 'scored' && (
                         <div className="c-score-display" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" className="c-check">
                             <polyline points="20 6 9 17 4 12"></polyline>
                           </svg>
                           <span className="c-val">{total.toFixed(2)}</span>
                         </div>
-                      ) : (
+                      )}
+                      {status === 'judging' && (
+                        <div className="c-score-display" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="c-edit-icon">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                          </svg>
+                          <span className="c-val">{total.toFixed(2)}</span>
+
+                        </div>
+                      )}
+                      {status === 'pending' && (
                         <div className="c-pending" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                             <circle cx="12" cy="12" r="10"></circle>
@@ -684,8 +724,8 @@ function JudgeScoring() {
                 <label className="neumorphic-switch">
                   <input type="checkbox" checked={localTheme === 'dark'} onChange={toggleTheme} />
                   <span className="neumorphic-slider">
-                    <span className="mode-text left">DARK<br/>MODE</span>
-                    <span className="mode-text right">LIGHT<br/>MODE</span>
+                    <span className="mode-text left">DARK<br />MODE</span>
+                    <span className="mode-text right">LIGHT<br />MODE</span>
                     <span className="knob">
                       <span className="knob-icon"></span>
                     </span>
@@ -839,8 +879,8 @@ function JudgeScoring() {
                 <div className="ts-sub">WEIGHTED TOTAL / {currentScoreData.maxPossible || 100}</div>
 
                 <div className="ts-status">
-                  <span className={`ts-status-pill ${currentProgress.percent === 100 ? 'done' : 'pending'}`}>
-                    STATUS: {currentProgress.percent === 100 ? 'COMPLETED' : 'PENDING'}
+                  <span className={`ts-status-pill ${submittedIds.has(selectedContestantId) ? 'done' : 'pending'}`}>
+                    STATUS: {submittedIds.has(selectedContestantId) ? 'COMPLETED' : (currentProgress.percent > 0 ? 'DRAFT' : 'PENDING')}
                   </span>
                 </div>
               </div>
@@ -883,23 +923,23 @@ function JudgeScoring() {
         </div>
 
         {/* ───── CONFIRMATION MODAL ───── */}
-          {confirmModal && (
-            <div className="modal-overlay">
-              <div className="modal-content">
-                <h2>Confirm Submission</h2>
-                <p className="modal-subtitle">
-                  You are about to submit scores for <strong>{confirmModal.contestantName}</strong>
-                </p>
-                <div className="modal-buttons">
-                  <button onClick={() => setConfirmModal(null)} className="btn-secondary">Cancel</button>
-                  <button onClick={confirmSubmitScores} className="btn-submit">Confirm Submit</button>
-                </div>
+        {confirmModal && (
+          <div className="modal-overlay">
+            <div className="modal-content">
+              <h2>Confirm Submission</h2>
+              <p className="modal-subtitle">
+                You are about to submit scores for <strong>{confirmModal.contestantName}</strong>
+              </p>
+              <div className="modal-buttons">
+                <button onClick={() => setConfirmModal(null)} className="btn-secondary">Cancel</button>
+                <button onClick={confirmSubmitScores} className="btn-submit">Confirm Submit</button>
               </div>
             </div>
-          )}
-        </div>
-      </>
-      );
+          </div>
+        )}
+      </div>
+    </>
+  );
 }
 
-      export default JudgeScoring;
+export default JudgeScoring;
