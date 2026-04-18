@@ -225,6 +225,17 @@ function RoundManager() {
                   />
                 </div>
 
+                <div className="premium-field" style={{ marginTop: '15px' }}>
+                  <label className="label">Round Description / Guidelines</label>
+                  <textarea
+                    className="premium-input"
+                    value={formData.description}
+                    onChange={e => setFormData({ ...formData, description: e.target.value })}
+                    placeholder="Provide details or instructions for judges in this round..."
+                    style={{ minHeight: '80px', resize: 'vertical', paddingTop: '10px', lineHeight: '1.5' }}
+                  />
+                </div>
+
                 <div className="grid-2-col" style={{ marginTop: '15px' }}>
                   <div className="premium-field">
                     <label className="label">Sequence Order</label>

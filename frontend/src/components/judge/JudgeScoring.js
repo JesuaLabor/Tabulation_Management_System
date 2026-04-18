@@ -51,6 +51,7 @@ function JudgeScoring() {
   const [contestantFeedback, setContestantFeedback] = useState({}); // Keyed by contestantId
   const [lastAutoSave, setLastAutoSave] = useState(null);
   const [activeBranding, setActiveBranding] = useState(null);
+  const [localTheme, setLocalTheme] = useState('dark');
 
   // Offline queue management
   const [isOnline, setIsOnline] = useState(navigator.onLine);
@@ -153,8 +154,10 @@ function JudgeScoring() {
       // Apply Theme
       if (branding.theme) {
         document.body.setAttribute('data-theme', branding.theme);
+        setLocalTheme(branding.theme);
       } else {
         document.body.setAttribute('data-theme', 'dark');
+        setLocalTheme('dark');
       }
 
       // Apply Font
@@ -241,6 +244,12 @@ function JudgeScoring() {
     }, 1000);
     return () => clearInterval(interval);
   }, []);
+
+  const toggleTheme = () => {
+    const newTheme = localTheme === 'light' ? 'dark' : 'light';
+    setLocalTheme(newTheme);
+    document.body.setAttribute('data-theme', newTheme);
+  };
 
   const handleScoreChange = (contestantId, criteriaId, field, value) => {
     const scoreKey = `${contestantId}-${criteriaId}`;
@@ -565,517 +574,317 @@ function JudgeScoring() {
   // ═══════════════════════════════════════
 
   return (
-    <div className="judge-dashboard-layout">
-
-      {/* ───── TOP HEADER BAR ───── */}
-      <div className="judge-top-bar">
-        <div className="top-bar-brand">
-          <div className="brand-icon">
-            {activeBranding?.event_logo ? (
-              <img src={activeBranding.event_logo} alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-            ) : '⬡'}
-          </div>
-          <div className="brand-text">
-            {activeBranding?.event_name || 'Tabulate'}
-          </div>
-        </div>
-
-        <div className="top-bar-center">
-          <div>
-            <div className="session-label">Active Session</div>
-            <div className="session-name">
-              {currentRound ? currentRound.name : 'Scoring Portal'}
+    <div className="layout-grid">
+      {/* ───── LEFT COLUMN ───── */}
+      <div className="col-left">
+        {/* LOGO BLOCK */}
+        <div className="brand-card">
+          {activeBranding?.event_logo ? (
+            <img src={activeBranding.event_logo} alt="Event Logo" className="brand-img" />
+          ) : (
+            <div className="brand-fallback">
+              <span className="brand-icon-big">M</span>
+              <span className="brand-text-big">MISS WORLD<br />P H I L I P P I N E S</span>
             </div>
-          </div>
-          <div className={`sync-status ${isOnline ? 'online' : 'offline'}`}>
-            <span className="sync-dot"></span>
-            {isOnline ? 'Syncing Live' : 'Offline Mode'}
-            {queueStatus.pendingCount > 0 && (
-              <span className="queue-badge-count">{queueStatus.pendingCount}</span>
-            )}
-          </div>
+          )}
         </div>
 
-        <div className="top-bar-right">
-          <div className="judge-identity">
-            <div className="judge-display-name">{judge?.name || 'Judge'}</div>
-            <div className="judge-role">
-              {judge?.designation || 'Lead Tabulator'}
-            </div>
+        {/* CONTESTANTS PANEL */}
+        <div className="contestants-panel">
+          <div className="contestants-header">
+            <h3>Contestants</h3>
+            <span className="total-badge">{contestants.length} Candidates</span>
           </div>
-          <div className="judge-avatar-circle">
-            {judge?.name ? judge.name.charAt(0).toUpperCase() : 'J'}
+
+          <div className="contestant-search">
+            <span className="search-icon">⚲</span>
+            <input
+              type="text"
+              placeholder="Search..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
           </div>
-          <button onClick={handleLogout} className="btn-logout-small">
-            Logout
-          </button>
-        </div>
-      </div>
 
-      {/* ───── LEFT SIDEBAR: Contestant List ───── */}
-      <div className="contestants-sidebar">
-        <div className="sidebar-contestants-header">
-          <h3>Contestants</h3>
-          <span className="total-badge">{contestants.length} TOTAL</span>
-        </div>
+          <div className="contestants-grid">
+            {filteredContestants.map((contestant) => {
+              const status = getContestantStatus(contestant.id);
+              const isActive = contestant.id === selectedContestantId;
+              const { total } = getContestantTotalScore(contestant.id);
 
-        <div className="contestant-search">
-          <input
-            type="text"
-            placeholder="Search by name or #"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </div>
-
-        <div className="contestant-list-scroll">
-          {filteredContestants.map((contestant) => {
-            const status = getContestantStatus(contestant.id);
-            const progress = getContestantProgress(contestant.id);
-            const isActive = contestant.id === selectedContestantId;
-            const { total } = getContestantTotalScore(contestant.id);
-
-            return (
-              <div
-                key={contestant.id}
-                className={`contestant-list-item ${isActive ? 'active' : ''}`}
-                onClick={() => setSelectedContestantId(contestant.id)}
-              >
-                <div className="list-item-avatar-wrapper">
-                  <div className="list-item-avatar">
+              return (
+                <div
+                  key={contestant.id}
+                  className={`contestant-card ${isActive ? 'active' : ''}`}
+                  onClick={() => setSelectedContestantId(contestant.id)}
+                >
+                  <div className="c-avatar">
                     {contestant.image_url ? (
                       <img src={contestant.image_url} alt={contestant.name} />
                     ) : (
-                      <div className="avatar-placeholder">👤</div>
+                      <div className="c-placeholder">👤</div>
                     )}
-                  </div>
-                  <span className="list-item-number">
-                    {contestant.pageant_number || '?'}
-                  </span>
-                </div>
-
-                <div className="list-item-info">
-                  <div className="list-item-name">{contestant.name}</div>
-                  <div className="list-item-location">
-                    {contestant.location || contestant.description || 'Contestant'}
-                  </div>
-                </div>
-
-                <div className="list-item-status">
-                  {status === 'judging' && isActive && (
-                    <span className="status-judging">Judging</span>
-                  )}
-                  {status === 'scored' && (
-                    <span className="status-scored">
-                      <span className="check-icon">✓</span>
-                      <span className="score-val">{total.toFixed(1)}</span>
-                    </span>
-                  )}
-                  {status === 'judging' && !isActive && (
-                    <span className="status-scored">
-                      <span className="score-val" style={{ color: 'var(--judge-yellow)' }}>
-                        {progress.completed}/{progress.total}
-                      </span>
-                    </span>
-                  )}
-                  {status === 'pending' && (
-                    <span className="status-pending">Pending</span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="sidebar-progress">
-          <div className="progress-header">
-            <span className="progress-label">Progress</span>
-            <span className="progress-count">
-              {overallProgress.scored} / {overallProgress.total}
-            </span>
-          </div>
-          <div className="progress-bar-track">
-            <div
-              className="progress-bar-fill"
-              style={{ width: `${overallProgress.total > 0 ? (overallProgress.scored / overallProgress.total) * 100 : 0}%` }}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* ───── CENTER: Scoring Area ───── */}
-      <div className="judge-scoring-center">
-
-        {/* Round Tabs */}
-        {rounds.length > 0 && (
-          <div className="round-tabs-bar">
-            {rounds.map((round) => (
-              <button
-                key={round.id}
-                className={`round-tab-btn ${selectedRound === round.id ? 'active' : ''}`}
-                onClick={() => {
-                  setSelectedRound(round.id);
-                  fetchContestantsForRound(accessKey, round);
-                }}
-              >
-                {round.name}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* Mobile contestant selector */}
-        <div className="mobile-contestant-select">
-          <select
-            value={selectedContestantId || ''}
-            onChange={(e) => setSelectedContestantId(e.target.value)}
-          >
-            {contestants.map(c => (
-              <option key={c.id} value={c.id}>
-                #{c.pageant_number} — {c.name}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {!selectedContestant ? (
-          <div className="scoring-empty-state">
-            <div className="empty-icon">📋</div>
-            <p>Select a contestant from the list to begin scoring</p>
-          </div>
-        ) : (
-          <>
-            {isReadOnly && (
-              <div className="round-closed-banner">
-                🔒 This round is completed. Scoring is closed.
-              </div>
-            )}
-
-            {/* Contestant Hero Card */}
-            <div
-              className="contestant-hero"
-              style={{ '--hero-bg-img': selectedContestant.image_url ? `url(${selectedContestant.image_url})` : 'none' }}
-            >
-              <div className="contestant-hero-bg" />
-              <div className="contestant-hero-content">
-                <div className="hero-photo-wrapper">
-                  <div className="hero-photo">
-                    {selectedContestant.image_url ? (
-                      <img src={selectedContestant.image_url} alt={selectedContestant.name} />
-                    ) : (
-                      <div className="photo-placeholder">👤</div>
-                    )}
-                  </div>
-                  <span className="hero-number-badge">
-                    #{selectedContestant.pageant_number || '—'}
-                  </span>
-                </div>
-
-                <div className="hero-info">
-                  <h1 className="hero-name">{selectedContestant.name}</h1>
-                  <div className="hero-meta">
-                    {selectedContestant.location && (
-                      <span className="hero-meta-item">
-                        <span className="meta-icon" style={{ color: 'var(--judge-accent)' }}>📍</span>
-                        {selectedContestant.location}
-                      </span>
-                    )}
-                    {selectedContestant.age > 0 && (
-                      <span className="hero-meta-item">
-                        <span className="meta-icon" style={{ color: 'var(--judge-accent)' }}>🎂</span>
-                        {selectedContestant.age} Years Old
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Scoring Rubric */}
-            <div className="rubric-header">
-              <h2>
-                <span className="rubric-icon">📊</span>
-                Detailed Scoring Rubric
-              </h2>
-            </div>
-
-            <div className="criteria-cards-list">
-              {filteredCriteria.length === 0 ? (
-                <div className="scoring-empty-state" style={{ padding: '40px 0' }}>
-                  <p>No criteria defined for this round.</p>
-                </div>
-              ) : (
-                filteredCriteria.map((criterion, idx) => {
-                  const scoreKey = `${selectedContestant.id}-${criterion.id}`;
-                  const scoreData = scores[scoreKey] || {};
-                  const validationStatus = getValidationState(scoreData.score, criterion.max_score);
-                  const currentValue = scoreData.score !== undefined && scoreData.score !== ''
-                    ? parseFloat(scoreData.score)
-                    : 0;
-                  const hasValue = scoreData.score !== undefined && scoreData.score !== '';
-                  const criterionTheme = getCriteriaIcon(criterion.name, idx);
-
-                  return (
-                    <div
-                      key={criterion.id}
-                      className={`criteria-score-card ${hasValue ? 'has-value' : ''}`}
-                      style={{ '--criterion-color': criterionTheme.color }}
-                    >
-                      <div className="criteria-card-top">
-                        <div className="criteria-card-info">
-                          <div
-                            className="criteria-icon-circle"
-                            style={{
-                              background: `${criterionTheme.color}20`,
-                              color: criterionTheme.color,
-                              border: `1px solid ${criterionTheme.color}40`
-                            }}
-                          >
-                            {criterionTheme.icon}
-                          </div>
-                          <div className="criteria-card-text">
-                            <h4>{criterion.name}</h4>
-                            <p>{criterion.description || 'Score this criterion based on performance.'}</p>
-                          </div>
-                        </div>
-
-                        <div style={{ textAlign: 'right' }}>
-                          <div className="criteria-max-label">MAX {criterion.max_score}</div>
-                          <div className={`criteria-score-display ${validationStatus === 'valid' ? 'valid' : ''} ${validationStatus === 'invalid' ? 'invalid' : ''}`}>
-                            <input
-                              type="number"
-                              value={scoreData.score ?? ''}
-                              onChange={(e) =>
-                                handleScoreChange(
-                                  selectedContestant.id,
-                                  criterion.id,
-                                  'score',
-                                  e.target.value
-                                )
-                              }
-                              onWheel={(e) => e.target.blur()}
-                              placeholder="0"
-                              disabled={isReadOnly}
-                              min="0"
-                              max={criterion.max_score}
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Slider */}
-                      <div className="criteria-slider-row">
-                        <span className="slider-min">0</span>
-                        <input
-                          type="range"
-                          className="criteria-slider"
-                          min="0"
-                          max={criterion.max_score}
-                          step="1"
-                          value={currentValue}
-                          onChange={(e) =>
-                            handleSliderChange(
-                              selectedContestant.id,
-                              criterion.id,
-                              e.target.value
-                            )
-                          }
-                          disabled={isReadOnly}
-                          style={{
-                            background: `linear-gradient(to right, var(--judge-accent) 0%, var(--judge-accent) ${(currentValue / criterion.max_score) * 100}%, rgba(255,255,255,0.06) ${(currentValue / criterion.max_score) * 100}%, rgba(255,255,255,0.06) 100%)`
-                          }}
-                        />
-                        <span className="slider-max">{criterion.max_score}</span>
-                      </div>
-
-                      {validationStatus === 'invalid' && (
-                        <div className="criteria-validation-msg">
-                          Score must be between 0 and {criterion.max_score}
-                        </div>
-                      )}
+                    <div className="c-number">
+                      <span className="c-num-label">CANDIDATE</span>
+                      <span className="c-num-val">#{contestant.pageant_number || '?'}</span>
                     </div>
-                  );
-                })
-              )}
-            </div>
-
-            {/* Qualitative Feedback */}
-            <div className="feedback-section">
-              <h3>📝 Qualitative Feedback</h3>
-              <textarea
-                value={contestantFeedback[selectedContestant.id] || ''}
-                onChange={(e) => setContestantFeedback(prev => ({
-                  ...prev,
-                  [selectedContestant.id]: e.target.value
-                }))}
-                placeholder="Type private notes about the contestant's performance..."
-                disabled={isReadOnly}
-              />
-            </div>
-
-            {/* Mobile Score Summary (visible on small screens) */}
-            <div className="mobile-score-summary">
-              <div className="current-score-label">Current Score</div>
-              <div className="current-score-value">
-                <span className="score-whole">{currentScoreData.whole}</span>
-                <span className="score-decimal">.{currentScoreData.decimal}</span>
-              </div>
-              <div className="weighted-label">
-                Weighted Total / {currentScoreData.maxPossible || 100}
-              </div>
-              <div className="mobile-submit-actions">
-                <button
-                  className="btn-submit-lock"
-                  onClick={() => handleSubmitContestantScores(selectedContestant)}
-                  disabled={currentProgress.percent === 0 || isReadOnly}
-                >
-                  <span className="lock-icon">🔒</span>
-                  Submit & Lock
-                </button>
-              </div>
-            </div>
-          </>
-        )}
+                  </div>
+                  <div className="c-info">
+                    <div className="c-name">{contestant.name}</div>
+                    <div className="c-location">{contestant.location || 'Manila'}</div>
+                  </div>
+                  <div className={`c-status ${status}`}>
+                    {status === 'scored' ? (
+                      <div className="c-score-display">
+                        <span className="c-check">✓</span>
+                        <span className="c-val">{total.toFixed(2)}</span>
+                      </div>
+                    ) : (
+                      <div className="c-pending">⊙ PENDING</div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </div>
 
-      {/* ───── RIGHT SIDEBAR: Score Summary ───── */}
-      <div className="score-summary-sidebar">
-        {/* Current Score Card */}
-        <div className="current-score-card">
-          <div className="current-score-label">Current Score</div>
-          <div className="current-score-value">
-            <span className="score-whole">{currentScoreData.whole}</span>
-            <span className="score-decimal">.{currentScoreData.decimal}</span>
+      {/* ───── MAIN AREA ───── */}
+      <div className="col-main">
+        {/* TOP HEADER */}
+        <div className="top-header">
+          <div className="timeline-section">
+            <div className="timeline-title-row">
+              <div className="t-label">ACTIVE SESSION</div>
+              <div className="t-name-row">
+                <div className="t-name">{currentRound ? currentRound.name : 'Scoring Session'}</div>
+                <div className={`sync-live ${isOnline ? 'online' : 'offline'}`}>
+                  <span className="sync-dot"></span>
+                  {isOnline ? 'Syncing Live' : 'Offline'}
+                  {queueStatus.pendingCount > 0 && <span className="queue-count">({queueStatus.pendingCount})</span>}
+                </div>
+              </div>
+            </div>
+
           </div>
-          <div className="weighted-label">
-            Weighted Total / {currentScoreData.maxPossible || 100}
+
+          <div className="profile-section">
+            <div className="theme-switch-wrapper">
+              <span className="theme-switch-icon">🌙</span>
+              <label className="theme-switch">
+                <input type="checkbox" checked={localTheme === 'light'} onChange={toggleTheme} />
+                <span className="slider round"></span>
+              </label>
+              <span className="theme-switch-icon">☀️</span>
+            </div>
+
+            <div className="p-info">
+              <div className="p-name">{judge?.name || 'Judge'}</div>
+              <div className="p-role">{judge?.designation || 'Judge'}</div>
+            </div>
+            <div className="p-avatar">{judge?.name ? judge.name.charAt(0).toUpperCase() : 'J'}</div>
+            <button className="btn-logout" onClick={handleLogout}>
+              <span className="logout-icon-wrapper">
+                <svg className="logout-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <polyline points="16 17 21 12 16 7" />
+                  <line x1="21" y1="12" x2="9" y2="12" />
+                </svg>
+              </span>
+              <span className="logout-text">LOGOUT</span>
+            </button>
           </div>
-          <div className="score-status-row">
-            <span className="score-status-label">Status</span>
-            {currentProgress.percent === 100 ? (
-              <span className="score-status-badge complete">Complete</span>
-            ) : currentProgress.percent > 0 ? (
-              <span className="score-status-badge in-progress">In Progress</span>
+        </div>
+
+        {/* CONTENT AREA */}
+        <div className="content-area">
+          {/* CENTER COLUMN: Scoring */}
+          <div className="score-center">
+            <div className="timeline-cards">
+              {rounds.map((round) => (
+                <div
+                  key={round.id}
+                  className={`timeline-card ${selectedRound === round.id ? 'active' : ''} ${round.status === 'Completed' && selectedRound !== round.id ? 'completed' : ''}`}
+                  onClick={() => {
+                    setSelectedRound(round.id);
+                    fetchContestantsForRound(accessKey, round);
+                  }}
+                >
+                  {selectedRound === round.id ? (
+                    <div className={`t-active-badge ${round.status === 'Completed' ? 'completed-active' : ''}`}>
+                      {round.status === 'Completed' ? 'COMPLETED' : 'ACTIVE SESSION'}
+                    </div>
+                  ) : (
+                    round.status === 'Completed' && <div className="t-completed-badge">COMPLETED</div>
+                  )}
+                  <div className="t-card-name">{round.name}</div>
+                  {round.description && <div className="t-card-desc">{round.description}</div>}
+                </div>
+              ))}
+            </div>
+
+            {selectedContestant ? (
+              <>
+                <div className="candidate-hero">
+                  <div className="ch-left" style={{ backgroundImage: selectedContestant.image_url ? `url(${selectedContestant.image_url})` : 'none' }}>
+                    <div className="ch-badge">
+                      <span className="ch-badge-label">CANDIDATE</span>
+                      <span className="ch-badge-num">#{selectedContestant.pageant_number || '?'}</span>
+                    </div>
+                  </div>
+                  <div className="ch-right">
+                    <div className="ch-data-row">
+                      <div className="ch-label">Full Name</div>
+                      <div className="ch-val large">{selectedContestant.name}</div>
+                    </div>
+                    <div className="ch-line"></div>
+                    <div className="ch-data-row">
+                      <div className="ch-label">Age</div>
+                      <div className="ch-val">{selectedContestant.age || '—'}</div>
+                    </div>
+                    <div className="ch-line"></div>
+                    <div className="ch-data-row">
+                      <div className="ch-label">Location</div>
+                      <div className="ch-val">{selectedContestant.location || '—'}</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="score-input-section">
+                  <h3 className="section-title">YOUR SCORE</h3>
+                  {filteredCriteria.length === 0 ? (
+                    <div className="scoring-empty-state"><p>No criteria defined.</p></div>
+                  ) : (
+                    filteredCriteria.map((criterion, idx) => {
+                      const scoreKey = `${selectedContestant.id}-${criterion.id}`;
+                      const scoreData = scores[scoreKey] || {};
+                      const currentValue = scoreData.score !== undefined && scoreData.score !== '' ? parseFloat(scoreData.score) : 0;
+
+                      return (
+                        <div key={criterion.id} className="criteria-block">
+                          <div className="cr-top">
+                            <div className="cr-info">
+                              <div className="cr-name">{criterion.name}</div>
+                              <div className="cr-desc">{criterion.description || 'Score this criterion based on performance.'}</div>
+                            </div>
+                            <div className="cr-input-box">
+                              <input
+                                type="number"
+                                value={scoreData.score ?? ''}
+                                onChange={(e) => handleScoreChange(selectedContestant.id, criterion.id, 'score', e.target.value)}
+                                disabled={isReadOnly}
+                                min="0" max={criterion.max_score}
+                                placeholder="0"
+                              />
+                            </div>
+                          </div>
+                          <div className="cr-bottom">
+                            <span className="slide-min">0</span>
+                            <div className="slider-wrapper">
+                              <input
+                                type="range"
+                                min="0" max={criterion.max_score} step="1"
+                                value={currentValue}
+                                onChange={(e) => handleSliderChange(selectedContestant.id, criterion.id, e.target.value)}
+                                disabled={isReadOnly}
+                                style={{
+                                  background: `linear-gradient(to right, #2563eb 0%, #2563eb ${(currentValue / criterion.max_score) * 100}%, #333 ${(currentValue / criterion.max_score) * 100}%, #333 100%)`
+                                }}
+                              />
+                            </div>
+                            <span className="slide-max">{criterion.max_score}</span>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                <div className="feedback-section-new">
+                  <h3 className="section-title">Qualitative Feedback</h3>
+                  <textarea
+                    value={contestantFeedback[selectedContestant.id] || ''}
+                    onChange={(e) => setContestantFeedback(prev => ({ ...prev, [selectedContestant.id]: e.target.value }))}
+                    placeholder="Type private notes about the contestant's performance..."
+                    disabled={isReadOnly}
+                  />
+                </div>
+              </>
             ) : (
-              <span className="score-status-badge no-score">Not Started</span>
+              <div className="scoring-empty-state"><p>Select a contestant from the list to begin scoring</p></div>
             )}
           </div>
-        </div>
 
-        {/* Submit Actions */}
-        <div className="submit-actions">
-          <button
-            className="btn-submit-lock"
-            onClick={() => selectedContestant && handleSubmitContestantScores(selectedContestant)}
-            disabled={!selectedContestant || currentProgress.percent === 0 || isReadOnly}
-          >
-            <span className="lock-icon">🔒</span>
-            Submit & Lock Score
-          </button>
-          <button
-            className="btn-save-draft"
-            disabled={!selectedContestant || currentProgress.percent === 0 || isReadOnly}
-            onClick={() => {
-              setLastAutoSave(new Date());
-              // Draft save is implicit — scores are already in state
-            }}
-          >
-            Save Draft
-          </button>
-        </div>
-
-        {/* System Health */}
-        <div className="system-health-card">
-          <div className="system-health-title">System Health</div>
-          <div className="health-row">
-            <div className="health-label">
-              <span className={`health-dot ${isOnline ? 'green' : 'red'}`}></span>
-              Server Connection
-            </div>
-            <span className={`health-value ${isOnline ? 'green' : 'red'}`}>
-              {isOnline ? 'Excellent' : 'Disconnected'}
-            </span>
-          </div>
-          <div className="health-row">
-            <div className="health-label">
-              <span className={`health-dot ${lastAutoSave ? 'yellow' : 'green'}`}></span>
-              Last Auto-Save
-            </div>
-            <span className="health-value">
-              {getAutoSaveText()}
-            </span>
-          </div>
-
-          {queueStatus.pendingCount > 0 && (
-            <div className="health-row">
-              <div className="health-label">
-                <span className="health-dot yellow"></span>
-                Pending Sync
+          {/* RIGHT COLUMN: Submit & Summaries */}
+          <div className="score-right">
+            <div className="total-score-card">
+              <div className="ts-label">CURRENT SCORE</div>
+              <div className="ts-huge">
+                <span className="ts-whole">{currentScoreData.whole}</span>
+                <span className="ts-dec">.{currentScoreData.decimal}</span>
               </div>
-              <span className="health-value yellow">
-                {queueStatus.pendingCount} items
-              </span>
-            </div>
-          )}
+              <div className="ts-sub">WEIGHTED TOTAL / {currentScoreData.maxPossible || 100}</div>
 
-          {queueStatus.pendingCount > 0 && isOnline && (
-            <button onClick={syncOfflineQueue} className="btn-sync-small">
-              ⟳ Sync Now
+              <div className="ts-status">
+                <span className={`ts-status-pill ${currentProgress.percent === 100 ? 'done' : 'pending'}`}>
+                  STATUS: {currentProgress.percent === 100 ? 'COMPLETED' : 'PENDING'}
+                </span>
+              </div>
+            </div>
+
+            <button
+              className="btn-submit-lock-new"
+              onClick={() => selectedContestant && handleSubmitContestantScores(selectedContestant)}
+              disabled={!selectedContestant || currentProgress.percent === 0 || isReadOnly}
+            >
+              <span className="s-icon">🛡️</span> SUBMIT & LOCK SCORE
             </button>
-          )}
+            <button
+              className="btn-save-draft-new"
+              disabled={!selectedContestant || currentProgress.percent === 0 || isReadOnly}
+              onClick={() => setLastAutoSave(new Date())}
+            >
+              <span className="s-icon">💾</span> SAVE TO DRAFT
+            </button>
 
-          <div className="health-footer">
-            Encryption enabled. All tabulation data is verified against the security protocol.
+            <div className="system-health-panel">
+              <div className="sh-title">
+                <span className="sh-icon">+</span> System Health
+              </div>
+              <div className="sh-row">
+                <div className="sh-lbl"><span className={`sh-dot ${isOnline ? 'green' : 'red'}`}></span> Server Connection</div>
+                <div className={`sh-val ${isOnline ? 'green' : 'red'}`}>{isOnline ? 'Excellent' : 'Offline'}</div>
+              </div>
+              <div className="sh-row">
+                <div className="sh-lbl"><span className="sh-dot green"></span> Last Auto-Save</div>
+                <div className="sh-val">{getAutoSaveText()}</div>
+              </div>
+
+              <div className="sh-encrypt">
+                <div className="sh-enc-title"><span className="sh-enc-icon">☑</span> Encryption Enabled</div>
+                <div className="sh-enc-desc">All tabulation data is verified against the security protocol.</div>
+              </div>
+            </div>
           </div>
         </div>
+
+        {/* ───── CONFIRMATION MODAL ───── */}
+        {confirmModal && (
+          <div className="modal-overlay">
+            <div className="modal-content">
+              <h2>Confirm Submission</h2>
+              <p className="modal-subtitle">
+                You are about to submit scores for <strong>{confirmModal.contestantName}</strong>
+              </p>
+              <div className="modal-buttons">
+                <button onClick={() => setConfirmModal(null)} className="btn-secondary">Cancel</button>
+                <button onClick={confirmSubmitScores} className="btn-submit">Confirm Submit</button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
-
-      {/* ───── CONFIRMATION MODAL ───── */}
-      {confirmModal && (
-        <div className="modal-overlay">
-          <div className="modal-content">
-            <h2>Confirm Submission</h2>
-            <p className="modal-subtitle">
-              You are about to submit scores for <strong>{confirmModal.contestantName}</strong> (#{confirmModal.contestantNumber}).
-              This action cannot be undone.
-            </p>
-
-            <div style={{ maxHeight: '300px', overflowY: 'auto', marginBottom: '24px' }}>
-              <table className="modal-scores-table">
-                <thead>
-                  <tr>
-                    <th>Criteria</th>
-                    <th>Score</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {confirmModal.scores.filter(s => s.score !== undefined && s.score !== '').map((scoreInfo, idx) => (
-                    <tr key={idx}>
-                      <td>{scoreInfo.criteriaName}</td>
-                      <td>{scoreInfo.score}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="modal-buttons">
-              <button
-                onClick={() => setConfirmModal(null)}
-                className="btn-secondary"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={confirmSubmitScores}
-                className="btn-submit"
-              >
-                Confirm Submit
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

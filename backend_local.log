@@ -1,4 +1,6 @@
-2026/04/02 03:03:33 Successfully connected to MongoDB
-2026/04/02 03:03:33 Successfully created unique index on scores collection
-2026/04/02 03:03:33 Server starting on port 8081 (NEW LOGIC V3)
-2026/04/02 03:03:33 Admin Key: admin-secret-key
+2026/04/18 12:15:07 Successfully connected to MongoDB
+2026/04/18 12:15:07 Successfully created unique index on scores collection
+2026/04/18 12:15:07 Server starting on port 8081 (NEW LOGIC V3)
+2026/04/18 12:15:07 Admin Key: admin-secret-key
+2026/04/18 12:15:07 listen tcp :8081: bind: address already in use
+exit status 1
