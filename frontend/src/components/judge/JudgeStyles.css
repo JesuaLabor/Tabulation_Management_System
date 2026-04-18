@@ -1412,3 +1412,213 @@ body {
     padding-right: 4px;
   }
 }
+
+/* ───── LOGIN SCREEN ───── */
+.judge-login {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-image: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), 
+                    url('/home/jesua/.gemini/antigravity/brain/aee6de97-3d6c-45aa-b57d-feaa39d48331/judge_login_bg_1776507855684.png');
+  background-size: cover;
+  background-position: center;
+  padding: 20px;
+  font-family: 'Inter', sans-serif;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  background: rgba(24, 26, 31, 0.7);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-radius: 24px;
+  padding: 40px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+  text-align: center;
+}
+
+.login-logo-container {
+  margin-bottom: 24px;
+}
+
+.login-logo-container .brand-icon-big {
+  font-size: 3.5rem;
+  margin-bottom: 8px;
+  filter: drop-shadow(0 0 10px var(--brand-glow));
+  color: var(--brand-primary);
+  display: block;
+}
+
+.login-brand-img {
+  max-width: 180px;
+  max-height: 120px;
+  object-fit: contain;
+  margin-bottom: 16px;
+  filter: drop-shadow(0 10px 15px rgba(0, 0, 0, 0.4));
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.login-card h2 {
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: #fff;
+  margin: 0 0 8px 0;
+  font-family: 'Outfit', sans-serif;
+}
+
+.login-subtitle {
+  color: var(--text-grey);
+  font-size: 0.9rem;
+  margin-bottom: 32px;
+}
+
+.login-card .form-group {
+  text-align: left;
+  margin-bottom: 24px;
+}
+
+.login-card .form-group label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-grey);
+  margin-bottom: 8px;
+  letter-spacing: 0.05em;
+}
+
+.login-card input {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 14px 16px;
+  color: #fff;
+  font-size: 1rem;
+  transition: all 0.3s;
+}
+
+.login-card input:focus {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 4px rgba(13, 110, 253, 0.15);
+  outline: none;
+}
+
+.login-card .error-message {
+  background: rgba(239, 68, 68, 0.1);
+  color: #ef4444;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  margin-bottom: 20px;
+  border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.login-card .btn-primary {
+  width: 100%;
+  background: var(--brand-primary);
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  padding: 16px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s;
+  box-shadow: 0 4px 15px var(--brand-glow);
+}
+
+.login-card .btn-primary:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.1);
+  box-shadow: 0 8px 25px var(--brand-glow);
+}
+
+.login-footer {
+  margin-top: 32px;
+  font-size: 0.8rem;
+  color: var(--text-darkgrey);
+}
+
+.login-footer strong {
+  color: var(--text-grey);
+}
+
+.secure-badge {
+  display: inline-block;
+  background: rgba(16, 185, 129, 0.1);
+  color: #10b981;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+  border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+/* Input Icon Wrapper */
+.input-icon-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input-faded-icon {
+  position: absolute;
+  left: 14px;
+  color: var(--text-grey);
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  opacity: 0.6;
+}
+
+.login-card input {
+  padding-left: 44px; /* Shift text to make room for icon */
+}
+
+/* Floating Particles */
+.login-particles {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.particle {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.5);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: float-particle linear infinite;
+  filter: blur(1px);
+}
+
+/* Random sizes and durations */
+.particle:nth-child(1) { width: 4px; height: 4px; left: 10%; animation-duration: 20s; animation-delay: -2s; opacity: 0.3; }
+.particle:nth-child(2) { width: 6px; height: 6px; left: 20%; animation-duration: 15s; animation-delay: -5s; opacity: 0.2; }
+.particle:nth-child(3) { width: 3px; height: 3px; left: 35%; animation-duration: 25s; animation-delay: -1s; opacity: 0.4; }
+.particle:nth-child(4) { width: 5px; height: 5px; left: 50%; animation-duration: 18s; animation-delay: -8s; opacity: 0.2; }
+.particle:nth-child(5) { width: 4px; height: 4px; left: 65%; animation-duration: 22s; animation-delay: -12s; opacity: 0.3; }
+.particle:nth-child(6) { width: 7px; height: 7px; left: 80%; animation-duration: 14s; animation-delay: -3s; opacity: 0.1; }
+.particle:nth-child(7) { width: 3px; height: 3px; left: 90%; animation-duration: 28s; animation-delay: -15s; opacity: 0.4; }
+.particle:nth-child(8) { width: 6px; height: 6px; left: 15%; animation-duration: 17s; animation-delay: -6s; opacity: 0.2; }
+.particle:nth-child(9) { width: 4px; height: 4px; left: 45%; animation-duration: 21s; animation-delay: -4s; opacity: 0.3; }
+.particle:nth-child(10) { width: 5px; height: 5px; left: 75%; animation-duration: 19s; animation-delay: -9s; opacity: 0.2; }
+/* ... continue for rest if needed, or keep it light */
+
+@keyframes float-particle {
+  0% { transform: translateY(110vh) scale(0); opacity: 0; }
+  10% { opacity: 0.5; }
+  90% { opacity: 0.5; }
+  100% { transform: translateY(-10vh) scale(1.5); opacity: 0; }
+}

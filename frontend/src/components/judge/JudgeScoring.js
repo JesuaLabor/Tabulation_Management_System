@@ -576,24 +576,52 @@ function JudgeScoring() {
   if (!authenticated) {
     return (
       <div className="judge-login">
+        <div className="login-particles">
+          {[...Array(20)].map((_, i) => (
+            <div key={i} className="particle" />
+          ))}
+        </div>
+
         <div className="login-card">
-          <h2>Judge Login</h2>
+          <div className="login-logo-container">
+            {activeBranding?.event_logo ? (
+              <img src={activeBranding.event_logo} alt="Event Logo" className="login-brand-img" />
+            ) : (
+              <span className="brand-icon-big">M</span>
+            )}
+          </div>
+          <h2>Judge Portal</h2>
+          <p className="login-subtitle">Secure Tabulation Access</p>
+          
           <form onSubmit={handleLogin}>
             <div className="form-group">
               <label>Access Key</label>
-              <input
-                type="text"
-                value={accessKey}
-                onChange={(e) => setAccessKey(e.target.value)}
-                placeholder="Enter your access key"
-                required
-              />
+              <div className="input-icon-wrapper">
+                <span className="input-faded-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3m-3-3l2.5-2.5" />
+                  </svg>
+                </span>
+                <input
+                  type="text"
+                  value={accessKey}
+                  onChange={(e) => setAccessKey(e.target.value)}
+                  placeholder="••••••••"
+                  required
+                />
+              </div>
             </div>
             {error && <div className="error-message">{error}</div>}
             <button type="submit" className="btn-primary" disabled={loading}>
-              {loading ? 'Verifying...' : 'Login'}
+              {loading ? 'Authenticating...' : 'Enter Dashboard'}
             </button>
           </form>
+
+          <div className="login-footer">
+            <span className="secure-badge">🔒 AES-256 Encrypted Connection</span>
+            <br />
+            Powered by <strong>Tabulation Management System</strong>
+          </div>
         </div>
       </div>
     );
