@@ -1,0 +1,901 @@
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { judgeAPI, adminAPI } from '../../services/api';
+import OfflineQueueManager from '../../utils/OfflineQueueManager';
+import './JudgeStyles.css';
+
+// Intelligent Criteria Icon Mapping
+const getCriteriaIcon = (name = '', index = 0) => {
+  const n = name.toLowerCase();
+  if (n.includes('beauty') || n.includes('face') || n.includes('appearance')) return { icon: '✨', color: '#fbbf24' };
+  if (n.includes('poise') || n.includes('carriage') || n.includes('elegance')) return { icon: '💃', color: '#ec4899' };
+  if (n.includes('intelligence') || n.includes('q&a') || n.includes('answer') || n.includes('speech')) return { icon: '💡', color: '#60a5fa' };
+  if (n.includes('talent') || n.includes('performance') || n.includes('creative')) return { icon: '🎭', color: '#a855f7' };
+  if (n.includes('costume') || n.includes('attire') || n.includes('gown') || n.includes('clothing')) return { icon: '👗', color: '#10b981' };
+  if (n.includes('confidence') || n.includes('stage') || n.includes('presence')) return { icon: '🌟', color: '#f59e0b' };
+  if (n.includes('personality') || n.includes('charisma')) return { icon: '😊', color: '#fb923c' };
+  if (n.includes('voice') || n.includes('vocal') || n.includes('sing')) return { icon: '🎵', color: '#3b82f6' };
+  if (n.includes('walk') || n.includes('catwalk') || n.includes('stride')) return { icon: '👠', color: '#ef4444' };
+  if (n.includes('overall') || n.includes('total') || n.includes('final')) return { icon: '🏆', color: '#fbbf24' };
+  if (n.includes('impact') || n.includes('wow') || n.includes('factor')) return { icon: '⚡', color: '#8b5cf6' };
+
+  // High-quality fallbacks
+  const fallbacks = [
+    { icon: '✦', color: '#3b82f6' },
+    { icon: '💎', color: '#60a5fa' },
+    { icon: '🎯', color: '#ef4444' },
+    { icon: '🌟', color: '#f59e0b' },
+    { icon: '🏆', color: '#fbbf24' },
+    { icon: '�', color: '#a855f7' },
+    { icon: '🎵', color: '#3b82f6' }
+  ];
+  return fallbacks[index % fallbacks.length];
+};
+
+function JudgeScoring() {
+  const [authenticated, setAuthenticated] = useState(false);
+  const [accessKey, setAccessKey] = useState('');
+  const [judge, setJudge] = useState(null);
+  const [contestants, setContestants] = useState([]);
+  const [criteria, setCriteria] = useState([]);
+  const [rounds, setRounds] = useState([]);
+  const [selectedRound, setSelectedRound] = useState(null);
+  const [scores, setScores] = useState({});
+  const [existingScores, setExistingScores] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [confirmModal, setConfirmModal] = useState(null);
+
+  // NEW: Selected contestant for single-view scoring
+  const [selectedContestantId, setSelectedContestantId] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [contestantFeedback, setContestantFeedback] = useState({}); // Keyed by contestantId
+  const [lastAutoSave, setLastAutoSave] = useState(null);
+  const [activeBranding, setActiveBranding] = useState(null);
+  const [localTheme, setLocalTheme] = useState('dark');
+
+  // Offline queue management
+  const [isOnline, setIsOnline] = useState(navigator.onLine);
+  const [queueStatus, setQueueStatus] = useState({ pendingCount: 0, failedCount: 0, totalCount: 0 });
+  const offlineQueueRef = useRef(null);
+  const autoSaveTimerRef = useRef(null);
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+
+    try {
+      const response = await judgeAPI.verifyAccessKey(accessKey);
+      setJudge(response.data);
+      setAuthenticated(true);
+      localStorage.setItem('judgeAccessKey', accessKey);
+      fetchData(accessKey);
+    } catch (err) {
+      if (err.response && err.response.status === 401) {
+        setError('Invalid access key. Please check your key and try again.');
+      } else if (err.response && err.response.status === 400) {
+        setError('Access key is required.');
+      } else {
+        setError('Unable to connect to server. Please try again later.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchData = async (key) => {
+    try {
+      const [criteriaRes, roundsRes, scoresRes] = await Promise.all([
+        judgeAPI.getCriteria(key),
+        judgeAPI.getRounds(key),
+        judgeAPI.getScores(key),
+      ]);
+
+      setCriteria(criteriaRes.data || []);
+      const roundsData = roundsRes.data || [];
+      setRounds(roundsData);
+
+      if (roundsData.length > 0) {
+        const firstRound = roundsData[0];
+        setSelectedRound(firstRound.id);
+        await fetchContestantsForRound(key, firstRound);
+      } else {
+        const contestantsRes = await judgeAPI.getContestants(key);
+        setContestants(contestantsRes.data || []);
+      }
+
+      setExistingScores(scoresRes.data || []);
+
+      const scoresMap = {};
+      const feedbackMap = {};
+      (scoresRes.data || []).forEach((score) => {
+        const scoreKey = `${score.contestant_id}-${score.criteria_id}`;
+        scoresMap[scoreKey] = {
+          score: score.score,
+          comments: score.comments,
+          id: score.id,
+        };
+        // Populate feedback from the first comment found for the contestant
+        if (score.comments && !feedbackMap[score.contestant_id]) {
+          feedbackMap[score.contestant_id] = score.comments;
+        }
+      });
+      setScores(scoresMap);
+      setContestantFeedback(feedbackMap);
+    } catch (error) {
+      alert('Error fetching data: ' + error.message);
+    }
+  };
+
+  const fetchContestantsForRound = async (key, round) => {
+    try {
+      let contestantsRes;
+      if (round.required_cut) {
+        contestantsRes = await judgeAPI.getContestants(key, round.required_cut);
+      } else {
+        contestantsRes = await judgeAPI.getContestants(key);
+      }
+      const data = contestantsRes.data || [];
+      setContestants(data);
+      // Auto-select first contestant if none selected
+      if (data.length > 0 && !selectedContestantId) {
+        setSelectedContestantId(data[0].id);
+      }
+    } catch (error) {
+      alert('Error fetching contestants: ' + error.message);
+    }
+  };
+
+  useEffect(() => {
+    const applyBranding = (branding) => {
+      if (!branding) return;
+      const root = document.documentElement;
+
+      // Apply Theme
+      if (branding.theme) {
+        document.body.setAttribute('data-theme', branding.theme);
+        setLocalTheme(branding.theme);
+      } else {
+        document.body.setAttribute('data-theme', 'dark');
+        setLocalTheme('dark');
+      }
+
+      // Apply Font
+      if (branding.font_family) {
+        root.style.setProperty('--font-family', branding.font_family);
+        document.body.style.fontFamily = branding.font_family;
+      }
+    };
+
+    const fetchBranding = () => {
+      adminAPI.getActiveBranding()
+        .then(res => {
+          setActiveBranding(res.data);
+          applyBranding(res.data);
+        })
+        .catch(err => console.error('Error fetching branding:', err));
+    };
+
+    fetchBranding();
+
+    // Listen for branding updates from other tabs
+    let bc;
+    if (window.BroadcastChannel) {
+      bc = new BroadcastChannel('branding_updates');
+      bc.onmessage = (event) => {
+        if (event.data === 'refresh') fetchBranding();
+      };
+    }
+
+    offlineQueueRef.current = new OfflineQueueManager();
+    setQueueStatus(offlineQueueRef.current.getSyncStatus());
+
+    const handleQueueUpdate = (event) => {
+      setQueueStatus(event.detail);
+    };
+
+    const handleOnlineStatus = () => {
+      setIsOnline(navigator.onLine);
+      if (navigator.onLine && offlineQueueRef.current) {
+        syncOfflineQueue();
+      }
+    };
+
+    window.addEventListener('offlineQueueUpdated', handleQueueUpdate);
+    window.addEventListener('online', handleOnlineStatus);
+    window.addEventListener('offline', handleOnlineStatus);
+
+    const savedKey = localStorage.getItem('judgeAccessKey');
+    if (savedKey) {
+      setAccessKey(savedKey);
+      judgeAPI.verifyAccessKey(savedKey)
+        .then((response) => {
+          setJudge(response.data);
+          setAuthenticated(true);
+          fetchData(savedKey);
+          if (offlineQueueRef.current && navigator.onLine) {
+            syncOfflineQueue();
+          }
+        })
+        .catch(() => {
+          localStorage.removeItem('judgeAccessKey');
+        });
+    }
+
+    return () => {
+      window.removeEventListener('offlineQueueUpdated', handleQueueUpdate);
+      window.removeEventListener('online', handleOnlineStatus);
+      window.removeEventListener('offline', handleOnlineStatus);
+      if (bc) bc.close();
+    };
+  }, []);
+
+  // Auto-select first contestant when contestants load
+  useEffect(() => {
+    if (contestants.length > 0 && !selectedContestantId) {
+      setSelectedContestantId(contestants[0].id);
+    }
+  }, [contestants, selectedContestantId]);
+
+  // Track last auto-save timestamp
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setLastAutoSave(prev => prev); // Force re-render for timer
+    }, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const toggleTheme = () => {
+    const newTheme = localTheme === 'light' ? 'dark' : 'light';
+    setLocalTheme(newTheme);
+    document.body.setAttribute('data-theme', newTheme);
+  };
+
+  const handleScoreChange = (contestantId, criteriaId, field, value) => {
+    const scoreKey = `${contestantId}-${criteriaId}`;
+    setScores((prev) => ({
+      ...prev,
+      [scoreKey]: {
+        ...prev[scoreKey],
+        [field]: value,
+      },
+    }));
+    setLastAutoSave(new Date());
+  };
+
+  const handleSliderChange = (contestantId, criteriaId, value) => {
+    handleScoreChange(contestantId, criteriaId, 'score', value);
+  };
+
+  const handleSubmitContestantScores = (contestant) => {
+    const filteredCrit = selectedRound
+      ? criteria.filter((c) => c.round_id === selectedRound)
+      : criteria;
+
+    const contestantScores = filteredCrit.map((criterion) => {
+      const scoreKey = `${contestant.id}-${criterion.id}`;
+      const scoreData = scores[scoreKey] || {};
+      return {
+        criteriaId: criterion.id,
+        criteriaName: criterion.name,
+        maxScore: criterion.max_score,
+        score: scoreData.score,
+        comments: scoreData.comments || '',
+        scoreId: scoreData.id
+      };
+    });
+
+    const hasScores = contestantScores.some(s => s.score !== undefined && s.score !== '');
+    if (!hasScores) {
+      alert('Please enter at least one score for this contestant');
+      return;
+    }
+
+    setConfirmModal({
+      contestantId: contestant.id,
+      contestantName: contestant.name,
+      contestantNumber: contestant.pageant_number,
+      scores: contestantScores
+    });
+  };
+
+  const syncOfflineQueue = async () => {
+    if (!offlineQueueRef.current || !accessKey) return;
+
+    const syncFunction = async (scoreData) => {
+      if (scoreData.scoreId) {
+        await judgeAPI.updateScore(accessKey, scoreData.scoreId, scoreData.payload);
+      } else {
+        await judgeAPI.submitScore(accessKey, scoreData.payload);
+      }
+    };
+
+    const result = await offlineQueueRef.current.syncQueue(syncFunction);
+
+    if (result.synced > 0) {
+      try {
+        const scoresRes = await judgeAPI.getScores(accessKey);
+        setExistingScores(scoresRes.data || []);
+        const scoresMap = {};
+        const feedbackMap = {};
+        (scoresRes.data || []).forEach((score) => {
+          const scoreKey = `${score.contestant_id}-${score.criteria_id}`;
+          scoresMap[scoreKey] = {
+            score: score.score,
+            comments: score.comments,
+            id: score.id,
+          };
+          if (score.comments && !feedbackMap[score.contestant_id]) {
+            feedbackMap[score.contestant_id] = score.comments;
+          }
+        });
+        setScores(scoresMap);
+        setContestantFeedback(prev => ({ ...prev, ...feedbackMap }));
+      } catch (error) {
+        console.error('Error refreshing scores after sync:', error);
+      }
+    }
+  };
+
+  const confirmSubmitScores = async () => {
+    if (!confirmModal) return;
+
+    try {
+      const { contestantId, scores: contestantScores } = confirmModal;
+
+      for (const scoreInfo of contestantScores) {
+        if (scoreInfo.score === undefined || scoreInfo.score === '') continue;
+        if (parseFloat(scoreInfo.score) > scoreInfo.maxScore) {
+          alert(`Score for "${scoreInfo.criteriaName}" cannot exceed ${scoreInfo.maxScore}`);
+          return;
+        }
+
+        const payload = {
+          contestant_id: contestantId,
+          criteria_id: scoreInfo.criteriaId,
+          score: parseFloat(scoreInfo.score),
+          comments: contestantFeedback[contestantId] || '',
+        };
+
+        try {
+          if (scoreInfo.scoreId) {
+            await judgeAPI.updateScore(accessKey, scoreInfo.scoreId, payload);
+          } else {
+            const response = await judgeAPI.submitScore(accessKey, payload);
+            const scoreKey = `${contestantId}-${scoreInfo.criteriaId}`;
+            setScores((prev) => ({
+              ...prev,
+              [scoreKey]: {
+                ...prev[scoreKey],
+                id: response.data.id,
+              },
+            }));
+          }
+        } catch (error) {
+          if (!navigator.onLine || error.message.includes('Network Error') || error.message.includes('Failed to fetch')) {
+            offlineQueueRef.current.addToQueue({
+              scoreId: scoreInfo.scoreId,
+              payload,
+              contestantId,
+              criteriaId: scoreInfo.criteriaId
+            });
+            const scoreKey = `${contestantId}-${scoreInfo.criteriaId}`;
+            setScores((prev) => ({
+              ...prev,
+              [scoreKey]: {
+                score: payload.score,
+                comments: payload.comments,
+                id: scoreInfo.scoreId || 'pending',
+              },
+            }));
+          } else {
+            throw error;
+          }
+        }
+      }
+
+      const queueSize = offlineQueueRef.current.getQueueSize();
+      if (queueSize > 0) {
+        alert(`Scores saved locally (${queueSize} pending sync). They will be uploaded when connection is restored.`);
+      } else {
+        alert('Scores submitted successfully!');
+      }
+
+      setConfirmModal(null);
+
+      // Move to next contestant
+      moveToNextContestant();
+    } catch (error) {
+      alert('Error submitting scores: ' + error.message);
+    }
+  };
+
+  const moveToNextContestant = () => {
+    const currentIdx = filteredContestants.findIndex(c => c.id === selectedContestantId);
+    if (currentIdx < filteredContestants.length - 1) {
+      setSelectedContestantId(filteredContestants[currentIdx + 1].id);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      if (accessKey) {
+        await judgeAPI.logout(accessKey);
+      }
+    } catch (error) {
+      console.error('Logout error:', error);
+    } finally {
+      setAuthenticated(false);
+      setAccessKey('');
+      setJudge(null);
+      localStorage.removeItem('judgeAccessKey');
+    }
+  };
+
+  // ═══════════════════════════════════════
+  //  COMPUTED VALUES
+  // ═══════════════════════════════════════
+
+  const filteredCriteria = selectedRound
+    ? criteria.filter((c) => c.round_id === selectedRound)
+    : criteria;
+
+  const currentRound = rounds.find(r => r.id === selectedRound);
+  const isReadOnly = currentRound && currentRound.status === 'Completed';
+
+  const getValidationState = useCallback((value, max) => {
+    if (value === '' || value === undefined) return null;
+    const num = parseFloat(value);
+    if (isNaN(num)) return 'invalid';
+    if (num < 0 || num > max) return 'invalid';
+    return 'valid';
+  }, []);
+
+  const getContestantProgress = useCallback((contestantId) => {
+    const relevantCriteria = selectedRound
+      ? criteria.filter(c => c.round_id === selectedRound)
+      : criteria;
+    if (relevantCriteria.length === 0) return { completed: 0, total: 0, percent: 0 };
+    let completed = 0;
+    relevantCriteria.forEach(c => {
+      const key = `${contestantId}-${c.id}`;
+      if (scores[key].score !== undefined && scores[key].score !== '') {
+        completed++;
+      }
+    });
+    return {
+      completed,
+      total: relevantCriteria.length,
+      percent: (completed / relevantCriteria.length) * 100
+    };
+  }, [selectedRound, criteria, scores]);
+
+  const getContestantStatus = useCallback((contestantId) => {
+    const progress = getContestantProgress(contestantId);
+    if (progress.percent === 100) return 'scored';
+    if (progress.percent > 0) return 'judging';
+    return 'pending';
+  }, [getContestantProgress]);
+
+  const getContestantTotalScore = useCallback((contestantId) => {
+    const relevantCriteria = selectedRound
+      ? criteria.filter(c => c.round_id === selectedRound)
+      : criteria;
+    let total = 0;
+    let maxPossible = 0;
+    relevantCriteria.forEach(c => {
+      maxPossible += c.max_score;
+      const key = `${contestantId}-${c.id}`;
+      if (scores[key].score !== undefined && scores[key].score !== '') {
+        total += parseFloat(scores[key].score);
+      }
+    });
+    return { total, maxPossible };
+  }, [selectedRound, criteria, scores]);
+
+  // Filter contestants by search
+  const filteredContestants = useMemo(() => {
+    if (!searchQuery.trim()) return contestants;
+    const q = searchQuery.toLowerCase();
+    return contestants.filter(c =>
+      c.name.toLowerCase().includes(q) ||
+      (c.pageant_number && c.pageant_number.toString().includes(q)) ||
+      (c.description && c.description.toLowerCase().includes(q))
+    );
+  }, [contestants, searchQuery]);
+
+  // Selected contestant
+  const selectedContestant = contestants.find(c => c.id === selectedContestantId);
+
+  // Overall judging progress
+  const overallProgress = useMemo(() => {
+    if (contestants.length === 0) return { scored: 0, total: 0 };
+    let scored = 0;
+    contestants.forEach(c => {
+      if (getContestantProgress(c.id).percent === 100) scored++;
+    });
+    return { scored, total: contestants.length };
+  }, [contestants, getContestantProgress]);
+
+  // Current contestant score
+  const currentScoreData = useMemo(() => {
+    if (!selectedContestantId) return { total: 0, maxPossible: 0, whole: '0', decimal: '00' };
+    const { total, maxPossible } = getContestantTotalScore(selectedContestantId);
+    const whole = Math.floor(total).toString();
+    const decimal = (total % 1).toFixed(2).substring(2);
+    return { total, maxPossible, whole, decimal };
+  }, [selectedContestantId, getContestantTotalScore]);
+
+  const currentProgress = selectedContestantId
+    ? getContestantProgress(selectedContestantId)
+    : { completed: 0, total: 0, percent: 0 };
+
+  // Auto-save time ago text
+  const getAutoSaveText = () => {
+    if (!lastAutoSave) return 'Never';
+    const seconds = Math.floor((new Date() - lastAutoSave) / 1000);
+    if (seconds < 5) return 'Just now';
+    if (seconds < 60) return `${seconds}s ago`;
+    return `${Math.floor(seconds / 60)}m ago`;
+  };
+
+  // ═══════════════════════════════════════
+  //  LOGIN SCREEN
+  // ═══════════════════════════════════════
+
+  if (!authenticated) {
+    return (
+      <div className="judge-login">
+        <div className="login-card">
+          <h2>Judge Login</h2>
+          <form onSubmit={handleLogin}>
+            <div className="form-group">
+              <label>Access Key</label>
+              <input
+                type="text"
+                value={accessKey}
+                onChange={(e) => setAccessKey(e.target.value)}
+                placeholder="Enter your access key"
+                required
+              />
+            </div>
+            {error && <div className="error-message">{error}</div>}
+            <button type="submit" className="btn-primary" disabled={loading}>
+              {loading ? 'Verifying...' : 'Login'}
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  // ═══════════════════════════════════════
+  //  MAIN DASHBOARD
+  // ═══════════════════════════════════════
+
+  return (
+    <>
+      <div className="layout-grid">
+        {/* ───── LEFT COLUMN ───── */}
+        <div className="col-left">
+          {/* LOGO BLOCK */}
+          <div className="brand-card">
+            {activeBranding.event_logo ? (
+              <img src={activeBranding.event_logo} alt="Event Logo" className="brand-img" />
+            ) : (
+              <div className="brand-fallback">
+                <span className="brand-icon-big">M</span>
+                <span className="brand-text-big">MISS WORLD<br />P H I L I P P I N E S</span>
+              </div>
+            )}
+          </div>
+
+          {/* CONTESTANTS PANEL */}
+          <div className="contestants-panel">
+            <div className="contestants-header">
+              <h3>Contestants</h3>
+              <span className="total-badge">{contestants.length} Candidates</span>
+            </div>
+
+            <div className="contestant-search">
+              <span className="search-icon">⚲</span>
+              <input
+                type="text"
+                placeholder="Search..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+
+            <div className="contestants-grid">
+              {filteredContestants.map((contestant) => {
+                const status = getContestantStatus(contestant.id);
+                const isActive = contestant.id === selectedContestantId;
+                const { total } = getContestantTotalScore(contestant.id);
+
+                return (
+                  <div
+                    key={contestant.id}
+                    className={`contestant-card ${isActive ? 'active' : ''}`}
+                    onClick={() => setSelectedContestantId(contestant.id)}
+                  >
+                    <div className="c-avatar">
+                      {contestant.image_url ? (
+                        <img src={contestant.image_url} alt={contestant.name} />
+                      ) : (
+                        <div className="c-placeholder">👤</div>
+                      )}
+                      <div className="c-number">
+                        <span className="c-num-label">CANDIDATE</span>
+                        <span className="c-num-val">#{contestant.pageant_number || '?'}</span>
+                      </div>
+                    </div>
+                    <div className="c-info">
+                      <div className="c-name">{contestant.name}</div>
+                      <div className="c-location">{contestant.location || 'Manila'}</div>
+                    </div>
+                    <div className={`c-status ${status}`}>
+                      {status === 'scored' ? (
+                        <div className="c-score-display" style={{ display: 'flex', alignItems: 'center' }}>
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="c-check">
+                            <path d="M7 11L12 16L22 6" />
+                            <path d="M2 16L7 21L12 16" />
+                          </svg>
+                          <span className="c-val">{total.toFixed(2)}</span>
+                        </div>
+                      ) : (
+                        <div className="c-pending" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                          </svg>
+                          PENDING
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* ───── MAIN AREA ───── */}
+        <div className="col-main">
+          {/* TOP HEADER */}
+          <div className="top-header">
+            <div className="timeline-section">
+              <div className="timeline-title-row">
+                <div className="t-label">ACTIVE SESSION</div>
+                <div className="t-name-row">
+                  <div className="t-name">{currentRound ? currentRound.name : 'Scoring Session'}</div>
+                  <div className={`sync-live ${isOnline ? 'online' : 'offline'}`}>
+                    <span className="sync-dot"></span>
+                    {isOnline ? 'Syncing Live' : 'Offline'}
+                    {queueStatus.pendingCount > 0 && <span className="queue-count">({queueStatus.pendingCount})</span>}
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            <div className="profile-section">
+              <div className="theme-switch-wrapper">
+                <span className="theme-switch-icon">🌙</span>
+                <label className="theme-switch">
+                  <input type="checkbox" checked={localTheme === 'light'} onChange={toggleTheme} />
+                  <span className="slider round"></span>
+                </label>
+                <span className="theme-switch-icon">☀️</span>
+              </div>
+
+              <div className="p-info">
+                <div className="p-name">{judge.name || 'Judge'}</div>
+                <div className="p-role">{judge.designation || 'Judge'}</div>
+              </div>
+              <div className="p-avatar">{judge.name ? judge.name.charAt(0).toUpperCase() : 'J'}</div>
+              <button className="btn-logout" onClick={handleLogout}>
+                <span className="logout-icon-wrapper">
+                  <svg className="logout-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                    <polyline points="16 17 21 12 16 7" />
+                    <line x1="21" y1="12" x2="9" y2="12" />
+                  </svg>
+                </span>
+                <span className="logout-text">LOGOUT</span>
+              </button>
+            </div>
+          </div>
+
+          {/* CONTENT AREA */}
+          <div className="content-area">
+            {/* CENTER COLUMN: Scoring */}
+            <div className="score-center">
+              <div className="timeline-cards">
+                {rounds.map((round) => (
+                  <div
+                    key={round.id}
+                    className={`timeline-card ${selectedRound === round.id ? 'active' : ''} ${round.status === 'Completed' && selectedRound !== round.id ? 'completed' : ''}`}
+                    onClick={() => {
+                      setSelectedRound(round.id);
+                      fetchContestantsForRound(accessKey, round);
+                    }}
+                  >
+                    {selectedRound === round.id ? (
+                      <div className={`t-active-badge ${round.status === 'Completed' ? 'completed-active' : ''}`}>
+                        {round.status === 'Completed' ? 'COMPLETED' : 'ACTIVE SESSION'}
+                      </div>
+                    ) : (
+                      round.status === 'Completed' && <div className="t-completed-badge">COMPLETED</div>
+                    )}
+                    <div className="t-card-name">{round.name}</div>
+                    {round.description && <div className="t-card-desc">{round.description}</div>}
+                  </div>
+                ))}
+              </div>
+
+              {selectedContestant ? (
+                <div className="contestant-active-area">
+                  <div className="caa-left-pane" style={{ backgroundImage: selectedContestant.image_url ? `url(${selectedContestant.image_url})` : 'none' }}>
+                    <div className="ch-badge">
+                      <span className="ch-badge-label">CANDIDATE</span>
+                      <span className="ch-badge-num">#{selectedContestant.pageant_number || '?'}</span>
+                    </div>
+                  </div>
+                  <div className="ch-right">
+                    <div className="ch-data-row">
+                      <div className="ch-label">Full Name</div>
+                      <div className="ch-val large">{selectedContestant.name}</div>
+                    </div>
+                    <div className="ch-line"></div>
+                    <div className="ch-data-row">
+                      <div className="ch-label">Age</div>
+                      <div className="ch-val">{selectedContestant.age || '—'}</div>
+                    </div>
+                    <div className="ch-line"></div>
+                    <div className="ch-data-row">
+                      <div className="ch-label">Location</div>
+                      <div className="ch-val">{selectedContestant.location || '—'}</div>
+                    </div>
+                  </div>
+
+                  <div className="score-input-section">
+                    <h3 className="section-title">YOUR SCORE</h3>
+                    {filteredCriteria.length === 0 ? (
+                      <div className="scoring-empty-state"><p>No criteria defined.</p></div>
+                    ) : (
+                      filteredCriteria.map((criterion, idx) => {
+                        const scoreKey = `${selectedContestant.id}-${criterion.id}`;
+                        const scoreData = scores[scoreKey] || {};
+                        const currentValue = scoreData.score !== undefined && scoreData.score !== '' ? parseFloat(scoreData.score) : 0;
+
+                        return (
+                          <div key={criterion.id} className="criteria-block">
+                            <div className="cr-top">
+                              <div className="cr-info">
+                                <div className="cr-name">{criterion.name}</div>
+                                <div className="cr-desc">{criterion.description || 'Score this criterion based on performance.'}</div>
+                              </div>
+                              <div className="cr-input-box">
+                                <input
+                                  type="number"
+                                  value={scoreData.score ?? ''}
+                                  onChange={(e) => handleScoreChange(selectedContestant.id, criterion.id, 'score', e.target.value)}
+                                  disabled={isReadOnly}
+                                  min="0" max={criterion.max_score}
+                                  placeholder="0"
+                                />
+                              </div>
+                            </div>
+                            <div className="cr-bottom">
+                              <span className="slide-min">0</span>
+                              <div className="slider-wrapper">
+                                <input
+                                  type="range"
+                                  min="0" max={criterion.max_score} step="1"
+                                  value={currentValue}
+                                  onChange={(e) => handleSliderChange(selectedContestant.id, criterion.id, e.target.value)}
+                                  disabled={isReadOnly}
+                                  style={{
+                                    background: `linear-gradient(to right, #2563eb 0%, #2563eb ${(currentValue / criterion.max_score) * 100}%, #333 ${(currentValue / criterion.max_score) * 100}%, #333 100%)`
+                                  }}
+                                />
+                              </div>
+                              <span className="slide-max">{criterion.max_score}</span>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  <div className="feedback-section-new">
+                    <h3 className="section-title">Qualitative Feedback</h3>
+                    <textarea
+                      value={contestantFeedback[selectedContestant.id] || ''}
+                      onChange={(e) => setContestantFeedback(prev => ({ ...prev, [selectedContestant.id]: e.target.value }))}
+                      placeholder="Type private notes about the contestant's performance..."
+                      disabled={isReadOnly}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className="scoring-empty-state"><p>Select a contestant from the list to begin scoring</p></div>
+              )}
+            </div>
+
+            {/* RIGHT COLUMN: Submit & Summaries */}
+            <div className="score-right">
+              <div className="total-score-card">
+                <div className="ts-label">CURRENT SCORE</div>
+                <div className="ts-huge">
+                  <span className="ts-whole">{currentScoreData.whole}</span>
+                  <span className="ts-dec">.{currentScoreData.decimal}</span>
+                </div>
+                <div className="ts-sub">WEIGHTED TOTAL / {currentScoreData.maxPossible || 100}</div>
+
+                <div className="ts-status">
+                  <span className={`ts-status-pill ${currentProgress.percent === 100 ? 'done' : 'pending'}`}>
+                    STATUS: {currentProgress.percent === 100 ? 'COMPLETED' : 'PENDING'}
+                  </span>
+                </div>
+              </div>
+
+              <button
+                className="btn-submit-lock-new"
+                onClick={() => selectedContestant && handleSubmitContestantScores(selectedContestant)}
+                disabled={!selectedContestant || currentProgress.percent === 0 || isReadOnly}
+              >
+                <span className="s-icon">🛡️</span> SUBMIT & LOCK SCORE
+              </button>
+              <button
+                className="btn-save-draft-new"
+                disabled={!selectedContestant || currentProgress.percent === 0 || isReadOnly}
+                onClick={() => setLastAutoSave(new Date())}
+              >
+                <span className="s-icon">💾</span> SAVE TO DRAFT
+              </button>
+
+              <div className="system-health-panel">
+                <div className="sh-title">
+                  <span className="sh-icon">+</span> System Health
+                </div>
+                <div className="sh-row">
+                  <div className="sh-lbl"><span className={`sh-dot ${isOnline ? 'green' : 'red'}`}></span> Server Connection</div>
+                  <div className={`sh-val ${isOnline ? 'green' : 'red'}`}>{isOnline ? 'Excellent' : 'Offline'}</div>
+                </div>
+                <div className="sh-row">
+                  <div className="sh-lbl"><span className="sh-dot green"></span> Last Auto-Save</div>
+                  <div className="sh-val">{getAutoSaveText()}</div>
+                </div>
+
+                <div className="sh-encrypt">
+                  <div className="sh-enc-title"><span className="sh-enc-icon">☑</span> Encryption Enabled</div>
+                  <div className="sh-enc-desc">All tabulation data is verified against the security protocol.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* ───── CONFIRMATION MODAL ───── */}
+          {confirmModal && (
+            <div className="modal-overlay">
+              <div className="modal-content">
+                <h2>Confirm Submission</h2>
+                <p className="modal-subtitle">
+                  You are about to submit scores for <strong>{confirmModal.contestantName}</strong>
+                </p>
+                <div className="modal-buttons">
+                  <button onClick={() => setConfirmModal(null)} className="btn-secondary">Cancel</button>
+                  <button onClick={confirmSubmitScores} className="btn-submit">Confirm Submit</button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </>
+      );
+}
+
+      export default JudgeScoring;

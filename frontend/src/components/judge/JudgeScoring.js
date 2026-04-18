@@ -574,160 +574,173 @@ function JudgeScoring() {
   // ═══════════════════════════════════════
 
   return (
-    <div className="layout-grid">
-      {/* ───── LEFT COLUMN ───── */}
-      <div className="col-left">
-        {/* LOGO BLOCK */}
-        <div className="brand-card">
-          {activeBranding?.event_logo ? (
-            <img src={activeBranding.event_logo} alt="Event Logo" className="brand-img" />
-          ) : (
-            <div className="brand-fallback">
-              <span className="brand-icon-big">M</span>
-              <span className="brand-text-big">MISS WORLD<br />P H I L I P P I N E S</span>
+    <>
+      <div className="layout-grid">
+        {/* ───── LEFT COLUMN ───── */}
+        <div className="col-left">
+          {/* LOGO BLOCK */}
+          <div className="brand-card">
+            {activeBranding?.event_logo ? (
+              <img src={activeBranding.event_logo} alt="Event Logo" className="brand-img" />
+            ) : (
+              <div className="brand-fallback">
+                <span className="brand-icon-big">M</span>
+                <span className="brand-text-big">MISS WORLD<br />P H I L I P P I N E S</span>
+              </div>
+            )}
+          </div>
+
+          {/* CONTESTANTS PANEL */}
+          <div className="contestants-panel">
+            <div className="contestants-header">
+              <h3>Contestants</h3>
+              <span className="total-badge">{contestants.length} Candidates</span>
             </div>
-          )}
-        </div>
 
-        {/* CONTESTANTS PANEL */}
-        <div className="contestants-panel">
-          <div className="contestants-header">
-            <h3>Contestants</h3>
-            <span className="total-badge">{contestants.length} Candidates</span>
-          </div>
+            <div className="contestant-search">
+              <span className="search-icon">⚲</span>
+              <input
+                type="text"
+                placeholder="Search..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
 
-          <div className="contestant-search">
-            <span className="search-icon">⚲</span>
-            <input
-              type="text"
-              placeholder="Search..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
+            <div className="contestants-grid">
+              {filteredContestants.map((contestant) => {
+                const status = getContestantStatus(contestant.id);
+                const isActive = contestant.id === selectedContestantId;
+                const { total } = getContestantTotalScore(contestant.id);
 
-          <div className="contestants-grid">
-            {filteredContestants.map((contestant) => {
-              const status = getContestantStatus(contestant.id);
-              const isActive = contestant.id === selectedContestantId;
-              const { total } = getContestantTotalScore(contestant.id);
-
-              return (
-                <div
-                  key={contestant.id}
-                  className={`contestant-card ${isActive ? 'active' : ''}`}
-                  onClick={() => setSelectedContestantId(contestant.id)}
-                >
-                  <div className="c-avatar">
-                    {contestant.image_url ? (
-                      <img src={contestant.image_url} alt={contestant.name} />
-                    ) : (
-                      <div className="c-placeholder">👤</div>
-                    )}
-                    <div className="c-number">
-                      <span className="c-num-label">CANDIDATE</span>
-                      <span className="c-num-val">#{contestant.pageant_number || '?'}</span>
+                return (
+                  <div
+                    key={contestant.id}
+                    className={`contestant-card ${isActive ? 'active' : ''}`}
+                    onClick={() => setSelectedContestantId(contestant.id)}
+                  >
+                    <div className="c-avatar">
+                      {contestant.image_url ? (
+                        <img src={contestant.image_url} alt={contestant.name} />
+                      ) : (
+                        <div className="c-placeholder">👤</div>
+                      )}
+                      <div className="c-number">
+                        <span className="c-num-label">CANDIDATE</span>
+                        <span className="c-num-val">#{contestant.pageant_number || '?'}</span>
+                      </div>
+                    </div>
+                    <div className="c-info">
+                      <div className="c-name">{contestant.name}</div>
+                      <div className="c-location">{contestant.location || 'Manila'}</div>
+                    </div>
+                    <div className={`c-status ${status}`}>
+                      {status === 'scored' ? (
+                        <div className="c-score-display" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" className="c-check">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                          </svg>
+                          <span className="c-val">{total.toFixed(2)}</span>
+                        </div>
+                      ) : (
+                        <div className="c-pending" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                          </svg>
+                          PENDING
+                        </div>
+                      )}
                     </div>
                   </div>
-                  <div className="c-info">
-                    <div className="c-name">{contestant.name}</div>
-                    <div className="c-location">{contestant.location || 'Manila'}</div>
-                  </div>
-                  <div className={`c-status ${status}`}>
-                    {status === 'scored' ? (
-                      <div className="c-score-display">
-                        <span className="c-check">✓</span>
-                        <span className="c-val">{total.toFixed(2)}</span>
-                      </div>
-                    ) : (
-                      <div className="c-pending">⊙ PENDING</div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* ───── MAIN AREA ───── */}
-      <div className="col-main">
-        {/* TOP HEADER */}
-        <div className="top-header">
-          <div className="timeline-section">
-            <div className="timeline-title-row">
-              <div className="t-label">ACTIVE SESSION</div>
-              <div className="t-name-row">
-                <div className="t-name">{currentRound ? currentRound.name : 'Scoring Session'}</div>
-                <div className={`sync-live ${isOnline ? 'online' : 'offline'}`}>
-                  <span className="sync-dot"></span>
-                  {isOnline ? 'Syncing Live' : 'Offline'}
-                  {queueStatus.pendingCount > 0 && <span className="queue-count">({queueStatus.pendingCount})</span>}
+        {/* ───── MAIN AREA ───── */}
+        <div className="col-main">
+          {/* TOP HEADER */}
+          <div className="top-header">
+            <div className="timeline-section">
+              <div className="timeline-title-row">
+                <div className="t-label">ACTIVE SESSION</div>
+                <div className="t-name-row">
+                  <div className="t-name">{currentRound ? currentRound.name : 'Scoring Session'}</div>
+                  <div className={`sync-live ${isOnline ? 'online' : 'offline'}`}>
+                    <span className="sync-dot"></span>
+                    {isOnline ? 'Syncing Live' : 'Offline'}
+                    {queueStatus.pendingCount > 0 && <span className="queue-count">({queueStatus.pendingCount})</span>}
+                  </div>
                 </div>
               </div>
+
             </div>
 
+            <div className="profile-section">
+              <div className="theme-toggle-container">
+                <label className="neumorphic-switch">
+                  <input type="checkbox" checked={localTheme === 'dark'} onChange={toggleTheme} />
+                  <span className="neumorphic-slider">
+                    <span className="mode-text left">DARK<br/>MODE</span>
+                    <span className="mode-text right">LIGHT<br/>MODE</span>
+                    <span className="knob">
+                      <span className="knob-icon"></span>
+                    </span>
+                  </span>
+                </label>
+              </div>
+
+              <div className="p-info">
+                <div className="p-name">{judge?.name || 'Judge'}</div>
+                <div className="p-role">{judge?.designation || 'Judge'}</div>
+              </div>
+              <div className="p-avatar">{judge?.name ? judge.name.charAt(0).toUpperCase() : 'J'}</div>
+              <button className="btn-logout" onClick={handleLogout}>
+                <span className="logout-icon-wrapper">
+                  <svg className="logout-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                    <polyline points="16 17 21 12 16 7" />
+                    <line x1="21" y1="12" x2="9" y2="12" />
+                  </svg>
+                </span>
+                <span className="logout-text">LOGOUT</span>
+              </button>
+            </div>
           </div>
 
-          <div className="profile-section">
-            <div className="theme-switch-wrapper">
-              <span className="theme-switch-icon">🌙</span>
-              <label className="theme-switch">
-                <input type="checkbox" checked={localTheme === 'light'} onChange={toggleTheme} />
-                <span className="slider round"></span>
-              </label>
-              <span className="theme-switch-icon">☀️</span>
-            </div>
+          {/* CONTENT AREA */}
+          <div className="content-area">
+            {/* CENTER COLUMN: Scoring */}
+            <div className="score-center">
+              <div className="timeline-cards">
+                {rounds.map((round) => (
+                  <div
+                    key={round.id}
+                    className={`timeline-card ${selectedRound === round.id ? 'active' : ''} ${round.status === 'Completed' && selectedRound !== round.id ? 'completed' : ''}`}
+                    onClick={() => {
+                      setSelectedRound(round.id);
+                      fetchContestantsForRound(accessKey, round);
+                    }}
+                  >
+                    {selectedRound === round.id ? (
+                      <div className={`t-active-badge ${round.status === 'Completed' ? 'completed-active' : ''}`}>
+                        {round.status === 'Completed' ? 'COMPLETED' : 'ACTIVE SESSION'}
+                      </div>
+                    ) : (
+                      round.status === 'Completed' && <div className="t-completed-badge">COMPLETED</div>
+                    )}
+                    <div className="t-card-name">{round.name}</div>
+                    {round.description && <div className="t-card-desc">{round.description}</div>}
+                  </div>
+                ))}
+              </div>
 
-            <div className="p-info">
-              <div className="p-name">{judge?.name || 'Judge'}</div>
-              <div className="p-role">{judge?.designation || 'Judge'}</div>
-            </div>
-            <div className="p-avatar">{judge?.name ? judge.name.charAt(0).toUpperCase() : 'J'}</div>
-            <button className="btn-logout" onClick={handleLogout}>
-              <span className="logout-icon-wrapper">
-                <svg className="logout-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                  <polyline points="16 17 21 12 16 7" />
-                  <line x1="21" y1="12" x2="9" y2="12" />
-                </svg>
-              </span>
-              <span className="logout-text">LOGOUT</span>
-            </button>
-          </div>
-        </div>
-
-        {/* CONTENT AREA */}
-        <div className="content-area">
-          {/* CENTER COLUMN: Scoring */}
-          <div className="score-center">
-            <div className="timeline-cards">
-              {rounds.map((round) => (
-                <div
-                  key={round.id}
-                  className={`timeline-card ${selectedRound === round.id ? 'active' : ''} ${round.status === 'Completed' && selectedRound !== round.id ? 'completed' : ''}`}
-                  onClick={() => {
-                    setSelectedRound(round.id);
-                    fetchContestantsForRound(accessKey, round);
-                  }}
-                >
-                  {selectedRound === round.id ? (
-                    <div className={`t-active-badge ${round.status === 'Completed' ? 'completed-active' : ''}`}>
-                      {round.status === 'Completed' ? 'COMPLETED' : 'ACTIVE SESSION'}
-                    </div>
-                  ) : (
-                    round.status === 'Completed' && <div className="t-completed-badge">COMPLETED</div>
-                  )}
-                  <div className="t-card-name">{round.name}</div>
-                  {round.description && <div className="t-card-desc">{round.description}</div>}
-                </div>
-              ))}
-            </div>
-
-            {selectedContestant ? (
-              <>
-                <div className="candidate-hero">
-                  <div className="ch-left" style={{ backgroundImage: selectedContestant.image_url ? `url(${selectedContestant.image_url})` : 'none' }}>
+              {selectedContestant ? (
+                <div className="contestant-active-area">
+                  <div className="caa-left-pane" style={{ backgroundImage: selectedContestant.image_url ? `url(${selectedContestant.image_url})` : 'none' }}>
                     <div className="ch-badge">
                       <span className="ch-badge-label">CANDIDATE</span>
                       <span className="ch-badge-num">#{selectedContestant.pageant_number || '?'}</span>
@@ -749,144 +762,144 @@ function JudgeScoring() {
                       <div className="ch-val">{selectedContestant.location || '—'}</div>
                     </div>
                   </div>
-                </div>
 
-                <div className="score-input-section">
-                  <h3 className="section-title">YOUR SCORE</h3>
-                  {filteredCriteria.length === 0 ? (
-                    <div className="scoring-empty-state"><p>No criteria defined.</p></div>
-                  ) : (
-                    filteredCriteria.map((criterion, idx) => {
-                      const scoreKey = `${selectedContestant.id}-${criterion.id}`;
-                      const scoreData = scores[scoreKey] || {};
-                      const currentValue = scoreData.score !== undefined && scoreData.score !== '' ? parseFloat(scoreData.score) : 0;
+                  <div className="score-input-section">
+                    <h3 className="section-title">YOUR SCORE</h3>
+                    {filteredCriteria.length === 0 ? (
+                      <div className="scoring-empty-state"><p>No criteria defined.</p></div>
+                    ) : (
+                      filteredCriteria.map((criterion, idx) => {
+                        const scoreKey = `${selectedContestant.id}-${criterion.id}`;
+                        const scoreData = scores[scoreKey] || {};
+                        const currentValue = scoreData.score !== undefined && scoreData.score !== '' ? parseFloat(scoreData.score) : 0;
 
-                      return (
-                        <div key={criterion.id} className="criteria-block">
-                          <div className="cr-top">
-                            <div className="cr-info">
-                              <div className="cr-name">{criterion.name}</div>
-                              <div className="cr-desc">{criterion.description || 'Score this criterion based on performance.'}</div>
+                        return (
+                          <div key={criterion.id} className="criteria-block">
+                            <div className="cr-top">
+                              <div className="cr-info">
+                                <div className="cr-name">{criterion.name}</div>
+                                <div className="cr-desc">{criterion.description || 'Score this criterion based on performance.'}</div>
+                              </div>
+                              <div className="cr-input-box">
+                                <input
+                                  type="number"
+                                  value={scoreData.score ?? ''}
+                                  onChange={(e) => handleScoreChange(selectedContestant.id, criterion.id, 'score', e.target.value)}
+                                  disabled={isReadOnly}
+                                  min="0" max={criterion.max_score}
+                                  placeholder="0"
+                                />
+                              </div>
                             </div>
-                            <div className="cr-input-box">
-                              <input
-                                type="number"
-                                value={scoreData.score ?? ''}
-                                onChange={(e) => handleScoreChange(selectedContestant.id, criterion.id, 'score', e.target.value)}
-                                disabled={isReadOnly}
-                                min="0" max={criterion.max_score}
-                                placeholder="0"
-                              />
+                            <div className="cr-bottom">
+                              <span className="slide-min">0</span>
+                              <div className="slider-wrapper">
+                                <input
+                                  type="range"
+                                  min="0" max={criterion.max_score} step="1"
+                                  value={currentValue}
+                                  onChange={(e) => handleSliderChange(selectedContestant.id, criterion.id, e.target.value)}
+                                  disabled={isReadOnly}
+                                  style={{
+                                    background: `linear-gradient(to right, #2563eb 0%, #2563eb ${(currentValue / criterion.max_score) * 100}%, #333 ${(currentValue / criterion.max_score) * 100}%, #333 100%)`
+                                  }}
+                                />
+                              </div>
+                              <span className="slide-max">{criterion.max_score}</span>
                             </div>
                           </div>
-                          <div className="cr-bottom">
-                            <span className="slide-min">0</span>
-                            <div className="slider-wrapper">
-                              <input
-                                type="range"
-                                min="0" max={criterion.max_score} step="1"
-                                value={currentValue}
-                                onChange={(e) => handleSliderChange(selectedContestant.id, criterion.id, e.target.value)}
-                                disabled={isReadOnly}
-                                style={{
-                                  background: `linear-gradient(to right, #2563eb 0%, #2563eb ${(currentValue / criterion.max_score) * 100}%, #333 ${(currentValue / criterion.max_score) * 100}%, #333 100%)`
-                                }}
-                              />
-                            </div>
-                            <span className="slide-max">{criterion.max_score}</span>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
+                        );
+                      })
+                    )}
+                  </div>
+
+                  <div className="feedback-section-new">
+                    <h3 className="section-title">Qualitative Feedback</h3>
+                    <textarea
+                      value={contestantFeedback[selectedContestant.id] || ''}
+                      onChange={(e) => setContestantFeedback(prev => ({ ...prev, [selectedContestant.id]: e.target.value }))}
+                      placeholder="Type private notes about the contestant's performance..."
+                      disabled={isReadOnly}
+                    />
+                  </div>
                 </div>
-
-                <div className="feedback-section-new">
-                  <h3 className="section-title">Qualitative Feedback</h3>
-                  <textarea
-                    value={contestantFeedback[selectedContestant.id] || ''}
-                    onChange={(e) => setContestantFeedback(prev => ({ ...prev, [selectedContestant.id]: e.target.value }))}
-                    placeholder="Type private notes about the contestant's performance..."
-                    disabled={isReadOnly}
-                  />
-                </div>
-              </>
-            ) : (
-              <div className="scoring-empty-state"><p>Select a contestant from the list to begin scoring</p></div>
-            )}
-          </div>
-
-          {/* RIGHT COLUMN: Submit & Summaries */}
-          <div className="score-right">
-            <div className="total-score-card">
-              <div className="ts-label">CURRENT SCORE</div>
-              <div className="ts-huge">
-                <span className="ts-whole">{currentScoreData.whole}</span>
-                <span className="ts-dec">.{currentScoreData.decimal}</span>
-              </div>
-              <div className="ts-sub">WEIGHTED TOTAL / {currentScoreData.maxPossible || 100}</div>
-
-              <div className="ts-status">
-                <span className={`ts-status-pill ${currentProgress.percent === 100 ? 'done' : 'pending'}`}>
-                  STATUS: {currentProgress.percent === 100 ? 'COMPLETED' : 'PENDING'}
-                </span>
-              </div>
+              ) : (
+                <div className="scoring-empty-state"><p>Select a contestant from the list to begin scoring</p></div>
+              )}
             </div>
 
-            <button
-              className="btn-submit-lock-new"
-              onClick={() => selectedContestant && handleSubmitContestantScores(selectedContestant)}
-              disabled={!selectedContestant || currentProgress.percent === 0 || isReadOnly}
-            >
-              <span className="s-icon">🛡️</span> SUBMIT & LOCK SCORE
-            </button>
-            <button
-              className="btn-save-draft-new"
-              disabled={!selectedContestant || currentProgress.percent === 0 || isReadOnly}
-              onClick={() => setLastAutoSave(new Date())}
-            >
-              <span className="s-icon">💾</span> SAVE TO DRAFT
-            </button>
+            {/* RIGHT COLUMN: Submit & Summaries */}
+            <div className="score-right">
+              <div className="total-score-card">
+                <div className="ts-label">CURRENT SCORE</div>
+                <div className="ts-huge">
+                  <span className="ts-whole">{currentScoreData.whole}</span>
+                  <span className="ts-dec">.{currentScoreData.decimal}</span>
+                </div>
+                <div className="ts-sub">WEIGHTED TOTAL / {currentScoreData.maxPossible || 100}</div>
 
-            <div className="system-health-panel">
-              <div className="sh-title">
-                <span className="sh-icon">+</span> System Health
-              </div>
-              <div className="sh-row">
-                <div className="sh-lbl"><span className={`sh-dot ${isOnline ? 'green' : 'red'}`}></span> Server Connection</div>
-                <div className={`sh-val ${isOnline ? 'green' : 'red'}`}>{isOnline ? 'Excellent' : 'Offline'}</div>
-              </div>
-              <div className="sh-row">
-                <div className="sh-lbl"><span className="sh-dot green"></span> Last Auto-Save</div>
-                <div className="sh-val">{getAutoSaveText()}</div>
+                <div className="ts-status">
+                  <span className={`ts-status-pill ${currentProgress.percent === 100 ? 'done' : 'pending'}`}>
+                    STATUS: {currentProgress.percent === 100 ? 'COMPLETED' : 'PENDING'}
+                  </span>
+                </div>
               </div>
 
-              <div className="sh-encrypt">
-                <div className="sh-enc-title"><span className="sh-enc-icon">☑</span> Encryption Enabled</div>
-                <div className="sh-enc-desc">All tabulation data is verified against the security protocol.</div>
+              <button
+                className="btn-submit-lock-new"
+                onClick={() => selectedContestant && handleSubmitContestantScores(selectedContestant)}
+                disabled={!selectedContestant || currentProgress.percent === 0 || isReadOnly}
+              >
+                <span className="s-icon">🛡️</span> SUBMIT & LOCK SCORE
+              </button>
+              <button
+                className="btn-save-draft-new"
+                disabled={!selectedContestant || currentProgress.percent === 0 || isReadOnly}
+                onClick={() => setLastAutoSave(new Date())}
+              >
+                <span className="s-icon">💾</span> SAVE TO DRAFT
+              </button>
+
+              <div className="system-health-panel">
+                <div className="sh-title">
+                  <span className="sh-icon">+</span> System Health
+                </div>
+                <div className="sh-row">
+                  <div className="sh-lbl"><span className={`sh-dot ${isOnline ? 'green' : 'red'}`}></span> Server Connection</div>
+                  <div className={`sh-val ${isOnline ? 'green' : 'red'}`}>{isOnline ? 'Excellent' : 'Offline'}</div>
+                </div>
+                <div className="sh-row">
+                  <div className="sh-lbl"><span className="sh-dot green"></span> Last Auto-Save</div>
+                  <div className="sh-val">{getAutoSaveText()}</div>
+                </div>
+
+                <div className="sh-encrypt">
+                  <div className="sh-enc-title"><span className="sh-enc-icon">☑</span> Encryption Enabled</div>
+                  <div className="sh-enc-desc">All tabulation data is verified against the security protocol.</div>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
         {/* ───── CONFIRMATION MODAL ───── */}
-        {confirmModal && (
-          <div className="modal-overlay">
-            <div className="modal-content">
-              <h2>Confirm Submission</h2>
-              <p className="modal-subtitle">
-                You are about to submit scores for <strong>{confirmModal.contestantName}</strong>
-              </p>
-              <div className="modal-buttons">
-                <button onClick={() => setConfirmModal(null)} className="btn-secondary">Cancel</button>
-                <button onClick={confirmSubmitScores} className="btn-submit">Confirm Submit</button>
+          {confirmModal && (
+            <div className="modal-overlay">
+              <div className="modal-content">
+                <h2>Confirm Submission</h2>
+                <p className="modal-subtitle">
+                  You are about to submit scores for <strong>{confirmModal.contestantName}</strong>
+                </p>
+                <div className="modal-buttons">
+                  <button onClick={() => setConfirmModal(null)} className="btn-secondary">Cancel</button>
+                  <button onClick={confirmSubmitScores} className="btn-submit">Confirm Submit</button>
+                </div>
               </div>
             </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
+          )}
+        </div>
+      </>
+      );
 }
 
-export default JudgeScoring;
+      export default JudgeScoring;
