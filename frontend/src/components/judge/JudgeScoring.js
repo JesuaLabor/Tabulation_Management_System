@@ -501,10 +501,11 @@ function JudgeScoring() {
 
   const getContestantStatus = useCallback((contestantId) => {
     const progress = getContestantProgress(contestantId);
-    if (progress.percent === 100 && submittedIds.has(contestantId)) return 'scored';
+    // If progress is complete AND (it was submitted OR the whole round is completed), show as Scored
+    if (progress.percent === 100 && (submittedIds.has(contestantId) || isReadOnly)) return 'scored';
     if (progress.percent > 0) return 'judging';
     return 'pending';
-  }, [getContestantProgress, submittedIds]);
+  }, [getContestantProgress, submittedIds, isReadOnly]);
 
   const getContestantTotalScore = useCallback((contestantId) => {
     const relevantCriteria = selectedRound
@@ -879,8 +880,8 @@ function JudgeScoring() {
                 <div className="ts-sub">WEIGHTED TOTAL / {currentScoreData.maxPossible || 100}</div>
 
                 <div className="ts-status">
-                  <span className={`ts-status-pill ${submittedIds.has(selectedContestantId) ? 'done' : 'pending'}`}>
-                    STATUS: {submittedIds.has(selectedContestantId) ? 'COMPLETED' : (currentProgress.percent > 0 ? 'DRAFT' : 'PENDING')}
+                  <span className={`ts-status-pill ${ (submittedIds.has(selectedContestantId) || isReadOnly) ? 'done' : 'pending'}`}>
+                    STATUS: {(submittedIds.has(selectedContestantId) || isReadOnly) ? 'COMPLETED' : (currentProgress.percent > 0 ? 'DRAFT' : 'PENDING')}
                   </span>
                 </div>
               </div>
