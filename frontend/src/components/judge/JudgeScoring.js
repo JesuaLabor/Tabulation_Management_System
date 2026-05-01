@@ -53,6 +53,7 @@ function JudgeScoring() {
   const [activeBranding, setActiveBranding] = useState(null);
   const [localTheme, setLocalTheme] = useState('dark');
   const [submittedIds, setSubmittedIds] = useState(new Set());
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false); // Mobile sidebar toggle
 
   // Offline queue management
   const [isOnline, setIsOnline] = useState(navigator.onLine);
@@ -592,7 +593,7 @@ function JudgeScoring() {
           </div>
           <h2>Judge Portal</h2>
           <p className="login-subtitle">Secure Tabulation Access</p>
-          
+
           <form onSubmit={handleLogin}>
             <div className="form-group">
               <label>Access Key</label>
@@ -633,9 +634,19 @@ function JudgeScoring() {
 
   return (
     <>
-      <div className="layout-grid">
+      <div className={`layout-grid ${isSidebarOpen ? 'sidebar-open' : ''}`}>
+        {/* MOBILE OVERLAY */}
+        <div
+          className="mobile-overlay-shade"
+          onClick={() => setIsSidebarOpen(false)}
+        />
+
         {/* ───── LEFT COLUMN ───── */}
-        <div className="col-left">
+        <div className={`col-left ${isSidebarOpen ? 'show' : ''}`}>
+          {/* MOBILE CLOSE BUTTON */}
+          <button className="mobile-close-sidebar" onClick={() => setIsSidebarOpen(false)}>
+            ✕
+          </button>
           {/* LOGO BLOCK */}
           <div className="brand-card">
             {activeBranding?.event_logo ? (
@@ -675,18 +686,23 @@ function JudgeScoring() {
                   <div
                     key={contestant.id}
                     className={`contestant-card ${isActive ? 'active' : ''}`}
-                    onClick={() => setSelectedContestantId(contestant.id)}
+                    onClick={() => {
+                      setSelectedContestantId(contestant.id);
+                      if (window.innerWidth <= 1024) {
+                        setIsSidebarOpen(false);
+                      }
+                    }}
                   >
+                    <div className="c-number">
+                      <span className="c-num-label">CANDIDATE</span>
+                      <span className="c-num-val">#{contestant.pageant_number || '?'}</span>
+                    </div>
                     <div className="c-avatar">
                       {contestant.image_url ? (
                         <img src={contestant.image_url} alt={contestant.name} />
                       ) : (
                         <div className="c-placeholder">👤</div>
                       )}
-                      <div className="c-number">
-                        <span className="c-num-label">CANDIDATE</span>
-                        <span className="c-num-val">#{contestant.pageant_number || '?'}</span>
-                      </div>
                     </div>
                     <div className="c-info">
                       <div className="c-name">{contestant.name}</div>
@@ -733,6 +749,14 @@ function JudgeScoring() {
         <div className="col-main">
           {/* TOP HEADER */}
           <div className="top-header">
+            <button className="mobile-hamburger" onClick={() => setIsSidebarOpen(true)}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+              </svg>
+              <span>Contestants</span>
+            </button>
             <div className="timeline-section">
               <div className="timeline-title-row">
                 <div className="t-label">ACTIVE SESSION</div>
@@ -780,32 +804,36 @@ function JudgeScoring() {
             </div>
           </div>
 
+          {/* ROUND NAVIGATION - Moved to top for better accessibility */}
+          <div className="timeline-cards-container">
+            <div className="timeline-cards">
+              {rounds.map((round) => (
+                <div
+                  key={round.id}
+                  className={`timeline-card ${selectedRound === round.id ? 'active' : ''} ${round.status === 'Completed' && selectedRound !== round.id ? 'completed' : ''}`}
+                  onClick={() => {
+                    setSelectedRound(round.id);
+                    fetchContestantsForRound(accessKey, round);
+                  }}
+                >
+                  {selectedRound === round.id ? (
+                    <div className={`t-active-badge ${round.status === 'Completed' ? 'completed-active' : ''}`}>
+                      {round.status === 'Completed' ? 'COMPLETED' : 'ACTIVE SESSION'}
+                    </div>
+                  ) : (
+                    round.status === 'Completed' && <div className="t-completed-badge">COMPLETED</div>
+                  )}
+                  <div className="t-card-name">{round.name}</div>
+                  {round.description && <div className="t-card-desc">{round.description}</div>}
+                </div>
+              ))}
+            </div>
+          </div>
+
           {/* CONTENT AREA */}
           <div className="content-area">
             {/* CENTER COLUMN: Scoring */}
             <div className="score-center">
-              <div className="timeline-cards">
-                {rounds.map((round) => (
-                  <div
-                    key={round.id}
-                    className={`timeline-card ${selectedRound === round.id ? 'active' : ''} ${round.status === 'Completed' && selectedRound !== round.id ? 'completed' : ''}`}
-                    onClick={() => {
-                      setSelectedRound(round.id);
-                      fetchContestantsForRound(accessKey, round);
-                    }}
-                  >
-                    {selectedRound === round.id ? (
-                      <div className={`t-active-badge ${round.status === 'Completed' ? 'completed-active' : ''}`}>
-                        {round.status === 'Completed' ? 'COMPLETED' : 'ACTIVE SESSION'}
-                      </div>
-                    ) : (
-                      round.status === 'Completed' && <div className="t-completed-badge">COMPLETED</div>
-                    )}
-                    <div className="t-card-name">{round.name}</div>
-                    {round.description && <div className="t-card-desc">{round.description}</div>}
-                  </div>
-                ))}
-              </div>
 
               {selectedContestant ? (
                 <div className="contestant-active-area">
@@ -908,7 +936,7 @@ function JudgeScoring() {
                 <div className="ts-sub">WEIGHTED TOTAL / {currentScoreData.maxPossible || 100}</div>
 
                 <div className="ts-status">
-                  <span className={`ts-status-pill ${ (submittedIds.has(selectedContestantId) || isReadOnly) ? 'done' : 'pending'}`}>
+                  <span className={`ts-status-pill ${(submittedIds.has(selectedContestantId) || isReadOnly) ? 'done' : 'pending'}`}>
                     STATUS: {(submittedIds.has(selectedContestantId) || isReadOnly) ? 'COMPLETED' : (currentProgress.percent > 0 ? 'DRAFT' : 'PENDING')}
                   </span>
                 </div>
