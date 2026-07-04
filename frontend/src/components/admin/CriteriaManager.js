@@ -268,7 +268,7 @@ function CriteriaManager() {
           <div className="premium-modal-container" style={{ width: '800px' }}>
             <button className="modal-close-btn" onClick={resetForm}>✕</button>
 
-            <div className="modal-image-sidebar" style={{ width: '280px', background: 'linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%)' }}>
+            <div className="modal-image-sidebar" style={{ width: '280px' }}>
               <div style={{ padding: '20px', textAlign: 'center', width: '100%' }}>
                 <div style={{ width: '100px', height: '100px', borderRadius: '30px', background: 'rgba(139, 92, 246, 0.1)', color: 'var(--accent-purple)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '3rem', margin: '0 auto 20px', border: '2px solid rgba(139, 92, 246, 0.2)' }}>
                   📝
@@ -280,13 +280,13 @@ function CriteriaManager() {
               <div style={{ marginTop: '30px', width: '100%', padding: '0 10px' }}>
                 <div className="info-item">
                   <label>Impact on Score</label>
-                  <div style={{ background: 'white', borderRadius: '16px', padding: '15px', border: '1px solid #e2e8f0', marginTop: '8px' }}>
+                  <div style={{ background: 'var(--bg-card)', borderRadius: '16px', padding: '15px', border: '1px solid var(--border-color)', marginTop: '8px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
                       <span style={{ color: '#64748b', fontSize: '0.75rem', fontWeight: 700 }}>Weight</span>
                       <span style={{ color: 'var(--accent-purple)', fontWeight: 800 }}>{formData.weight}%</span>
                     </div>
                     <div style={{ height: '6px', background: '#f1f5f9', borderRadius: '3px', overflow: 'hidden' }}>
-                      <div style={{ height: '100%', width: `${formData.weight}%`, background: 'var(--accent-purple)' }}></div>
+                      <div style={{ height: '100%', width: `${formData.weight}%`, background: '#22c55e' }}></div>
                     </div>
                   </div>
                 </div>

@@ -234,7 +234,7 @@ function RoundManager({ showConfirm }) {
           <div className="premium-modal-container" style={{ width: '850px' }}>
             <button className="modal-close-btn" onClick={resetForm}>✕</button>
 
-            <div className="modal-image-sidebar" style={{ width: '300px', background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)' }}>
+            <div className="modal-image-sidebar" style={{ width: '300px' }}>
               <div style={{ padding: '20px', textAlign: 'center' }}>
                 <div style={{ width: '80px', height: '80px', borderRadius: '20px', background: 'var(--accent-purple)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2.5rem', margin: '0 auto 20px', boxShadow: '0 10px 20px rgba(139, 92, 246, 0.3)' }}>
                   🔄

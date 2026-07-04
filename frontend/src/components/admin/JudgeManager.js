@@ -234,7 +234,7 @@ function JudgeManager({ showConfirm }) {
           <div className="premium-modal-container" style={{ width: '800px' }}>
             <button className="modal-close-btn" onClick={resetForm}>✕</button>
 
-            <div className="modal-image-sidebar" style={{ width: '280px', background: 'linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)' }}>
+            <div className="modal-image-sidebar" style={{ width: '280px' }}>
               <div className="avatar-main" style={{ width: '120px', height: '120px', fontSize: '3.5rem', marginBottom: '20px', backgroundColor: formData.name ? `hsl(${formData.name.length * 45}, 65%, 45%)` : '#e2e8f0' }}>
                 {formData.name.charAt(0) || '👤'}
               </div>
@@ -246,7 +246,7 @@ function JudgeManager({ showConfirm }) {
               <div style={{ marginTop: '40px', width: '100%' }}>
                 <div className="info-item">
                   <label style={{ color: 'var(--text-secondary)' }}>Status Info</label>
-                  <div style={{ padding: '12px', background: '#f1f5f9', borderRadius: '12px', marginTop: '8px' }}>
+                  <div style={{ padding: '12px', background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '12px', marginTop: '8px' }}>
                     <span style={{ fontSize: '0.85rem', color: 'var(--text-primary)', fontWeight: 600 }}>
                       {formData.status}
                     </span>
