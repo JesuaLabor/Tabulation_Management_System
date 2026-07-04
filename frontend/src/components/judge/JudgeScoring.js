@@ -71,6 +71,11 @@ function JudgeScoring() {
   const offlineQueueRef = useRef(null);
   const autoSaveTimerRef = useRef(null);
 
+  // Real-time round status polling
+  const roundStatusRef = useRef({}); // { [roundId]: status } — tracks last known statuses
+  const pollIntervalRef = useRef(null);
+  const accessKeyRef = useRef('');  // stable ref so polling closure always has the latest key
+
   const handleLogin = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -80,6 +85,7 @@ function JudgeScoring() {
       const response = await judgeAPI.verifyAccessKey(accessKey);
       setJudge(response.data);
       setAuthenticated(true);
+      accessKeyRef.current = accessKey;
       localStorage.setItem('judgeAccessKey', accessKey);
       fetchData(accessKey);
     } catch (err) {
@@ -153,6 +159,11 @@ function JudgeScoring() {
       setScores(scoresMap);
       setContestantFeedback(feedbackMap);
       setSubmittedIds(alreadySubmitted);
+
+      // Seed the round status ref so the first poll doesn't fire false positives
+      const statusSnapshot = {};
+      roundsData.forEach(r => { statusSnapshot[r.id] = r.status; });
+      roundStatusRef.current = statusSnapshot;
     } catch (error) {
       showToast('Error fetching data: ' + error.message, 'error');
     }
@@ -176,6 +187,57 @@ function JudgeScoring() {
       showToast('Error fetching contestants: ' + error.message, 'error');
     }
   };
+
+  // ─── Real-time round status poller (every 3 s after login) ─────────────────
+  //  Handles ALL status transitions: Upcoming → Live → Completed
+  const pollRoundStatus = useCallback(async () => {
+    const key = accessKeyRef.current;
+    if (!key) return;
+    try {
+      const res = await judgeAPI.getRounds(key);
+      const freshRounds = res.data || [];
+
+      const prev = roundStatusRef.current;
+      const next  = {};
+      const changes = []; // { name, from, to }
+
+      freshRounds.forEach(r => {
+        next[r.id] = r.status;
+        if (prev[r.id] !== undefined && prev[r.id] !== r.status) {
+          changes.push({ name: r.name, from: prev[r.id], to: r.status });
+        }
+      });
+
+      roundStatusRef.current = next;
+
+      if (changes.length === 0) return; // nothing changed — bail out silently
+
+      // Always update the timeline cards immediately so the UI reflects new statuses
+      setRounds(freshRounds);
+
+      // Show a toast for every changed round
+      changes.forEach(({ name, to }) => {
+        switch (to) {
+          case 'Live':
+            showToast(`🔴 LIVE — Round "${name}" is now in progress!`, 'success');
+            break;
+          case 'Completed':
+            showToast(`🏁 COMPLETED — Round "${name}" has ended. Scores are locked.`, 'warning');
+            break;
+          case 'Upcoming':
+            showToast(`⏳ UPCOMING — Round "${name}" has been reset to Upcoming.`, 'warning');
+            break;
+          default:
+            showToast(`🔄 Round "${name}" status changed to ${to}.`, 'success');
+        }
+      });
+
+      // Full data refresh so criteria, contestants, and scores stay in sync
+      await fetchData(key);
+    } catch {
+      // Silently ignore poll errors — a network blip should not disrupt the judge
+    }
+  }, [showToast]); // fetchData is defined in outer scope and stable via closure
 
   useEffect(() => {
     const applyBranding = (branding) => {
@@ -239,6 +301,7 @@ function JudgeScoring() {
     const savedKey = localStorage.getItem('judgeAccessKey');
     if (savedKey) {
       setAccessKey(savedKey);
+      accessKeyRef.current = savedKey;
       judgeAPI.verifyAccessKey(savedKey)
         .then((response) => {
           setJudge(response.data);
@@ -260,6 +323,28 @@ function JudgeScoring() {
       if (bc) bc.close();
     };
   }, []);
+
+  // ─── Start/stop the round-status poller whenever auth state changes ─────────
+  useEffect(() => {
+    if (!authenticated) {
+      // Clear the poll if the judge logs out
+      if (pollIntervalRef.current) {
+        clearInterval(pollIntervalRef.current);
+        pollIntervalRef.current = null;
+      }
+      return;
+    }
+    // Start polling every 3 seconds
+    pollIntervalRef.current = setInterval(pollRoundStatus, 3000);
+    return () => {
+      if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
+    };
+  }, [authenticated, pollRoundStatus]);
+
+  // Keep accessKeyRef in sync with accessKey state
+  useEffect(() => {
+    accessKeyRef.current = accessKey;
+  }, [accessKey]);
 
   // Auto-select first contestant when contestants load
   useEffect(() => {
