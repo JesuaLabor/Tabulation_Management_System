@@ -2593,3 +2593,39 @@ body {
   border-color: var(--accent-red) !important;
   box-shadow: 0 0 8px rgba(239, 68, 68, 0.2);
 }
+
+/* ───── STATUS FILTERS ───── */
+.status-filters {
+  display: flex;
+  gap: 8px;
+  margin-top: -4px;
+}
+
+.status-filter-chip {
+  flex: 1;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  color: var(--text-grey);
+  padding: 8px 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+  text-align: center;
+}
+
+.status-filter-chip:hover {
+  border-color: var(--brand-primary);
+  color: var(--text-white);
+}
+
+.status-filter-chip.active {
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: #ffffff;
+}
+
+[data-theme='light'] .status-filter-chip.active {
+  color: #ffffff;
+}

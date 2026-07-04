@@ -48,6 +48,7 @@ function JudgeScoring() {
   // NEW: Selected contestant for single-view scoring
   const [selectedContestantId, setSelectedContestantId] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All'); // 'All' | 'Pending' | 'Scored'
   const [contestantFeedback, setContestantFeedback] = useState({}); // Keyed by contestantId
   const [lastAutoSave, setLastAutoSave] = useState(null);
   const [activeBranding, setActiveBranding] = useState(null);
@@ -619,16 +620,33 @@ function JudgeScoring() {
     return { total, maxPossible };
   }, [selectedRound, criteria, scores]);
 
-  // Filter contestants by search
+  // Filter contestants by search & status
   const filteredContestants = useMemo(() => {
-    if (!searchQuery.trim()) return contestants;
-    const q = searchQuery.toLowerCase();
-    return contestants.filter(c =>
-      c.name.toLowerCase().includes(q) ||
-      (c.pageant_number && c.pageant_number.toString().includes(q)) ||
-      (c.description && c.description.toLowerCase().includes(q))
-    );
-  }, [contestants, searchQuery]);
+    let list = contestants;
+
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      list = list.filter(c =>
+        c.name.toLowerCase().includes(q) ||
+        (c.pageant_number && c.pageant_number.toString().includes(q)) ||
+        (c.description && c.description.toLowerCase().includes(q))
+      );
+    }
+
+    if (statusFilter !== 'All') {
+      list = list.filter(c => {
+        const status = getContestantStatus(c.id);
+        if (statusFilter === 'Scored') {
+          return status === 'scored';
+        } else if (statusFilter === 'Pending') {
+          return status === 'pending' || status === 'judging';
+        }
+        return true;
+      });
+    }
+
+    return list;
+  }, [contestants, searchQuery, statusFilter, getContestantStatus]);
 
   // Selected contestant
   const selectedContestant = contestants.find(c => c.id === selectedContestantId);
@@ -775,7 +793,9 @@ function JudgeScoring() {
           <div className="contestants-panel">
             <div className="contestants-header">
               <h3>Contestants</h3>
-              <span className="total-badge">{contestants.length} Candidates</span>
+              <span className="total-badge">
+                {overallProgress.scored} / {overallProgress.total} Scored
+              </span>
             </div>
 
             <div className="contestant-search">
@@ -786,6 +806,19 @@ function JudgeScoring() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
+            </div>
+
+            {/* STATUS FILTER CHIPS */}
+            <div className="status-filters">
+              {['All', 'Pending', 'Scored'].map((status) => (
+                <button
+                  key={status}
+                  className={`status-filter-chip ${statusFilter === status ? 'active' : ''}`}
+                  onClick={() => setStatusFilter(status)}
+                >
+                  {status}
+                </button>
+              ))}
             </div>
 
             <div className="contestants-grid">
