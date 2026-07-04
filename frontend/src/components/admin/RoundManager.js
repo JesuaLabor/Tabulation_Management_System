@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { adminAPI } from '../../services/api';
 import './AdminStyles.css';
 
-function RoundManager() {
+function RoundManager({ showConfirm }) {
   const [rounds, setRounds] = useState([]);
   const [cuts, setCuts] = useState([]);
   const [showForm, setShowForm] = useState(false);
@@ -86,7 +86,7 @@ function RoundManager() {
   };
 
   const handleDeleteConfirm = async () => {
-    if (window.confirm('Are you sure you want to delete this round? This will remove all associated scoring rules.')) {
+    const deleteAction = async () => {
       try {
         await adminAPI.deleteRound(editingId);
         resetForm();
@@ -94,6 +94,15 @@ function RoundManager() {
       } catch (error) {
         alert('Error deleting round: ' + error.message);
       }
+    };
+    if (showConfirm) {
+      showConfirm(
+        'Delete Round',
+        'Are you sure you want to delete this round? This will remove all associated scoring rules.',
+        deleteAction
+      );
+    } else if (window.confirm('Are you sure you want to delete this round? This will remove all associated scoring rules.')) {
+      deleteAction();
     }
   };
 
@@ -138,39 +147,84 @@ function RoundManager() {
             <p>Define your first competition stage to get started.</p>
           </div>
         ) : (
-          rounds.sort((a, b) => a.order - b.order).map((round, index) => (
-            <div key={round.id} className="round-card-premium">
-              <div className="round-number-label">STAGE {round.order}</div>
-              <div className="timeline-dot-premium"></div>
+          (() => {
+            const getStatusWeight = (status) => {
+              const s = status?.toLowerCase();
+              if (s === 'completed') return 1;
+              if (s === 'live') return 2;
+              return 3;
+            };
 
-              <div className="round-main-info">
-                <h3>{round.name}</h3>
-                <div className="round-stats-row">
-                  <span className={`round-badge-status ${round.status?.toLowerCase()}`}>
-                    {round.status === 'Live' ? '● LIVE' : round.status?.toUpperCase()}
-                  </span>
-                  <span>👥 {round.contestant_count || 0} Contestants</span>
-                  {round.scheduled_date && (
-                    <span>📅 {new Date(round.scheduled_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
-                  )}
-                </div>
-                <div style={{ marginTop: '10px', color: '#cbd5e1', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ color: 'var(--accent-purple)' }}>🏆</span>
-                  {round.qualification || 'Standard Advancement'}
+            const sortedRounds = [...rounds].sort((a, b) => {
+              const wA = getStatusWeight(a.status);
+              const wB = getStatusWeight(b.status);
+              if (wA !== wB) return wA - wB;
+              return a.order - b.order;
+            });
+
+            return sortedRounds.map((round, index) => {
+              const isFirst = index === 0;
+              const isLast = index === sortedRounds.length - 1;
+              const status = round.status?.toLowerCase();
+
+              // Top Connector Class
+              let topConnectorClass = '';
+              if (!isFirst) {
+                if (status === 'completed' || status === 'live') {
+                  topConnectorClass = 'connector-solid-green';
+                } else {
+                  topConnectorClass = 'connector-dashed-gray';
+                }
+              }
+
+              // Bottom Connector Class
+              let bottomConnectorClass = '';
+              if (!isLast) {
+                if (status === 'completed') {
+                  bottomConnectorClass = 'connector-solid-green';
+                } else {
+                  bottomConnectorClass = 'connector-dashed-gray';
+                }
+              }
+
+              return (
+                <div key={round.id} className="round-card-premium">
+                  {!isFirst && <div className={`timeline-connector-top ${topConnectorClass}`}></div>}
+                  {!isLast && <div className={`timeline-connector-bottom ${bottomConnectorClass}`}></div>}
+                  <div className="round-number-label">STAGE {round.order || (index + 1)}</div>
+                  <div className={`timeline-dot-premium ${status}`}></div>
+                  <div className="round-card-body-wrapper">
+                    <div className="round-main-info">
+                    <h3>{round.name}</h3>
+                    <div className="round-stats-row">
+                      <span className={`round-badge-status ${round.status?.toLowerCase()}`}>
+                        {round.status === 'Live' ? '● LIVE' : round.status?.toUpperCase()}
+                      </span>
+                      <span>👥 {round.contestant_count || 0} Contestants</span>
+                      {round.scheduled_date && (
+                        <span>📅 {new Date(round.scheduled_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
+                      )}
+                    </div>
+                    <div style={{ marginTop: '10px', color: '#cbd5e1', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ color: 'var(--accent-purple)' }}>🏆</span>
+                      {round.qualification || 'Standard Advancement'}
+                    </div>
+                  </div>
+
+                  <div className="round-right-section">
+                    <div className="round-weight-pill">
+                      <span>WEIGHT</span>
+                      <span>{round.weight}%</span>
+                    </div>
+                    <button onClick={() => handleEdit(round)} className="btn-premium-action secondary" style={{ width: '120px' }}>
+                      ⚙️ Configure
+                    </button>
+                  </div>
                 </div>
               </div>
-
-              <div className="round-right-section">
-                <div className="round-weight-pill">
-                  <span>WEIGHT</span>
-                  <span>{round.weight}%</span>
-                </div>
-                <button onClick={() => handleEdit(round)} className="btn-premium-action secondary" style={{ width: '120px' }}>
-                  ⚙️ Configure
-                </button>
-              </div>
-            </div>
-          ))
+              );
+            });
+          })()
         )}
       </div>
 

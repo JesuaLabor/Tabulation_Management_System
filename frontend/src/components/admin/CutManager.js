@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { adminAPI } from '../../services/api';
 import './AdminStyles.css';
 
-function CutManager() {
+function CutManager({ showConfirm }) {
   const [cuts, setCuts] = useState([]);
   const [rounds, setRounds] = useState([]);
   const [showForm, setShowForm] = useState(false);
@@ -166,7 +166,7 @@ function CutManager() {
 
                 <div className="rounds-stack">
                   {linkedRounds.length === 0 ? (
-                    <div style={{ textAlign: 'center', padding: '10px', color: '#64748b', fontSize: '0.8rem', fontStyle: 'italic' }}>
+                    <div style={{ textAlign: 'center', padding: '10px', color: 'var(--text-secondary)', fontSize: '0.8rem', fontStyle: 'italic' }}>
                       No rounds linked yet
                     </div>
                   ) : (
@@ -222,7 +222,7 @@ function CutManager() {
                   ✂️
                 </div>
                 <h3 style={{ fontSize: '1.5rem', margin: '0' }}>{formData.name || 'New Cut'}</h3>
-                <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Advancement Logic</p>
+                <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Advancement Logic</p>
               </div>
 
               <div style={{ marginTop: '30px', width: '100%', padding: '0 10px' }}>
@@ -317,8 +317,8 @@ function CutManager() {
         <div className="premium-modal-overlay">
           <div className="premium-modal-container" style={{ width: '400px', flexDirection: 'column', padding: '30px', textAlign: 'center' }}>
             <div style={{ fontSize: '3rem', marginBottom: '15px' }}>⚠️</div>
-            <h3 style={{ margin: '0 0 10px', fontSize: '1.4rem', color: '#1e293b' }}>Remove Cut Rule</h3>
-            <p style={{ color: '#64748b', marginBottom: '25px', fontSize: '0.95rem', lineHeight: '1.5' }}>
+            <h3 style={{ margin: '0 0 10px', fontSize: '1.4rem', color: 'var(--text-primary)' }}>Remove Cut Rule</h3>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '25px', fontSize: '0.95rem', lineHeight: '1.5' }}>
               Are you sure you want to remove this cut? <br />
               <span style={{ color: '#ef4444', fontWeight: 600 }}>Rounds linked to this cut will be unlinked.</span>
             </p>

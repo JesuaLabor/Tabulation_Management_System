@@ -199,6 +199,19 @@ function ChiefAdjudicator() {
 
     // --- UI HELPERS ---
 
+    const getBiasLabel = (index) => {
+        if (index < 42) return 'Strict (Tough) 🔥';
+        if (index > 58) return 'Lenient (Soft) 🌸';
+        return 'Balanced / Neutral ⚖️';
+    };
+
+    const getRankBadgeStyle = (rank) => {
+        if (rank === 1) return { background: '#fbbf24', color: '#09090b', fontWeight: '800', width: '24px', height: '24px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' };
+        if (rank === 2) return { background: '#94a3b8', color: '#09090b', fontWeight: '800', width: '24px', height: '24px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' };
+        if (rank === 3) return { background: '#ca8a04', color: '#09090b', fontWeight: '800', width: '24px', height: '24px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' };
+        return { background: 'rgba(255,255,255,0.06)', color: '#a1a1aa', fontWeight: '700', width: '24px', height: '24px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' };
+    };
+
     const getAuditorScores = () => {
         if (!auditorCell) return [];
         return currentRoundScores.filter(s =>
@@ -235,7 +248,7 @@ function ChiefAdjudicator() {
             </div>
 
             {/* Power Row: Predictive + Standings */}
-            <div style={{ display: 'grid', grid_templateColumns: '1fr 1fr', gap: '20px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
                 {/* Prediction Card */}
                 <div className="stat-card-premium" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center' }}>
                     <div className="prediction-badge">ETA TO CURTAIN CLOSE</div>
@@ -253,15 +266,23 @@ function ChiefAdjudicator() {
                     </div>
                     <div className="standings-track">
                         {standings.map((c, i) => (
-                            <div key={c.id} className="standing-row-premium">
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                    <span className="standing-rank">{i + 1}</span>
-                                    <span style={{ color: 'white', fontWeight: 600, fontSize: '0.9rem' }}>{c.name}</span>
+                            <div key={c.id} className="standing-row-premium" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 18px', background: 'rgba(255,255,255,0.02)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.04)', marginBottom: '8px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flex: 1 }}>
+                                    <span className="standing-rank" style={getRankBadgeStyle(i + 1)}>{i + 1}</span>
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                        <span style={{ color: 'white', fontWeight: 600, fontSize: '0.95rem' }}>{c.name}</span>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                            <div style={{ width: '80px', height: '4px', background: 'rgba(255,255,255,0.08)', borderRadius: '2px', overflow: 'hidden' }}>
+                                                <div style={{ width: `${c.completion}%`, height: '100%', background: '#22c55e' }} />
+                                            </div>
+                                            <span style={{ fontSize: '0.65rem', color: '#94a3b8' }}>{c.completion.toFixed(0)}% stable</span>
+                                        </div>
+                                    </div>
                                 </div>
                                 <div style={{ display: 'flex', gap: '15px', alignItems: 'center' }}>
-                                    <span style={{ color: '#cbd5e1', fontWeight: 800 }}>{c.score.toFixed(1)}</span>
-                                    <span className={`standing-confidence conf-${c.completion > 80 ? 'high' : c.completion > 40 ? 'med' : 'low'}`}>
-                                        {c.completion > 80 ? 'LOCK' : c.completion > 40 ? 'STABLE' : 'FLUID'}
+                                    <span style={{ color: 'white', fontWeight: 800, fontSize: '1.05rem', fontFamily: 'JetBrains Mono, monospace' }}>{c.score.toFixed(1)}</span>
+                                    <span className={`standing-confidence conf-${c.completion > 80 ? 'high' : c.completion > 40 ? 'med' : 'low'}`} style={{ padding: '4px 8px', borderRadius: '6px', fontSize: '0.65rem', fontWeight: 800 }}>
+                                        {c.completion > 80 ? 'LOCK 🔒' : c.completion > 40 ? 'STABLE ⚖️' : 'FLUID 🌊'}
                                     </span>
                                 </div>
                             </div>
@@ -303,19 +324,18 @@ function ChiefAdjudicator() {
                     const health = getJudgeHealth(judge.id);
                     const index = judgeIndices[judge.id] || 50;
                     return (
-                        <div key={judge.id} className={`judge-monitor-card ${health === 'offline' ? 'offline-card' : ''}`}>
+                        <div key={judge.id} className={`judge-monitor-card ${health === 'offline' ? 'offline-card' : ''}`} style={{ border: health === 'offline' ? '1px solid #ef4444' : '1px solid rgba(255,255,255,0.05)' }}>
                             <div className="judge-card-top">
                                 <div className="judge-profile-monitor">
-                                    <div className="judge-initials" style={{ filter: health === 'offline' ? 'grayscale(1)' : 'none' }}>
+                                    <div className="judge-initials" style={{ filter: health === 'offline' ? 'grayscale(1)' : 'none', position: 'relative' }}>
                                         {judge.name.split(' ').map(n => n[0]).join('')}
+                                        <span className={`status-indicator-dot status-dot-${health}`} style={{ position: 'absolute', bottom: '-2px', right: '-2px', width: '10px', height: '10px', borderRadius: '50%', background: health === 'online' ? '#10b981' : health === 'idle' ? '#fbbf24' : '#ef4444', border: '2px solid #111113' }} />
                                     </div>
                                     <div className="judge-meta">
-                                        <h4>{judge.name}</h4>
-                                        {health === 'offline' ? (
-                                            <span className="offline-text">⚠️ TERMINAL OFFLINE</span>
-                                        ) : (
-                                            <span className={`status-pill-monitor status-${health}`}>System {health}</span>
-                                        )}
+                                        <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 600, color: 'white' }}>{judge.name}</h4>
+                                        <span style={{ fontSize: '0.75rem', color: health === 'online' ? '#10b981' : health === 'idle' ? '#fbbf24' : '#ef4444', fontWeight: 600 }}>
+                                            {health === 'offline' ? 'Offline 🛑' : health === 'idle' ? 'Idle ⏳' : 'Active 🟢'}
+                                        </span>
                                     </div>
                                 </div>
                             </div>
@@ -324,6 +344,7 @@ function ChiefAdjudicator() {
                             <div className="judge-index-container">
                                 <div className="index-labels">
                                     <span>TOUGH</span>
+                                    <span style={{ fontSize: '0.7rem', color: '#22c55e', fontWeight: 700 }}>{getBiasLabel(index)}</span>
                                     <span>LENIENT</span>
                                 </div>
                                 <div className="index-bar-wrapper">
@@ -331,11 +352,11 @@ function ChiefAdjudicator() {
                                         className="index-dot"
                                         style={{
                                             left: `${index}%`,
-                                            background: index < 40 ? '#fb7185' : index > 60 ? '#34d399' : '#8b5cf6'
+                                            background: index < 42 ? '#ef4444' : index > 58 ? '#22c55e' : '#fbbf24'
                                         }}
                                     />
                                 </div>
-                                <div style={{ fontSize: '0.6rem', color: '#64748b', textAlign: 'center' }}>BIAS INDEX</div>
+                                <div style={{ fontSize: '0.6rem', color: '#64748b', textAlign: 'center', letterSpacing: '1px', fontWeight: 700 }}>SCORING DEVIATION</div>
                             </div>
                         </div>
                     );
@@ -354,14 +375,16 @@ function ChiefAdjudicator() {
                     <tbody>
                         {contestants.map(c => (
                             <tr key={c.id}>
-                                <td><span style={{ color: '#8b5cf6', fontWeight: 800 }}>#{c.pageant_number}</span> {c.name}</td>
+                                <td><span style={{ color: '#22c55e', fontWeight: 800 }}>#{c.pageant_number}</span> {c.name}</td>
                                 {currentRoundJudges.map(j => {
                                     const mStatus = matrix[c.id]?.[j.id];
                                     return (
-                                        <td key={j.id} onClick={() => setAuditorCell({ contestant: c, judge: j })} style={{ cursor: 'pointer' }}>
-                                            <div className="cell-status-dot">
-                                                <div className={`status-dot dot-${mStatus}`} />
-                                            </div>
+                                        <td key={j.id} onClick={() => setAuditorCell({ contestant: c, judge: j })} style={{ cursor: 'pointer', textAlign: 'center' }}>
+                                            {mStatus === 'scored' ? (
+                                                <span className="scored-pill-premium" style={{ background: 'rgba(34, 197, 94, 0.1)', color: '#22c55e', padding: '4px 8px', borderRadius: '20px', fontSize: '0.7rem', fontWeight: 700, border: '1px solid rgba(34, 197, 94, 0.15)' }}>✓ Done</span>
+                                            ) : (
+                                                <span className="pending-pill-premium" style={{ background: 'rgba(255, 255, 255, 0.03)', color: '#71717a', padding: '4px 8px', borderRadius: '20px', fontSize: '0.7rem', fontWeight: 600, border: '1px solid rgba(255, 255, 255, 0.05)' }}>... Wait</span>
+                                            )}
                                         </td>
                                     );
                                 })}

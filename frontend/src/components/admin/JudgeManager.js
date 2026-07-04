@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { adminAPI } from '../../services/api';
 import './AdminStyles.css';
 
-function JudgeManager() {
+function JudgeManager({ showConfirm }) {
   const [judges, setJudges] = useState([]);
   const [rounds, setRounds] = useState([]);
   const [showForm, setShowForm] = useState(false);
@@ -80,7 +80,7 @@ function JudgeManager() {
   };
 
   const handleRegenerateKey = async (id) => {
-    if (window.confirm('Are you sure you want to regenerate the access key?')) {
+    const regenAction = async () => {
       try {
         const response = await adminAPI.regenerateAccessKey(id);
         alert(`New Access Key: ${response.data.access_key}`);
@@ -88,6 +88,15 @@ function JudgeManager() {
       } catch (error) {
         alert('Error regenerating key: ' + error.message);
       }
+    };
+    if (showConfirm) {
+      showConfirm(
+        'Regenerate Access Key',
+        'Are you sure you want to regenerate the access key?',
+        regenAction
+      );
+    } else if (window.confirm('Are you sure you want to regenerate the access key?')) {
+      regenAction();
     }
   };
 
@@ -236,9 +245,9 @@ function JudgeManager() {
 
               <div style={{ marginTop: '40px', width: '100%' }}>
                 <div className="info-item">
-                  <label style={{ color: '#64748b' }}>Status Info</label>
+                  <label style={{ color: 'var(--text-secondary)' }}>Status Info</label>
                   <div style={{ padding: '12px', background: '#f1f5f9', borderRadius: '12px', marginTop: '8px' }}>
-                    <span style={{ fontSize: '0.85rem', color: '#1e293b', fontWeight: 600 }}>
+                    <span style={{ fontSize: '0.85rem', color: 'var(--text-primary)', fontWeight: 600 }}>
                       {formData.status}
                     </span>
                   </div>
@@ -348,8 +357,8 @@ function JudgeManager() {
         <div className="premium-modal-overlay">
           <div className="premium-modal-container" style={{ width: '400px', flexDirection: 'column', padding: '30px', textAlign: 'center' }}>
             <div style={{ fontSize: '3rem', marginBottom: '15px' }}>⚠️</div>
-            <h3 style={{ margin: '0 0 10px', fontSize: '1.4rem', color: '#1e293b' }}>Remove Judge</h3>
-            <p style={{ color: '#64748b', marginBottom: '25px', fontSize: '0.95rem', lineHeight: '1.5' }}>
+            <h3 style={{ margin: '0 0 10px', fontSize: '1.4rem', color: 'var(--text-primary)' }}>Remove Judge</h3>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '25px', fontSize: '0.95rem', lineHeight: '1.5' }}>
               Are you sure you want to remove this judge? <br />
               <span style={{ color: '#ef4444', fontWeight: 600 }}>Their scores and access will be revoked.</span>
             </p>

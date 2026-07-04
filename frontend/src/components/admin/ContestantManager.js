@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { adminAPI } from '../../services/api';
 import './AdminStyles.css';
 
-function ContestantManager() {
+function ContestantManager({ showConfirm }) {
   const [contestants, setContestants] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -460,8 +460,18 @@ function ContestantManager() {
                     <button
                       type="button"
                       onClick={() => {
-                        if (window.confirm('Are you sure you want to delete this contestant?')) {
+                        const deleteAction = () => {
+                          setDeleteConfirmationId(editingId);
                           confirmDelete();
+                        };
+                        if (showConfirm) {
+                          showConfirm(
+                            'Delete Contestant',
+                            'Are you sure you want to delete this contestant?',
+                            deleteAction
+                          );
+                        } else if (window.confirm('Are you sure you want to delete this contestant?')) {
+                          deleteAction();
                         }
                       }}
                       className="btn-delete-premium"
@@ -488,8 +498,8 @@ function ContestantManager() {
         <div className="premium-modal-overlay">
           <div className="premium-modal-container" style={{ width: '400px', flexDirection: 'column', padding: '30px', textAlign: 'center' }}>
             <div style={{ fontSize: '3rem', marginBottom: '15px' }}>⚠️</div>
-            <h3 style={{ margin: '0 0 10px', fontSize: '1.4rem', color: '#1e293b' }}>Confirm Deletion</h3>
-            <p style={{ color: '#64748b', marginBottom: '25px', fontSize: '0.95rem', lineHeight: '1.5' }}>
+            <h3 style={{ margin: '0 0 10px', fontSize: '1.4rem', color: 'var(--text-primary)' }}>Confirm Deletion</h3>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '25px', fontSize: '0.95rem', lineHeight: '1.5' }}>
               Are you sure you want to delete this contestant? <br />
               <span style={{ color: '#ef4444', fontWeight: 600 }}>This action cannot be undone.</span>
             </p>

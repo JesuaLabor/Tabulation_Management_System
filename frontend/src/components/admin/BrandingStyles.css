@@ -58,24 +58,26 @@
 }
 
 .branding-nav-item.is-editing {
-    background: rgba(139, 92, 246, 0.1);
-    border-color: rgba(139, 92, 246, 0.2);
+    background: rgba(34, 197, 94, 0.08);
+    border-color: rgba(34, 197, 94, 0.25);
 }
 
 .branding-nav-item.is-active {
-    background: rgba(16, 185, 129, 0.05);
+    background: rgba(34, 197, 94, 0.04);
+    border-left: 3px solid #22c55e;
 }
 
-.nav-item-colors {
+.nav-item-logo-mini {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
     display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.nav-item-colors span {
-    width: 6px;
-    height: 12px;
-    border-radius: 3px;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    overflow: hidden;
 }
 
 .nav-item-info {
@@ -292,4 +294,76 @@
 
 .btn-remove-logo:hover {
     text-decoration: underline;
+}
+
+/* ───── LIGHT THEME OVERRIDES ───── */
+[data-theme='light'] .branding-manager-layout {
+  background: var(--bg-card);
+  border-color: var(--border-color);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.05);
+}
+
+[data-theme='light'] .branding-nav-sidebar {
+  background: #f8fafc;
+  border-right-color: var(--border-color);
+}
+
+[data-theme='light'] .nav-sidebar-header {
+  border-bottom-color: var(--border-color);
+}
+
+[data-theme='light'] .nav-sidebar-header h3 {
+  color: var(--text-secondary);
+}
+
+[data-theme='light'] .branding-nav-item:hover {
+  background: #f1f5f9;
+}
+
+[data-theme='light'] .branding-nav-item.is-editing {
+  background: rgba(139, 92, 246, 0.05);
+  border-color: rgba(139, 92, 246, 0.2);
+}
+
+[data-theme='light'] .nav-item-info h4 {
+  color: var(--text-primary);
+}
+
+[data-theme='light'] .nav-item-arrow {
+  color: var(--text-muted);
+}
+
+[data-theme='light'] .btn-add-nav {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: var(--text-secondary);
+}
+
+[data-theme='light'] .btn-add-nav:hover {
+  background: rgba(139, 92, 246, 0.05);
+  border-color: #8b5cf6;
+  color: #8b5cf6;
+}
+
+[data-theme='light'] .branding-editor-area {
+  background: #ffffff;
+}
+
+[data-theme='light'] .editor-badge {
+  background: #f1f5f9;
+  color: var(--text-secondary);
+}
+
+[data-theme='light'] .editor-empty-state h3 {
+  color: var(--text-primary);
+}
+
+[data-theme='light'] .preview-box {
+  border-color: var(--border-color);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+}
+
+[data-theme='light'] .logo-preview-mini {
+  background: #f1f5f9;
+  border-color: var(--border-color);
 }
