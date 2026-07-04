@@ -930,6 +930,13 @@ function JudgeScoring() {
             {/* CENTER COLUMN: Scoring */}
             <div className="score-center">
 
+              {isReadOnly && (
+                <div className="round-locked-banner">
+                  <span className="rl-icon">🔒</span>
+                  <span className="rl-text">This round has ended. All scores are locked and read-only.</span>
+                </div>
+              )}
+
               {selectedContestant ? (
                 <div className="contestant-active-area">
                   <div className="caa-left-pane" style={{ backgroundImage: selectedContestant.image_url ? `url(${selectedContestant.image_url})` : 'none' }}>

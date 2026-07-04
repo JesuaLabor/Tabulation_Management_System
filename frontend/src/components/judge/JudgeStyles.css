@@ -2467,3 +2467,35 @@ body {
     min-width: 0;
   }
 }
+
+/* ───── ROUND LOCKED BANNER ───── */
+.round-locked-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  border-radius: 12px;
+  color: #fca5a5;
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-bottom: 16px;
+  animation: fadeIn 0.3s ease-out;
+  flex-shrink: 0;
+}
+
+[data-theme='light'] .round-locked-banner {
+  background: rgba(220, 38, 38, 0.08);
+  border-color: rgba(220, 38, 38, 0.2);
+  color: #b91c1c;
+}
+
+.rl-icon {
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.rl-text {
+  line-height: 1.4;
+}
