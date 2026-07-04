@@ -49,6 +49,7 @@ function JudgeScoring() {
   const [selectedContestantId, setSelectedContestantId] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All'); // 'All' | 'Pending' | 'Scored'
+  const [switchConfirmModal, setSwitchConfirmModal] = useState(null); // { nextId, name }
   const [contestantFeedback, setContestantFeedback] = useState({}); // Keyed by contestantId
   const [lastAutoSave, setLastAutoSave] = useState(null);
   const [activeBranding, setActiveBranding] = useState(null);
@@ -656,15 +657,35 @@ function JudgeScoring() {
   const isFirstContestant = currentIdx <= 0;
   const isLastContestant = currentIdx === -1 || currentIdx >= filteredContestants.length - 1;
 
+  const changeContestantSafely = (nextId) => {
+    if (nextId === selectedContestantId) return;
+
+    if (selectedContestantId) {
+      const progress = getContestantProgress(selectedContestantId);
+      const isSubmitted = submittedIds.has(selectedContestantId);
+
+      if (progress.percent > 0 && !isSubmitted && !isReadOnly) {
+        const nextContestant = contestants.find(c => c.id === nextId);
+        setSwitchConfirmModal({
+          nextId,
+          name: nextContestant ? nextContestant.name : 'Next Candidate'
+        });
+        return;
+      }
+    }
+
+    setSelectedContestantId(nextId);
+  };
+
   const handlePrevContestant = () => {
     if (!isFirstContestant) {
-      setSelectedContestantId(filteredContestants[currentIdx - 1].id);
+      changeContestantSafely(filteredContestants[currentIdx - 1].id);
     }
   };
 
   const handleNextContestant = () => {
     if (!isLastContestant) {
-      setSelectedContestantId(filteredContestants[currentIdx + 1].id);
+      changeContestantSafely(filteredContestants[currentIdx + 1].id);
     }
   };
 
@@ -832,7 +853,7 @@ function JudgeScoring() {
                     key={contestant.id}
                     className={`contestant-card ${isActive ? 'active' : ''}`}
                     onClick={() => {
-                      setSelectedContestantId(contestant.id);
+                      changeContestantSafely(contestant.id);
                       if (window.innerWidth <= 1024) {
                         setIsSidebarOpen(false);
                       }
@@ -856,9 +877,13 @@ function JudgeScoring() {
                     <div className={`c-status ${status}`}>
                       {status === 'scored' && (
                         <div className="c-score-display" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" className="c-check">
-                            <polyline points="20 6 9 17 4 12"></polyline>
-                          </svg>
+                          {isReadOnly ? (
+                            <span style={{ fontSize: '0.85rem' }}>🔒</span>
+                          ) : (
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" className="c-check">
+                              <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                          )}
                           <span className="c-val">{total.toFixed(2)}</span>
                         </div>
                       )}
@@ -1126,6 +1151,26 @@ function JudgeScoring() {
                     </div>
                   </div>
                 )}
+
+                {selectedContestantId && filteredCriteria.length > 0 && (
+                  <div className="ts-breakdown-container">
+                    <div className="ts-breakdown-title">CRITERIA BREAKDOWN</div>
+                    <div className="ts-breakdown-list">
+                      {filteredCriteria.map(criterion => {
+                        const scoreKey = `${selectedContestantId}-${criterion.id}`;
+                        const scoreVal = scores[scoreKey]?.score;
+                        return (
+                          <div key={criterion.id} className="ts-breakdown-item">
+                            <span className="ts-breakdown-name">{criterion.name}</span>
+                            <span className={`ts-breakdown-val ${scoreVal !== undefined && scoreVal !== '' ? 'scored' : ''}`}>
+                              {scoreVal !== undefined && scoreVal !== '' ? scoreVal : '—'}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <button
@@ -1176,6 +1221,24 @@ function JudgeScoring() {
               <div className="modal-buttons">
                 <button onClick={() => setConfirmModal(null)} className="btn-secondary">Cancel</button>
                 <button onClick={confirmSubmitScores} className="btn-submit">Confirm Submit</button>
+              </div>
+            </div>
+          </div>
+        )}
+        {/* ───── SWITCH CONFIRMATION MODAL ───── */}
+        {switchConfirmModal && (
+          <div className="modal-overlay">
+            <div className="modal-content">
+              <h2>Unsaved Draft</h2>
+              <p className="modal-subtitle">
+                You have unsaved draft scores for <strong>{selectedContestant?.name}</strong>. Switch to <strong>{switchConfirmModal.name}</strong> anyway?
+              </p>
+              <div className="modal-buttons">
+                <button onClick={() => setSwitchConfirmModal(null)} className="btn-secondary">Cancel</button>
+                <button onClick={() => {
+                  setSelectedContestantId(switchConfirmModal.nextId);
+                  setSwitchConfirmModal(null);
+                }} className="btn-submit">Switch Candidate</button>
               </div>
             </div>
           </div>

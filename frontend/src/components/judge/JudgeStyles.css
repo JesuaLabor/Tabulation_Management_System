@@ -1405,7 +1405,22 @@ body {
 
 .btn-secondary {
   background: var(--bg-card);
-  color: #fff;
+  color: var(--text-white);
+  border: 1px solid var(--border-color) !important;
+}
+
+.btn-secondary:hover {
+  background: var(--bg-card-hover);
+}
+
+[data-theme='light'] .btn-secondary {
+  background: #f1f5f9;
+  color: #0f172a;
+  border-color: #cbd5e1 !important;
+}
+
+[data-theme='light'] .btn-secondary:hover {
+  background: #e2e8f0;
 }
 
 .btn-submit {
@@ -2628,4 +2643,50 @@ body {
 
 [data-theme='light'] .status-filter-chip.active {
   color: #ffffff;
+}
+
+/* ───── CRITERIA BREAKDOWN ───── */
+.ts-breakdown-container {
+  width: 100%;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+}
+
+.ts-breakdown-title {
+  font-size: 0.65rem;
+  color: var(--text-grey);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.ts-breakdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ts-breakdown-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.8rem;
+}
+
+.ts-breakdown-name {
+  color: var(--text-offwhite);
+  font-weight: 500;
+}
+
+.ts-breakdown-val {
+  color: var(--text-grey);
+  font-weight: 600;
+}
+
+.ts-breakdown-val.scored {
+  color: var(--text-white);
 }
