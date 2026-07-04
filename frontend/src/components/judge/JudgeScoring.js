@@ -1042,6 +1042,21 @@ function JudgeScoring() {
                     STATUS: {(submittedIds.has(selectedContestantId) || isReadOnly) ? 'COMPLETED' : (currentProgress.percent > 0 ? 'DRAFT' : 'PENDING')}
                   </span>
                 </div>
+
+                {selectedContestantId && (
+                  <div className="ts-progress-container">
+                    <div className="ts-progress-label">
+                      <span>CRITERIA</span>
+                      <span>{currentProgress.completed} / {currentProgress.total}</span>
+                    </div>
+                    <div className="ts-progress-bar-bg">
+                      <div 
+                        className={`ts-progress-bar-fill ${currentProgress.percent === 100 ? 'complete' : ''}`} 
+                        style={{ width: `${currentProgress.percent}%` }}
+                      ></div>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <button
