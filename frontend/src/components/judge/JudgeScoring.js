@@ -633,6 +633,23 @@ function JudgeScoring() {
   // Selected contestant
   const selectedContestant = contestants.find(c => c.id === selectedContestantId);
 
+  // Contestant navigation computations
+  const currentIdx = filteredContestants.findIndex(c => c.id === selectedContestantId);
+  const isFirstContestant = currentIdx <= 0;
+  const isLastContestant = currentIdx === -1 || currentIdx >= filteredContestants.length - 1;
+
+  const handlePrevContestant = () => {
+    if (!isFirstContestant) {
+      setSelectedContestantId(filteredContestants[currentIdx - 1].id);
+    }
+  };
+
+  const handleNextContestant = () => {
+    if (!isLastContestant) {
+      setSelectedContestantId(filteredContestants[currentIdx + 1].id);
+    }
+  };
+
   // Overall judging progress
   const overallProgress = useMemo(() => {
     if (contestants.length === 0) return { scored: 0, total: 0 };
@@ -971,6 +988,7 @@ function JudgeScoring() {
                         const scoreKey = `${selectedContestant.id}-${criterion.id}`;
                         const scoreData = scores[scoreKey] || {};
                         const currentValue = scoreData.score !== undefined && scoreData.score !== '' ? parseFloat(scoreData.score) : 0;
+                        const validationState = getValidationState(scoreData.score, criterion.max_score);
 
                         return (
                           <div key={criterion.id} className="criteria-block">
@@ -982,6 +1000,7 @@ function JudgeScoring() {
                               <div className="cr-input-box">
                                 <input
                                   type="number"
+                                  className={validationState ? `cr-input-${validationState}` : ''}
                                   value={scoreData.score ?? ''}
                                   onChange={(e) => handleScoreChange(selectedContestant.id, criterion.id, 'score', e.target.value)}
                                   disabled={isReadOnly}
@@ -1020,6 +1039,23 @@ function JudgeScoring() {
                       placeholder="Type private notes about the contestant's performance..."
                       disabled={isReadOnly}
                     />
+                  </div>
+
+                  <div className="scoring-navigation-row">
+                    <button
+                      className="btn-nav btn-nav-prev"
+                      onClick={handlePrevContestant}
+                      disabled={isFirstContestant}
+                    >
+                      ← Previous Candidate
+                    </button>
+                    <button
+                      className="btn-nav btn-nav-next"
+                      onClick={handleNextContestant}
+                      disabled={isLastContestant}
+                    >
+                      Next Candidate →
+                    </button>
                   </div>
                 </div>
               ) : (
