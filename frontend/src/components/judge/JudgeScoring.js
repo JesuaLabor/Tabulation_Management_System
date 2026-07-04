@@ -55,6 +55,16 @@ function JudgeScoring() {
   const [submittedIds, setSubmittedIds] = useState(new Set());
   const [isSidebarOpen, setIsSidebarOpen] = useState(false); // Mobile sidebar toggle
 
+  // In-app toast notification (replaces browser alert())
+  const [toast, setToast] = useState(null); // { message, type: 'success'|'warning'|'error' }
+  const toastTimerRef = useRef(null);
+
+  const showToast = useCallback((message, type = 'success') => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToast({ message, type });
+    toastTimerRef.current = setTimeout(() => setToast(null), 3500);
+  }, []);
+
   // Offline queue management
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [queueStatus, setQueueStatus] = useState({ pendingCount: 0, failedCount: 0, totalCount: 0 });
@@ -144,7 +154,7 @@ function JudgeScoring() {
       setContestantFeedback(feedbackMap);
       setSubmittedIds(alreadySubmitted);
     } catch (error) {
-      alert('Error fetching data: ' + error.message);
+      showToast('Error fetching data: ' + error.message, 'error');
     }
   };
 
@@ -163,7 +173,7 @@ function JudgeScoring() {
         setSelectedContestantId(data[0].id);
       }
     } catch (error) {
-      alert('Error fetching contestants: ' + error.message);
+      showToast('Error fetching contestants: ' + error.message, 'error');
     }
   };
 
@@ -314,7 +324,7 @@ function JudgeScoring() {
 
     const hasScores = contestantScores.some(s => s.score !== undefined && s.score !== '');
     if (!hasScores) {
-      alert('Please enter at least one score for this contestant');
+      showToast('Please enter at least one score for this contestant', 'warning');
       return;
     }
 
@@ -373,7 +383,7 @@ function JudgeScoring() {
       for (const scoreInfo of contestantScores) {
         if (scoreInfo.score === undefined || scoreInfo.score === '') continue;
         if (parseFloat(scoreInfo.score) > scoreInfo.maxScore) {
-          alert(`Score for "${scoreInfo.criteriaName}" cannot exceed ${scoreInfo.maxScore}`);
+          showToast(`Score for "${scoreInfo.criteriaName}" cannot exceed ${scoreInfo.maxScore}`, 'error');
           return;
         }
 
@@ -423,9 +433,9 @@ function JudgeScoring() {
 
       const queueSize = offlineQueueRef.current.getQueueSize();
       if (queueSize > 0) {
-        alert(`Scores saved locally (${queueSize} pending sync). They will be uploaded when connection is restored.`);
+        showToast(`Scores saved locally (${queueSize} pending sync). Will upload when back online.`, 'warning');
       } else {
-        alert('Scores submitted successfully!');
+        showToast('Scores submitted successfully! ✓', 'success');
       }
 
       // Mark as submitted
@@ -436,7 +446,7 @@ function JudgeScoring() {
       // Move to next contestant
       moveToNextContestant();
     } catch (error) {
-      alert('Error submitting scores: ' + error.message);
+      showToast('Error submitting scores: ' + error.message, 'error');
     }
   };
 
@@ -992,6 +1002,16 @@ function JudgeScoring() {
                 <button onClick={confirmSubmitScores} className="btn-submit">Confirm Submit</button>
               </div>
             </div>
+          </div>
+        )}
+        {/* ───── IN-APP TOAST NOTIFICATION ───── */}
+        {toast && (
+          <div className={`judge-toast judge-toast--${toast.type}`}>
+            <span className="judge-toast__icon">
+              {toast.type === 'success' ? '✓' : toast.type === 'warning' ? '⚠' : '✕'}
+            </span>
+            <span className="judge-toast__msg">{toast.message}</span>
+            <button className="judge-toast__close" onClick={() => setToast(null)}>×</button>
           </div>
         )}
       </div>

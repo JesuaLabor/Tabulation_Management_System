@@ -2349,3 +2349,121 @@ body {
     opacity: 0;
   }
 }
+
+/* ───── IN-APP TOAST NOTIFICATION ───── */
+@keyframes toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(calc(100% + 24px));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes toastSlideOut {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(calc(100% + 24px));
+  }
+}
+
+.judge-toast {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  min-width: 280px;
+  max-width: 420px;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 500;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  animation: toastSlideIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+  border: 1px solid transparent;
+  backdrop-filter: blur(12px);
+}
+
+/* Success — green */
+.judge-toast--success {
+  background: rgba(16, 185, 129, 0.15);
+  border-color: rgba(16, 185, 129, 0.4);
+  color: #ecfdf5;
+}
+
+.judge-toast--success .judge-toast__icon {
+  color: #10b981;
+}
+
+/* Warning — amber */
+.judge-toast--warning {
+  background: rgba(251, 191, 36, 0.12);
+  border-color: rgba(251, 191, 36, 0.4);
+  color: #fffbeb;
+}
+
+.judge-toast--warning .judge-toast__icon {
+  color: #fbbf24;
+}
+
+/* Error — red */
+.judge-toast--error {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #fef2f2;
+}
+
+.judge-toast--error .judge-toast__icon {
+  color: #ef4444;
+}
+
+.judge-toast__icon {
+  font-size: 1.1rem;
+  font-weight: 800;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.judge-toast__msg {
+  flex: 1;
+  line-height: 1.4;
+}
+
+.judge-toast__close {
+  background: none;
+  border: none;
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+  font-size: 1.2rem;
+  line-height: 1;
+  padding: 0;
+  flex-shrink: 0;
+  transition: opacity 0.15s;
+}
+
+.judge-toast__close:hover {
+  opacity: 1;
+}
+
+/* On mobile, toast spans full width at bottom */
+@media (max-width: 767px) {
+  .judge-toast {
+    top: auto;
+    bottom: 90px; /* above the fixed submit button */
+    left: 16px;
+    right: 16px;
+    max-width: none;
+    min-width: 0;
+  }
+}
