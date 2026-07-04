@@ -68,9 +68,10 @@ body {
 }
 
 /* ───── LEFT COLUMN ───── */
+/* Fix #3 — Proportional sidebar via clamp so it scales on small laptops */
 .col-left {
-  width: 340px;
-  max-width: 35%;
+  width: clamp(260px, 28%, 340px);
+  max-width: unset; /* let clamp handle it */
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -428,6 +429,9 @@ body {
   letter-spacing: -0.02em;
   word-wrap: break-word;
   overflow-wrap: break-word;
+  /* Fix #2 — allow ellipsis truncation at narrow widths */
+  overflow: hidden;
+  text-overflow: ellipsis;
   max-width: 100%;
 }
 
@@ -715,6 +719,7 @@ body {
   border-radius: 4px;
 }
 
+/* Fix #6 — Wrap in a relative container for the fade-gradient scroll hint */
 .timeline-cards-container {
   padding: 0 48px 0 32px;
   background: var(--bg-panel);
@@ -723,6 +728,20 @@ body {
   flex-shrink: 0;
   overflow: visible;
   z-index: 15;
+  position: relative;
+}
+
+/* Fix #6 — Fade-gradient hint so judges know the timeline is scrollable */
+.timeline-cards-container::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 60px;
+  height: 100%;
+  background: linear-gradient(to left, var(--bg-panel), transparent);
+  pointer-events: none;
+  z-index: 1;
 }
 
 .timeline-cards {
@@ -1390,6 +1409,195 @@ body {
 /* ───── RESPONSIVE RULES ───── */
 /* ───── MOBILE RESPONSIVENESS (PHONES & TABLETS) ───── */
 
+/* Fix #2 — Header wrapping at 1024–1280px */
+@media (max-width: 1280px) {
+  .top-header {
+    padding: 16px 24px;
+    gap: 12px;
+  }
+
+  .timeline-section {
+    min-width: 0; /* allow event name to truncate instead of pushing elements */
+  }
+
+  .t-name {
+    white-space: nowrap;
+  }
+}
+
+/* ─── Tablet compact 3-column layout (768–1024px) ─────────────────────────
+   Keep all three columns visible — sidebar, center, score panel.
+   Just tighten spacing and shrink widths to fit the smaller viewport.
+   ─────────────────────────────────────────────────────────────────────── */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .layout-grid {
+    padding: 10px;
+    gap: 10px;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* Sidebar stays in-flow, shrunk to 220px */
+  .col-left {
+    position: static !important; /* override any fixed from the old 1024px block */
+    left: auto !important;
+    width: 220px !important;
+    max-width: 220px !important;
+    height: 100%;
+    box-shadow: none;
+    padding: 0;
+    background: transparent;
+    z-index: auto;
+  }
+
+  /* Hide mobile-only UI — not needed at tablet size */
+  .mobile-hamburger     { display: none !important; }
+  .mobile-close-sidebar { display: none !important; }
+  .mobile-overlay-shade { display: none !important; }
+
+  /* Header: compact but single-row */
+  .top-header {
+    padding: 12px 16px;
+    margin: -10px -10px 0 -10px;
+    gap: 10px;
+    flex-wrap: nowrap;
+  }
+
+  .timeline-section {
+    order: 0;
+    width: auto;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .profile-section {
+    order: 0;
+    width: auto;
+    flex: 0 0 auto;
+    justify-content: flex-end;
+  }
+
+  /* Content area keeps its side-by-side row layout */
+  .content-area {
+    flex-direction: row;
+    overflow: hidden;
+  }
+
+  /* Right score panel: narrower but still visible as a column */
+  .score-right {
+    width: 220px !important;
+    min-width: 220px;
+    order: 0;
+    position: static !important;
+    background: transparent;
+    padding: 0;
+    z-index: auto;
+  }
+
+  .total-score-card {
+    padding: 16px 12px;
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .ts-label   { margin-bottom: 8px; }
+  .ts-whole   { font-size: 3.5rem; }
+  .ts-dec     { font-size: 1.8rem; }
+  .ts-sub     { display: block; }
+  .ts-huge    { margin-bottom: 8px; }
+
+  /* Submit button in normal flow (not fixed) */
+  .btn-submit-lock-new {
+    position: static !important;
+    bottom: auto;
+    left: auto;
+    right: auto;
+    padding: 14px;
+  }
+
+  /* Score center: restore left padding that the 1024px block strips */
+  .score-center {
+    padding-left: 6px;
+    padding-bottom: 20px;
+  }
+
+  /* Compact input box on tablet */
+  .cr-input-box,
+  .cr-input-box input {
+    width: 100%;
+  }
+
+  .cr-input-box input {
+    height: 60px;
+    font-size: 1.8rem;
+  }
+
+  /* Compact cr-top stacks on narrow center */
+  .cr-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  /* Compact theme toggle */
+  .theme-toggle-container {
+    padding-right: 0;
+    border-right: none;
+    margin-right: 0;
+  }
+
+  .neumorphic-switch {
+    width: 80px;
+    height: 36px;
+  }
+
+  .neumorphic-slider { padding: 0 8px; }
+  .mode-text         { display: none; }
+
+  .knob {
+    width: 28px;
+    height: 28px;
+  }
+
+  .neumorphic-switch input:checked + .neumorphic-slider .knob {
+    transform: translateX(44px);
+  }
+
+  .timeline-cards-container {
+    padding: 0 16px;
+    margin: 0 -10px;
+  }
+
+  .timeline-cards {
+    padding: 16px 8px 24px 8px;
+    min-height: 110px;
+  }
+
+  /* Brand card smaller on tablet */
+  .brand-card {
+    height: 160px;
+  }
+
+  /* Contestant grid: keep 2 cols but tighter */
+  .contestants-grid {
+    gap: 10px 8px;
+    padding: 4px 4px 20px 8px;
+  }
+
+  .contestant-card {
+    min-height: 180px;
+  }
+
+  .p-info    { display: none; }
+  .btn-logout {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+  .logout-text { display: none; }
+  .logout-icon-wrapper { margin: 0; }
+}
+
 .mobile-hamburger {
   display: none;
   align-items: center;
@@ -1637,7 +1845,7 @@ body {
   transition: opacity 0.3s ease;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 767px) {
   .layout-grid {
     padding: 10px;
     gap: 12px;
@@ -1803,12 +2011,13 @@ body {
     gap: 12px;
   }
 
-  .cr-input-box {
+  /* Fix #7 — Ensure inner input inherits full width (specificity fix) */
+  .cr-input-box,
+  .cr-input-box input {
     width: 100%;
   }
 
   .cr-input-box input {
-    width: 100%;
     height: 60px;
     font-size: 1.8rem;
   }
@@ -1872,6 +2081,21 @@ body {
   }
 }
 
+/* Fix #8 — Landscape phone layout (e.g. 667×375) */
+@media (max-width: 900px) and (orientation: landscape) {
+  .score-right {
+    position: static;
+  }
+
+  .top-header {
+    padding: 8px 16px;
+  }
+
+  .t-name {
+    font-size: 1rem;
+  }
+}
+
 @media (max-width: 600px) {
   .t-name {
     font-size: 1.2rem;
@@ -1909,6 +2133,22 @@ body {
     font-size: 1.2rem;
   }
 
+  /* Fix #4 — Submit button stays in normal flow on small phones */
+  /* Prevents the fixed button from overlapping the soft keyboard */
+  .btn-submit-lock-new {
+    position: static;
+    width: 100%;
+    margin-top: 12px;
+    box-shadow: none;
+    bottom: auto;
+    left: auto;
+    right: auto;
+  }
+
+  .score-center {
+    padding-bottom: 24px; /* no longer needs space for fixed submit button */
+  }
+
   /* Login Mobile Adjustments */
   .login-card {
     padding: 30px 20px;
@@ -1940,6 +2180,32 @@ body {
 
   .login-footer {
     font-size: 0.75rem;
+  }
+}
+
+/* Fix #5 — 1-column contestant grid + list-row cards on phones ≤480px */
+@media (max-width: 480px) {
+  .contestants-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .contestant-card {
+    flex-direction: row;   /* avatar + info side by side for a list-row feel */
+    min-height: 80px;
+    text-align: left;
+    padding: 12px;
+  }
+
+  .c-avatar {
+    margin: 0 12px 0 0;
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
+  }
+
+  .c-info {
+    align-items: flex-start;
   }
 }
 
