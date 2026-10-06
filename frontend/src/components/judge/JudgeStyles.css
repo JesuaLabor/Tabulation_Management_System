@@ -1139,11 +1139,11 @@ body {
 .candidate-profile-banner {
   background: var(--bg-panel);
   border-radius: 18px;
-  padding: 16px 22px;
+  padding: clamp(12px, 1.5vw, 16px) clamp(14px, 1.8vw, 22px);
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 22px;
+  gap: clamp(14px, 1.8vw, 22px);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   border: 1px solid var(--border-color);
   width: 100%;
@@ -1158,9 +1158,9 @@ body {
 }
 
 .cpb-avatar {
-  width: 112px;
-  height: 112px;
-  min-width: 112px;
+  width: clamp(84px, 8.5vw, 112px);
+  height: clamp(84px, 8.5vw, 112px);
+  min-width: clamp(84px, 8.5vw, 112px);
   border-radius: 14px;
   overflow: hidden;
   background: var(--bg-dark);
@@ -1266,15 +1266,19 @@ body {
 
 .cpb-name {
   margin: 0;
-  font-size: 1.75rem;
+  font-size: clamp(1.2rem, 1.6vw, 1.75rem);
   font-weight: 800;
   font-family: 'Inter', sans-serif;
   color: var(--text-white);
   line-height: 1.2;
   letter-spacing: -0.02em;
-  white-space: nowrap;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
   text-overflow: ellipsis;
+  word-break: break-word;
 }
 
 [data-theme='light'] .cpb-name {
@@ -1284,7 +1288,7 @@ body {
 .cpb-meta-row {
   display: flex;
   align-items: center;
-  gap: 22px;
+  gap: clamp(10px, 1.4vw, 22px);
   flex-wrap: wrap;
 }
 
@@ -1293,7 +1297,7 @@ body {
   align-items: center;
   gap: 8px;
   color: var(--text-grey);
-  font-size: 0.92rem;
+  font-size: clamp(0.82rem, 0.9vw, 0.92rem);
   font-weight: 500;
   font-family: 'Inter', sans-serif;
 }
@@ -1533,10 +1537,10 @@ body {
 
 /* RIGHT COLUMN — locked panel (no scroll, stretches with content-area) */
 .score-right {
-  width: 320px;
+  width: clamp(235px, 21.5vw, 310px);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
   flex-shrink: 0;
   /*
    * KEY: Do NOT use position:sticky here — .content-area has overflow:hidden
@@ -1552,7 +1556,7 @@ body {
 .total-score-card {
   background: var(--bg-panel);
   border-radius: 12px;
-  padding: 30px 20px;
+  padding: clamp(16px, 2vw, 28px) clamp(10px, 1.4vw, 18px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1573,7 +1577,7 @@ body {
   font-size: 0.8rem;
   font-weight: 500;
   letter-spacing: 0.1em;
-  margin-bottom: 20px;
+  margin-bottom: clamp(10px, 1.4vw, 18px);
   text-transform: uppercase;
 }
 
@@ -1586,7 +1590,7 @@ body {
   align-items: baseline;
   justify-content: center;
   color: var(--text-white);
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 [data-theme='light'] .ts-huge {
@@ -1594,7 +1598,7 @@ body {
 }
 
 .ts-whole {
-  font-size: 5.5rem;
+  font-size: clamp(3.6rem, 4.4vw, 5.2rem);
   font-weight: 600;
   line-height: 1;
   font-family: 'Outfit', sans-serif;
@@ -1605,7 +1609,7 @@ body {
 }
 
 .ts-dec {
-  font-size: 2.5rem;
+  font-size: clamp(1.8rem, 2.2vw, 2.4rem);
   font-weight: 600;
   color: var(--text-grey);
 }
@@ -1617,7 +1621,7 @@ body {
 .ts-sub {
   font-size: 0.8rem;
   color: var(--text-grey);
-  margin-bottom: 24px;
+  margin-bottom: clamp(12px, 1.5vw, 22px);
   font-weight: 500;
   text-transform: uppercase;
 }
@@ -1677,8 +1681,8 @@ body {
   color: #000;
   border: none;
   border-radius: 8px;
-  padding: 20px;
-  font-size: 0.95rem;
+  padding: clamp(14px, 1.5vw, 18px) clamp(10px, 1.2vw, 16px);
+  font-size: clamp(0.85rem, 0.95vw, 0.95rem);
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -1688,6 +1692,7 @@ body {
   transition: var(--transition-smooth);
   text-transform: uppercase;
   letter-spacing: 0.05em;
+  white-space: nowrap;
 }
 
 .btn-submit-lock-new:hover:not(:disabled) {
