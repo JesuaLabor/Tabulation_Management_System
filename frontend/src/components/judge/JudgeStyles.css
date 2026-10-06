@@ -111,13 +111,48 @@ body {
 }
 
 [data-theme='light'] .brand-card {
-  background: linear-gradient(135deg, #ffffff, #f1f5f9);
-  border: 1px solid var(--border-color);
-  box-shadow: var(--shadow-sm);
+  background: linear-gradient(135deg, #0d1527 0%, #172138 100%);
+  border: 1px solid rgba(13, 110, 253, 0.25);
+  box-shadow: 0 10px 25px -4px rgba(13, 21, 39, 0.25), 0 4px 10px -2px rgba(13, 21, 39, 0.15);
 }
 
 [data-theme='light'] .brand-card::before {
-  background: radial-gradient(circle, rgba(13, 110, 253, 0.12) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(13, 110, 253, 0.3) 0%, transparent 70%);
+}
+
+/* Full Graphic Banner Mode (When Logo + Text is a single combined graphic) */
+.brand-card.is-banner-mode {
+  padding: 10px 16px;
+  justify-content: center;
+  align-items: center;
+}
+
+.brand-full-banner {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+  z-index: 1;
+}
+
+.brand-banner-img {
+  width: 100%;
+  max-height: 70px;
+  object-fit: contain;
+  display: block;
+  transition: transform 0.2s ease, filter 0.2s ease;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.4));
+}
+
+.brand-banner-img:hover {
+  transform: scale(1.02);
+}
+
+[data-theme='light'] .brand-banner-img {
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.12));
 }
 
 /* 1. The Logo Box (Rounded Rectangle Frame) */
@@ -140,9 +175,9 @@ body {
 }
 
 [data-theme='light'] .brand-logo-frame {
-  background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.05), 0 2px 8px rgba(0, 0, 0, 0.08);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.25);
 }
 
 .brand-logo-frame:hover {
@@ -194,7 +229,7 @@ body {
 }
 
 [data-theme='light'] .brand-event-name {
-  color: #0f172a;
+  color: #ffffff !important;
 }
 
 .brand-event-subtitle {
@@ -212,7 +247,7 @@ body {
 }
 
 [data-theme='light'] .brand-event-subtitle {
-  color: #64748b;
+  color: #94a3b8 !important;
 }
 
 .contestants-panel {

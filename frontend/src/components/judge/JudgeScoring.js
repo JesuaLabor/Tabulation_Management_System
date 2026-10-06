@@ -54,6 +54,7 @@ function JudgeScoring() {
   const [contestantFeedback, setContestantFeedback] = useState({}); // Keyed by contestantId
   const [lastAutoSave, setLastAutoSave] = useState(null);
   const [activeBranding, setActiveBranding] = useState(null);
+  const [isWideBanner, setIsWideBanner] = useState(false);
   const [localTheme, setLocalTheme] = useState('dark');
   const [submittedIds, setSubmittedIds] = useState(new Set());
   const [isSidebarOpen, setIsSidebarOpen] = useState(false); // Mobile sidebar toggle
@@ -83,6 +84,26 @@ function JudgeScoring() {
       document.removeEventListener('keydown', handleEscape);
     };
   }, [isProfileMenuOpen, showLogoutModal]);
+
+  // Auto-detect if event_logo is a wide horizontal banner (aspect ratio >= 1.8, e.g. 640x160)
+  useEffect(() => {
+    if (activeBranding?.event_logo) {
+      const img = new Image();
+      img.src = activeBranding.event_logo;
+      const checkRatio = () => {
+        if (img.naturalWidth && img.naturalHeight) {
+          setIsWideBanner((img.naturalWidth / img.naturalHeight) >= 1.8);
+        }
+      };
+      if (img.complete && img.naturalWidth) {
+        checkRatio();
+      } else {
+        img.onload = checkRatio;
+      }
+    } else {
+      setIsWideBanner(false);
+    }
+  }, [activeBranding?.event_logo]);
 
   // In-app toast notification (replaces browser alert())
   const [toast, setToast] = useState(null); // { message, type: 'success'|'warning'|'error' }
@@ -920,29 +941,41 @@ function JudgeScoring() {
             ✕
           </button>
           {/* BRAND IDENTITY BLOCK */}
-          <div className="brand-card">
-            {/* The Logo Box */}
-            <div className="brand-logo-frame">
-              {activeBranding?.event_logo ? (
+          <div className={`brand-card ${isWideBanner ? 'is-banner-mode' : ''}`}>
+            {isWideBanner && activeBranding?.event_logo ? (
+              <div className="brand-full-banner">
                 <img
                   src={activeBranding.event_logo}
-                  alt={activeBranding.event_name || 'Event Logo'}
-                  className="brand-logo-img"
+                  alt={activeBranding.event_name || 'Event Banner'}
+                  className="brand-banner-img"
                 />
-              ) : (
-                <div className="brand-logo-fallback">👑</div>
-              )}
-            </div>
+              </div>
+            ) : (
+              <>
+                {/* The Logo Box */}
+                <div className="brand-logo-frame">
+                  {activeBranding?.event_logo ? (
+                    <img
+                      src={activeBranding.event_logo}
+                      alt={activeBranding.event_name || 'Event Logo'}
+                      className="brand-logo-img"
+                    />
+                  ) : (
+                    <div className="brand-logo-fallback">👑</div>
+                  )}
+                </div>
 
-            {/* The Two Lines (Event Name & Subtitle) */}
-            <div className="brand-text-lockup">
-              <h2 className="brand-event-name" title={activeBranding?.event_name || 'MISS UNIVERSE'}>
-                {activeBranding?.event_name || 'MISS UNIVERSE'}
-              </h2>
-              <p className="brand-event-subtitle">
-                {activeBranding?.projector_subtitle || 'Official Pageant Tabulation'}
-              </p>
-            </div>
+                {/* The Two Lines (Event Name & Subtitle) */}
+                <div className="brand-text-lockup">
+                  <h2 className="brand-event-name" title={activeBranding?.event_name || 'MISS UNIVERSE'}>
+                    {activeBranding?.event_name || 'MISS UNIVERSE'}
+                  </h2>
+                  <p className="brand-event-subtitle">
+                    {activeBranding?.projector_subtitle || 'Official Pageant Tabulation'}
+                  </p>
+                </div>
+              </>
+            )}
           </div>
 
           {/* CONTESTANTS PANEL */}
