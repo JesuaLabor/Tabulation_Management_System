@@ -57,6 +57,32 @@ function JudgeScoring() {
   const [localTheme, setLocalTheme] = useState('dark');
   const [submittedIds, setSubmittedIds] = useState(new Set());
   const [isSidebarOpen, setIsSidebarOpen] = useState(false); // Mobile sidebar toggle
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false); // User profile dropdown
+  const [showLogoutModal, setShowLogoutModal] = useState(false); // Logout confirmation modal
+  const profileMenuRef = useRef(null);
+
+  // Close profile dropdown when clicking outside or pressing Escape
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target)) {
+        setIsProfileMenuOpen(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === 'Escape') {
+        setIsProfileMenuOpen(false);
+        setShowLogoutModal(false);
+      }
+    };
+    if (isProfileMenuOpen || showLogoutModal) {
+      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('keydown', handleEscape);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [isProfileMenuOpen, showLogoutModal]);
 
   // In-app toast notification (replaces browser alert())
   const [toast, setToast] = useState(null); // { message, type: 'success'|'warning'|'error' }
@@ -1124,21 +1150,76 @@ function JudgeScoring() {
                 </label>
               </div>
 
-              <div className="p-info">
-                <div className="p-name">{judge?.name || 'Judge'}</div>
-                <div className="p-role">{judge?.designation || 'Judge'}</div>
+              {/* User Profile Card & Dropdown Menu (Image 2 Design) */}
+              <div className="user-profile-menu-container" ref={profileMenuRef}>
+                <button
+                  type="button"
+                  className={`user-profile-card-btn ${isProfileMenuOpen ? 'active' : ''}`}
+                  onClick={() => setIsProfileMenuOpen(prev => !prev)}
+                  aria-expanded={isProfileMenuOpen}
+                  aria-haspopup="true"
+                  title="Account details and options"
+                >
+                  <div className="upc-avatar">
+                    {judge?.avatar_url || judge?.image_url ? (
+                      <img src={judge.avatar_url || judge.image_url} alt={judge.name} />
+                    ) : (
+                      <span className="upc-initial">{judge?.name ? judge.name.charAt(0).toUpperCase() : 'J'}</span>
+                    )}
+                  </div>
+
+                  <div className="upc-details">
+                    <span className="upc-name">{judge?.name || 'Judge'}</span>
+                    <span className="upc-subtitle">
+                      {judge?.role || judge?.title || judge?.designation || 'Judge'}
+                    </span>
+                  </div>
+
+                  <div className="upc-chevron">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="7 15 12 20 17 15" />
+                      <polyline points="7 9 12 4 17 9" />
+                    </svg>
+                  </div>
+                </button>
+
+                {isProfileMenuOpen && (
+                  <div className="user-profile-dropdown" role="menu">
+                    <div className="upd-header">
+                      <div className="upd-avatar">
+                        {judge?.avatar_url || judge?.image_url ? (
+                          <img src={judge.avatar_url || judge.image_url} alt={judge.name} />
+                        ) : (
+                          <span>{judge?.name ? judge.name.charAt(0).toUpperCase() : 'J'}</span>
+                        )}
+                      </div>
+                      <div className="upd-info">
+                        <div className="upd-name">{judge?.name || 'Judge'}</div>
+                        <div className="upd-role-badge">{judge?.role || judge?.designation || 'Official Adjudicator'}</div>
+                      </div>
+                    </div>
+
+                    <div className="upd-divider"></div>
+
+                    <button
+                      type="button"
+                      className="upd-logout-btn"
+                      onClick={() => {
+                        setIsProfileMenuOpen(false);
+                        setShowLogoutModal(true);
+                      }}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                        <polyline points="16 17 21 12 16 7" />
+                        <line x1="21" y1="12" x2="9" y2="12" />
+                      </svg>
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                )}
               </div>
-              <div className="p-avatar">{judge?.name ? judge.name.charAt(0).toUpperCase() : 'J'}</div>
-              <button className="btn-logout" onClick={handleLogout}>
-                <span className="logout-icon-wrapper">
-                  <svg className="logout-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                    <polyline points="16 17 21 12 16 7" />
-                    <line x1="21" y1="12" x2="9" y2="12" />
-                  </svg>
-                </span>
-                <span className="logout-text">LOGOUT</span>
-              </button>
+
             </div>
           </div>
 
@@ -1437,6 +1518,43 @@ function JudgeScoring() {
                   setSelectedContestantId(switchConfirmModal.nextId);
                   setSwitchConfirmModal(null);
                 }} className="btn-submit">Switch Candidate</button>
+              </div>
+            </div>
+          </div>
+        )}
+        {/* ───── LOGOUT CONFIRMATION MODAL ───── */}
+        {showLogoutModal && (
+          <div className="modal-overlay" onClick={() => setShowLogoutModal(false)}>
+            <div className="modal-content logout-modal-content" onClick={(e) => e.stopPropagation()}>
+              <div className="logout-modal-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <polyline points="16 17 21 12 16 7" />
+                  <line x1="21" y1="12" x2="9" y2="12" />
+                </svg>
+              </div>
+              <h2>Confirm Sign Out</h2>
+              <p className="modal-subtitle">
+                Are you sure you want to sign out, <strong>{judge?.name || 'Judge'}</strong>? You will need your access key to log back into this session.
+              </p>
+              <div className="modal-buttons">
+                <button 
+                  type="button" 
+                  onClick={() => setShowLogoutModal(false)} 
+                  className="btn-secondary"
+                >
+                  Cancel
+                </button>
+                <button 
+                  type="button" 
+                  onClick={() => {
+                    setShowLogoutModal(false);
+                    handleLogout();
+                  }} 
+                  className="btn-danger"
+                >
+                  Yes, Sign Out
+                </button>
               </div>
             </div>
           </div>

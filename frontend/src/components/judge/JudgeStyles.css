@@ -1914,6 +1914,45 @@ body {
   color: #000;
 }
 
+.btn-danger {
+  background: #ef4444 !important;
+  color: #ffffff !important;
+}
+
+.btn-danger:hover {
+  background: #dc2626 !important;
+  box-shadow: 0 4px 14px rgba(239, 68, 68, 0.4);
+  transform: translateY(-1px);
+}
+
+[data-theme='light'] .btn-danger {
+  background: #dc2626 !important;
+  color: #ffffff !important;
+}
+
+[data-theme='light'] .btn-danger:hover {
+  background: #b91c1c !important;
+}
+
+.logout-modal-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #ef4444;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 16px auto;
+}
+
+[data-theme='light'] .logout-modal-icon {
+  background: #fee2e2;
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #dc2626;
+}
+
 /* ───── RESPONSIVE RULES ───── */
 /* ───── MOBILE RESPONSIVENESS (PHONES & TABLETS) ───── */
 
@@ -2272,6 +2311,14 @@ body {
 
   .logout-icon-wrapper {
     margin: 0;
+  }
+
+  .upc-subtitle {
+    display: none;
+  }
+
+  .upc-name {
+    max-width: 110px;
   }
 }
 
@@ -2758,9 +2805,15 @@ body {
   .logout-icon-wrapper {
     margin: 0;
   }
-}
 
-/* Fix #8 — Landscape phone layout (e.g. 667×375) — exclude tablets */
+  .upc-subtitle {
+    display: none;
+  }
+
+  .upc-name {
+    max-width: 90px;
+  }
+} — Landscape phone layout (e.g. 667×375) — exclude tablets */
 @media (max-width: 600px) and (orientation: landscape) {
   .score-right {
     position: static;
