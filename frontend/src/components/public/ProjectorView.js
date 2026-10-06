@@ -10,6 +10,20 @@ function ProjectorView() {
     const [topN, setTopN] = useState(10);
     const [showControls, setShowControls] = useState(false);
     const [eventTitle, setEventTitle] = useState("Live Results");
+    const [branding, setBranding] = useState(null);
+    const [selectedDivision, setSelectedDivision] = useState("All"); // 'All' | 'Male' | 'Female'
+
+    useEffect(() => {
+        // Fetch branding info
+        adminAPI.getActiveBranding()
+            .then(res => {
+                if (res.data) {
+                    setBranding(res.data);
+                    if (res.data.event_name) setEventTitle(res.data.event_name);
+                }
+            })
+            .catch(err => console.error("Error loading branding in projector:", err));
+    }, []);
 
     useEffect(() => {
         // Initial fetch
@@ -18,11 +32,11 @@ function ProjectorView() {
         // Auto-refresh every 5 seconds
         const interval = setInterval(fetchLeaderboard, 5000);
         return () => clearInterval(interval);
-    }, []);
+    }, [selectedDivision]);
 
     const fetchLeaderboard = async () => {
         try {
-            const response = await adminAPI.getTotalScores();
+            const response = await adminAPI.getTotalScores(selectedDivision);
             setLeaderboard(response.data?.scores || []);
             setMaxScore(response.data?.max_possible_weighted_score || 0);
         } catch (error) {
@@ -47,7 +61,10 @@ function ProjectorView() {
         <div className="projector-container">
             <header className="projector-header">
                 <h1>{eventTitle}</h1>
-                <p>Top {topN} Contestants</p>
+                <p>
+                    Top {topN === 999 ? 'All' : topN} Contestants
+                    {selectedDivision !== 'All' ? ` • ${selectedDivision.toUpperCase()} DIVISION` : ''}
+                </p>
             </header>
 
             <div className="leaderboard-grid">
@@ -72,7 +89,14 @@ function ProjectorView() {
                                     </div>
                                 )}
                                 <div className="contestant-info-large">
-                                    <span className="contestant-name-large">{contestant.contestant_name}</span>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                        <span className="contestant-name-large">{contestant.contestant_name}</span>
+                                        {contestant.category && (!branding?.category_mode || branding?.category_mode === 'both') && (
+                                            <span className={`badge-division ${(contestant.category || '').toLowerCase()}`}>
+                                                {contestant.category.toLowerCase() === 'male' ? '👨 Male' : contestant.category.toLowerCase() === 'female' ? '👩 Female' : contestant.category}
+                                            </span>
+                                        )}
+                                    </div>
                                     <div className="contestant-meta-large">
                                         #{contestant.pageant_number}
                                         {showScores && ` • ${percentage.toFixed(2)}%`}
@@ -96,6 +120,21 @@ function ProjectorView() {
                     <h3>Display Settings</h3>
                     <button onClick={() => setShowControls(false)} className="close-btn">✕</button>
                 </div>
+
+                {(!branding?.category_mode || branding?.category_mode === 'both') && (
+                    <div className="control-group">
+                        <label>Division Filter:</label>
+                        <select
+                            value={selectedDivision}
+                            onChange={(e) => setSelectedDivision(e.target.value)}
+                            className="control-select"
+                        >
+                            <option value="All">All Divisions</option>
+                            <option value="Male">👨 Male Division</option>
+                            <option value="Female">👩 Female Division</option>
+                        </select>
+                    </div>
+                )}
 
                 <div className="control-group">
                     <label>Event Title:</label>

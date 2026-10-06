@@ -2,13 +2,14 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { adminAPI } from '../../services/api';
 import './MonitorStyles.css';
 
-function ChiefAdjudicator() {
+function ChiefAdjudicator({ showConfirm, categoryMode = 'both' }) {
     const [judges, setJudges] = useState([]);
     const [contestants, setContestants] = useState([]);
     const [scores, setScores] = useState([]);
     const [criteria, setCriteria] = useState([]);
     const [rounds, setRounds] = useState([]);
     const [selectedRoundId, setSelectedRoundId] = useState('');
+    const [selectedDivision, setSelectedDivision] = useState('All'); // 'All' | 'Male' | 'Female'
     const [deviations, setDeviations] = useState([]);
     const [refreshInterval, setRefreshInterval] = useState(5000);
     const [auditorCell, setAuditorCell] = useState(null); // { contestant, judge }
@@ -102,9 +103,16 @@ function ChiefAdjudicator() {
         });
     }, [scores, currentRoundCriteria]);
 
+    const filteredContestants = useMemo(() => {
+        if (!categoryMode || categoryMode !== 'both' || selectedDivision === 'All') {
+            return contestants;
+        }
+        return contestants.filter(c => (c.category || '').toLowerCase() === selectedDivision.toLowerCase());
+    }, [contestants, selectedDivision, categoryMode]);
+
     // 1. Predictive "Time to Complete"
     const predictiveStats = useMemo(() => {
-        const totalExpected = currentRoundJudges.length * contestants.length * currentRoundCriteria.length;
+        const totalExpected = currentRoundJudges.length * filteredContestants.length * currentRoundCriteria.length;
         const remaining = totalExpected - currentRoundScores.length;
         if (remaining <= 0) return { time: 'ROUND COMPLETE', remaining: 0 };
 
@@ -118,10 +126,10 @@ function ChiefAdjudicator() {
         const minsLeft = Math.ceil(remaining / (scoresPerMin || 1));
 
         return {
-            time: minsLeft > 60 ? `${Math.floor(minsLeft / 60)}h ${minsLeft % 60}m` : `${minsLeft} MINS`,
+            time: `~${minsLeft} MINS`,
             remaining
         };
-    }, [currentRoundJudges, contestants, currentRoundCriteria, currentRoundScores]);
+    }, [currentRoundJudges, filteredContestants, currentRoundCriteria, currentRoundScores]);
 
     // 2. Toughest vs Lenient Index
     const judgeIndices = useMemo(() => {
@@ -234,8 +242,30 @@ function ChiefAdjudicator() {
                     </div>
                 </div>
 
-                <div style={{ display: 'flex', gap: '15px' }}>
-                    <div className="premium-field" style={{ marginBottom: 0, width: '200px' }}>
+                <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                    {categoryMode === 'both' && (
+                        <div className="division-filter-pills" style={{ margin: 0 }}>
+                            <button
+                                className={`division-pill ${selectedDivision === 'All' ? 'active' : ''}`}
+                                onClick={() => setSelectedDivision('All')}
+                            >
+                                All
+                            </button>
+                            <button
+                                className={`division-pill male ${selectedDivision === 'Male' ? 'active' : ''}`}
+                                onClick={() => setSelectedDivision('Male')}
+                            >
+                                👨 Male
+                            </button>
+                            <button
+                                className={`division-pill female ${selectedDivision === 'Female' ? 'active' : ''}`}
+                                onClick={() => setSelectedDivision('Female')}
+                            >
+                                👩 Female
+                            </button>
+                        </div>
+                    )}
+                    <div className="premium-field" style={{ marginBottom: 0, width: '180px' }}>
                         <select className="premium-input" value={selectedRoundId} onChange={(e) => setSelectedRoundId(e.target.value)}>
                             {rounds.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
                         </select>
@@ -373,9 +403,22 @@ function ChiefAdjudicator() {
                         </tr>
                     </thead>
                     <tbody>
-                        {contestants.map(c => (
-                            <tr key={c.id}>
-                                <td><span style={{ color: '#22c55e', fontWeight: 800 }}>#{c.pageant_number}</span> {c.name}</td>
+                        {filteredContestants.map(c => {
+                            const isMale = (c.category || '').toLowerCase() === 'male';
+                            const isFemale = (c.category || '').toLowerCase() === 'female';
+                            return (
+                                <tr key={c.id}>
+                                    <td>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                            <span style={{ color: '#22c55e', fontWeight: 800 }}>#{c.pageant_number}</span>
+                                            <span>{c.name}</span>
+                                            {c.category && categoryMode === 'both' && (
+                                                <span className={`badge-division ${(c.category || '').toLowerCase()}`}>
+                                                    {isMale ? '👨' : isFemale ? '👩' : ''} {c.category}
+                                                </span>
+                                            )}
+                                        </div>
+                                    </td>
                                 {currentRoundJudges.map(j => {
                                     const mStatus = matrix[c.id]?.[j.id];
                                     return (
@@ -389,7 +432,8 @@ function ChiefAdjudicator() {
                                     );
                                 })}
                             </tr>
-                        ))}
+                        );
+                    })}
                     </tbody>
                 </table>
             </div>

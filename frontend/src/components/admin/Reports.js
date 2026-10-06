@@ -6,7 +6,7 @@ import {
 } from 'recharts';
 import "./AdminStyles.css";
 
-function Reports() {
+function Reports({ showConfirm, categoryMode = 'both' }) {
   const [totalScores, setTotalScores] = useState([]);
   const [judgeScores, setJudgeScores] = useState([]);
   const [criteriaScores, setCriteriaScores] = useState([]);
@@ -21,6 +21,7 @@ function Reports() {
   const [selectedCriteria, setSelectedCriteria] = useState("");
   const [selectedRound, setSelectedRound] = useState("");
   const [selectedCut, setSelectedCut] = useState("");
+  const [selectedDivision, setSelectedDivision] = useState("All"); // 'All' | 'Male' | 'Female'
   const [activeTab, setActiveTab] = useState("total");
   const [maxPossibleScore, setMaxPossibleScore] = useState(0);
   const [analysisContestant, setAnalysisContestant] = useState(null);
@@ -32,7 +33,7 @@ function Reports() {
   const fetchInitialData = async () => {
     try {
       const [totalRes, judgesRes, criteriaRes, roundsRes, cutsRes, allScoresRes] = await Promise.all([
-        adminAPI.getTotalScores(),
+        adminAPI.getTotalScores(selectedDivision),
         adminAPI.getJudges(),
         adminAPI.getCriteria(),
         adminAPI.getRounds(),
@@ -55,21 +56,21 @@ function Reports() {
   const fetchTabSpecificData = async (tab) => {
     try {
       if (tab === "total") {
-        const res = await adminAPI.getTotalScores();
+        const res = await adminAPI.getTotalScores(selectedDivision);
         setTotalScores(res.data?.scores || []);
         setMaxPossibleScore(res.data?.max_possible_weighted_score || 0);
       } else if (tab === "round") {
-        const res = await adminAPI.getRoundScores(selectedRound);
+        const res = await adminAPI.getRoundScores(selectedRound, selectedDivision);
         setRoundScores(res.data?.scores || []);
         setMaxPossibleScore(res.data?.max_possible_weighted_score || 0);
       } else if (tab === "judge") {
-        const res = await adminAPI.getJudgeScores(selectedJudge);
+        const res = await adminAPI.getJudgeScores(selectedJudge, selectedDivision);
         setJudgeScores(res.data || []);
       } else if (tab === "criteria") {
-        const res = await adminAPI.getCriteriaScores(selectedCriteria);
+        const res = await adminAPI.getCriteriaScores(selectedCriteria, selectedDivision);
         setCriteriaScores(res.data || []);
       } else if (tab === "cut") {
-        const res = await adminAPI.getCutScores(selectedCut);
+        const res = await adminAPI.getCutScores(selectedCut, selectedDivision);
         setCutScores(res.data?.scores || []);
         setMaxPossibleScore(res.data?.max_possible_weighted_score || 0);
       }
@@ -80,17 +81,17 @@ function Reports() {
 
   useEffect(() => {
     fetchTabSpecificData(activeTab);
-  }, [activeTab, selectedRound, selectedJudge, selectedCriteria, selectedCut]);
+  }, [activeTab, selectedRound, selectedJudge, selectedCriteria, selectedCut, selectedDivision]);
 
   const handlePrint = async () => {
     try {
       let response;
       switch (activeTab) {
-        case "total": response = await adminAPI.downloadTotalScoresPDF(); break;
-        case "round": response = await adminAPI.downloadRoundScoresPDF(selectedRound); break;
-        case "judge": response = await adminAPI.downloadJudgeScoresPDF(selectedJudge); break;
-        case "criteria": response = await adminAPI.downloadCriteriaScoresPDF(selectedCriteria); break;
-        case "cut": response = await adminAPI.downloadCutScoresPDF(selectedCut); break;
+        case "total": response = await adminAPI.downloadTotalScoresPDF(selectedDivision); break;
+        case "round": response = await adminAPI.downloadRoundScoresPDF(selectedRound, selectedDivision); break;
+        case "judge": response = await adminAPI.downloadJudgeScoresPDF(selectedJudge, selectedDivision); break;
+        case "criteria": response = await adminAPI.downloadCriteriaScoresPDF(selectedCriteria, selectedDivision); break;
+        case "cut": response = await adminAPI.downloadCutScoresPDF(selectedCut, selectedDivision); break;
         default: return;
       }
 
@@ -183,6 +184,30 @@ function Reports() {
 
   return (
     <div className="manager-container">
+      {/* Division Selector (in Dual Mode) */}
+      {categoryMode === 'both' && (
+        <div className="report-division-pills">
+          <button
+            className={`report-division-btn ${selectedDivision === 'All' ? 'active' : ''}`}
+            onClick={() => setSelectedDivision('All')}
+          >
+            👑 All Divisions
+          </button>
+          <button
+            className={`report-division-btn male ${selectedDivision === 'Male' ? 'active' : ''}`}
+            onClick={() => setSelectedDivision('Male')}
+          >
+            👨 Male Division
+          </button>
+          <button
+            className={`report-division-btn female ${selectedDivision === 'Female' ? 'active' : ''}`}
+            onClick={() => setSelectedDivision('Female')}
+          >
+            👩 Female Division
+          </button>
+        </div>
+      )}
+
       {/* Premium Dashboard Header */}
       <div className="report-controls-bar">
         <div className="tab-nav-premium">
@@ -221,7 +246,9 @@ function Reports() {
               <div className="winner-medal">{i === 0 ? '👑' : i === 1 ? '🥈' : '🥉'}</div>
               <div className="podium-avatar">👤</div>
               <h4 className="winner-name">{c.contestant_name}</h4>
-              <div className="winner-details">#{c.pageant_number} • Rank {i + 1}</div>
+              <div className="winner-details">
+                #{c.pageant_number} • Rank {i + 1} {c.category ? `• ${c.category}` : ''}
+              </div>
               <div className="winner-score-pill">
                 {c.weighted_score?.toFixed(2)} <span style={{ fontSize: '0.7rem', opacity: 0.7 }}>PTS</span>
               </div>
@@ -347,7 +374,16 @@ function Reports() {
                         {activeTab === 'judge' && <td className="judge-col">{item.judge_name}</td>}
                         {activeTab === 'criteria' && <td className="criteria-col">{item.criteria_name}</td>}
                         <td className="number-col"><span style={{ color: 'var(--accent-purple)', fontWeight: 800 }}>#{item.pageant_number}</span></td>
-                        <td className="name-col">{item.contestant_name}</td>
+                        <td className="name-col">
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                            <span>{item.contestant_name}</span>
+                            {item.category && categoryMode === 'both' && (
+                              <span className={`badge-division ${(item.category || '').toLowerCase()}`}>
+                                {item.category.toLowerCase() === 'male' ? '👨 Male' : item.category.toLowerCase() === 'female' ? '👩 Female' : item.category}
+                              </span>
+                            )}
+                          </div>
+                        </td>
 
                         {activeTab === 'total' && (
                           <>

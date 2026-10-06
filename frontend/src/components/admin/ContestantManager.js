@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { adminAPI } from '../../services/api';
 import './AdminStyles.css';
 
-function ContestantManager({ showConfirm }) {
+function ContestantManager({ showConfirm, categoryMode = 'both' }) {
   const [contestants, setContestants] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -11,13 +11,20 @@ function ContestantManager({ showConfirm }) {
 
   // Status & Filter
   const [filterStatus, setFilterStatus] = useState('All'); // All, Active, Eliminated
+  const [filterCategory, setFilterCategory] = useState('All'); // All, Male, Female
+
+  const getDefaultCategory = () => {
+    if (categoryMode === 'male_only') return 'Male';
+    if (categoryMode === 'female_only') return 'Female';
+    return 'Female';
+  };
 
   const [formData, setFormData] = useState({
     pageant_number: 1,
     name: '',
     age: 18,
     description: '',
-    category: '',
+    category: getDefaultCategory(),
     status: 'Active',
     image_url: '',
     location: ''
@@ -74,7 +81,7 @@ function ContestantManager({ showConfirm }) {
       name: contestant.name,
       age: contestant.age,
       description: contestant.description || '',
-      category: contestant.category || '',
+      category: contestant.category || getDefaultCategory(),
       status: contestant.status || 'Active',
       image_url: contestant.image_url || '',
       location: contestant.location || ''
@@ -104,7 +111,7 @@ function ContestantManager({ showConfirm }) {
       name: '',
       age: 18,
       description: '',
-      category: '',
+      category: getDefaultCategory(),
       status: 'Active',
       image_url: '',
       location: ''
@@ -115,8 +122,11 @@ function ContestantManager({ showConfirm }) {
 
   // Filtering logic
   const filteredContestants = contestants.filter(c => {
-    if (filterStatus === 'All') return true;
-    return c.status === filterStatus;
+    if (filterStatus !== 'All' && c.status !== filterStatus) return false;
+    if (categoryMode === 'both' && filterCategory !== 'All') {
+      return (c.category || '').toLowerCase() === filterCategory.toLowerCase();
+    }
+    return true;
   });
 
   return (
@@ -134,12 +144,36 @@ function ContestantManager({ showConfirm }) {
           />
         </div>
 
+        {/* Division Filter Pills (Dual Category Mode) */}
+        {categoryMode === 'both' && (
+          <div className="division-filter-pills">
+            <button
+              className={`division-pill ${filterCategory === 'All' ? 'active' : ''}`}
+              onClick={() => setFilterCategory('All')}
+            >
+              All <span className="pill-count">{contestants.length}</span>
+            </button>
+            <button
+              className={`division-pill male ${filterCategory === 'Male' ? 'active' : ''}`}
+              onClick={() => setFilterCategory('Male')}
+            >
+              👨 Male <span className="pill-count">{contestants.filter(c => (c.category || '').toLowerCase() === 'male').length}</span>
+            </button>
+            <button
+              className={`division-pill female ${filterCategory === 'Female' ? 'active' : ''}`}
+              onClick={() => setFilterCategory('Female')}
+            >
+              👩 Female <span className="pill-count">{contestants.filter(c => (c.category || '').toLowerCase() === 'female').length}</span>
+            </button>
+          </div>
+        )}
+
         <button className="filter-btn" onClick={() => {
           const nextState = filterStatus === 'All' ? 'Active' : (filterStatus === 'Active' ? 'Eliminated' : 'All');
           setFilterStatus(nextState);
         }}>
           <span style={{ fontSize: '1rem' }}>⚡</span>
-          Filter: {filterStatus}
+          Status: {filterStatus}
         </button>
 
         <div className="grid-list-toggle">
@@ -174,53 +208,61 @@ function ContestantManager({ showConfirm }) {
             <span>Add New Contestant</span>
           </div>
 
-          {filteredContestants.map((c) => (
-            <div key={c.id} className="contestant-card-modern">
-              <div className="card-actions-overlay">
-                <button onClick={() => handleEdit(c)} className="btn-icon">✏️</button>
-                <button onClick={() => handleDelete(c.id)} className="btn-icon delete">🗑️</button>
-              </div>
-
-              <div className="card-avatar-wrapper">
-                <div className="avatar-circle">
-                  {c.image_url ? (
-                    <img src={c.image_url} alt={c.name} className="avatar-img" />
-                  ) : (
-                    <span role="img" aria-label="avatar" style={{ fontSize: '2.5rem' }}>👤</span>
-                  )}
+          {filteredContestants.map((c) => {
+            const isMale = (c.category || '').toLowerCase() === 'male';
+            const isFemale = (c.category || '').toLowerCase() === 'female';
+            return (
+              <div key={c.id} className="contestant-card-modern">
+                <div className="card-actions-overlay">
+                  <button onClick={() => handleEdit(c)} className="btn-icon">✏️</button>
+                  <button onClick={() => handleDelete(c.id)} className="btn-icon delete">🗑️</button>
                 </div>
-                <div className={`status-dot ${c.status?.toLowerCase() === 'active' ? 'active' : 'eliminated'}`}></div>
-              </div>
 
-              <div className="card-info">
-                <h3>{c.name}</h3>
-                <div className="card-meta">
-                  <div className="contestant-no-badge">
-                    <span className="no-label">#</span>
-                    {c.pageant_number || '-'}
+                <div className="card-avatar-wrapper">
+                  <div className="avatar-circle">
+                    {c.image_url ? (
+                      <img src={c.image_url} alt={c.name} className="avatar-img" />
+                    ) : (
+                      <span role="img" aria-label="avatar" style={{ fontSize: '2.5rem' }}>
+                        {isMale ? '👨' : isFemale ? '👩' : '👤'}
+                      </span>
+                    )}
                   </div>
-                  <span className="meta-text">ID: {c.id.substring(c.id.length - 6).toUpperCase()}</span>
+                  <div className={`status-dot ${c.status?.toLowerCase() === 'active' ? 'active' : 'eliminated'}`}></div>
                 </div>
-              </div>
 
-              <div className="card-category-section">
-                <div className="card-category-label">
-                  <span>CATEGORY</span>
-                  <span>{c.category || '-'}</span>
+                <div className="card-info">
+                  <h3>{c.name}</h3>
+                  <div className="card-meta">
+                    <div className="contestant-no-badge">
+                      <span className="no-label">#</span>
+                      {c.pageant_number || '-'}
+                    </div>
+                    <span className="meta-text">ID: {c.id.substring(c.id.length - 6).toUpperCase()}</span>
+                  </div>
                 </div>
-                <span className={`badge-status ${c.status?.toLowerCase() || 'active'}`}>
-                  {c.status?.toUpperCase() || 'ACTIVE'}
-                </span>
+
+                <div className="card-category-section">
+                  <div className="card-category-label">
+                    <span>DIVISION</span>
+                    <span className={`badge-division ${(c.category || '').toLowerCase()}`}>
+                      {isMale ? '👨 Male' : isFemale ? '👩 Female' : (c.category || '-')}
+                    </span>
+                  </div>
+                  <span className={`badge-status ${c.status?.toLowerCase() || 'active'}`}>
+                    {c.status?.toUpperCase() || 'ACTIVE'}
+                  </span>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       ) : (
         /* Original List View */
         <div className="contestants-list-card">
           <div className="list-header-row">
             <div>CONTESTANT</div>
-            <div>CATEGORY</div>
+            <div>DIVISION</div>
             <div>STATUS</div>
             <div style={{ textAlign: 'right' }}>ACTIONS</div>
           </div>
@@ -231,51 +273,55 @@ function ContestantManager({ showConfirm }) {
                 No contestants found matching criteria.
               </div>
             ) : (
-              filteredContestants.map((c) => (
-                <div key={c.id} className="contestant-row">
-                  <div className="col-contestant">
-                    <div className="avatar-circle">
-                      {c.image_url ? (
-                        <img src={c.image_url} alt={c.name} className="avatar-img" />
-                      ) : (
-                        <span role="img" aria-label="avatar">👤</span>
-                      )}
-                    </div>
-                    <div className="info-block">
-                      <h4>{c.name}</h4>
-                      <div className="meta-text">
-                        <span className="id-badge">#{c.pageant_number}</span>
-                        ID: {c.id.substring(c.id.length - 6).toUpperCase()}
+              filteredContestants.map((c) => {
+                const isMale = (c.category || '').toLowerCase() === 'male';
+                const isFemale = (c.category || '').toLowerCase() === 'female';
+                return (
+                  <div key={c.id} className="contestant-row">
+                    <div className="col-contestant">
+                      <div className="avatar-circle">
+                        {c.image_url ? (
+                          <img src={c.image_url} alt={c.name} className="avatar-img" />
+                        ) : (
+                          <span role="img" aria-label="avatar">
+                            {isMale ? '👨' : isFemale ? '👩' : '👤'}
+                          </span>
+                        )}
+                      </div>
+                      <div className="info-block">
+                        <h4>{c.name}</h4>
+                        <div className="meta-text">
+                          <span className="id-badge">#{c.pageant_number}</span>
+                          ID: {c.id.substring(c.id.length - 6).toUpperCase()}
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  <div>
-                    {c.category ? (
-                      <span className="badge-category">{c.category}</span>
-                    ) : (
-                      <span className="meta-text">-</span>
-                    )}
-                  </div>
+                    <div>
+                      <span className={`badge-division ${(c.category || '').toLowerCase()}`}>
+                        {isMale ? '👨 Male' : isFemale ? '👩 Female' : (c.category || '-')}
+                      </span>
+                    </div>
 
-                  <div>
-                    <span className={`badge-status ${c.status?.toLowerCase() || 'active'}`}>
-                      {c.status === 'Active' ? '◎ Active' : (c.status === 'Eliminated' ? '⊘ Eliminated' : c.status)}
-                    </span>
-                  </div>
+                    <div>
+                      <span className={`badge-status ${c.status?.toLowerCase() || 'active'}`}>
+                        {c.status === 'Active' ? '◎ Active' : (c.status === 'Eliminated' ? '⊘ Eliminated' : c.status)}
+                      </span>
+                    </div>
 
-                  <div className="actions-cell">
-                    <button onClick={() => handleEdit(c)} className="btn-icon">✏️</button>
-                    <button
-                      onClick={() => handleDelete(c.id)}
-                      className="btn-icon delete"
-                      title="Delete Contestant"
-                    >
-                      🗑️
-                    </button>
+                    <div className="actions-cell">
+                      <button onClick={() => handleEdit(c)} className="btn-icon">✏️</button>
+                      <button
+                        onClick={() => handleDelete(c.id)}
+                        className="btn-icon delete"
+                        title="Delete Contestant"
+                      >
+                        🗑️
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </div>
@@ -396,14 +442,35 @@ function ContestantManager({ showConfirm }) {
 
                 <div className="grid-2-col">
                   <div className="premium-field">
-                    <label className="label">Category</label>
-                    <input
-                      type="text"
-                      className="premium-input"
-                      placeholder="e.g. Miss World"
-                      value={formData.category}
-                      onChange={e => setFormData({ ...formData, category: e.target.value })}
-                    />
+                    <label className="label">Division / Category *</label>
+                    {categoryMode === 'both' ? (
+                      <div className="division-toggle-group">
+                        <button
+                          type="button"
+                          className={`division-select-btn male ${formData.category?.toLowerCase() === 'male' ? 'active' : ''}`}
+                          onClick={() => setFormData({ ...formData, category: 'Male' })}
+                        >
+                          <span className="division-btn-icon">👨</span>
+                          <span>Male</span>
+                        </button>
+                        <button
+                          type="button"
+                          className={`division-select-btn female ${formData.category?.toLowerCase() === 'female' ? 'active' : ''}`}
+                          onClick={() => setFormData({ ...formData, category: 'Female' })}
+                        >
+                          <span className="division-btn-icon">👩</span>
+                          <span>Female</span>
+                        </button>
+                      </div>
+                    ) : categoryMode === 'male_only' ? (
+                      <div className="locked-division-badge male">
+                        <span>👨 Male Division (Exclusive Event)</span>
+                      </div>
+                    ) : (
+                      <div className="locked-division-badge female">
+                        <span>👩 Female Division (Exclusive Event)</span>
+                      </div>
+                    )}
                   </div>
                   <div className="premium-field">
                     <label className="label">Location / Origin</label>

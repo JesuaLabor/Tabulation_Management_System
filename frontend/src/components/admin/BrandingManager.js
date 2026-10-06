@@ -20,6 +20,7 @@ function BrandingManager({ onBrandingUpdate, showConfirm }) {
         projector_title: 'Live Results',
         projector_subtitle: '',
         footer_text: 'Powered by Pageant Tabulation System',
+        category_mode: 'both',
         is_active: false
     });
     const [isSaving, setIsSaving] = useState(false);
@@ -87,7 +88,10 @@ function BrandingManager({ onBrandingUpdate, showConfirm }) {
     };
 
     const handleEdit = (branding) => {
-        setCurrentBranding(branding);
+        setCurrentBranding({
+            ...branding,
+            category_mode: branding.category_mode || 'both'
+        });
         setEditMode(true);
     };
 
@@ -129,6 +133,7 @@ function BrandingManager({ onBrandingUpdate, showConfirm }) {
             projector_title: 'Live Results',
             projector_subtitle: '',
             footer_text: 'Powered by Pageant Tabulation System',
+            category_mode: 'both',
             is_active: false
         });
     };
@@ -230,6 +235,65 @@ function BrandingManager({ onBrandingUpdate, showConfirm }) {
                             </div>
 
                             <div className="editor-grid">
+                                {/* Event Division / Category Mode */}
+                                <div className="editor-section division-mode-section">
+                                    <div className="section-title-with-badge">
+                                        <h4>Event Division Mode</h4>
+                                        <span className="mode-pill-active">
+                                            {currentBranding.category_mode === 'female_only' ? '👩 Female Only' :
+                                             currentBranding.category_mode === 'male_only' ? '👨 Male Only' :
+                                             '👑 Dual Category'}
+                                        </span>
+                                    </div>
+                                    <p className="division-mode-desc">
+                                        Choose whether this pageant features both male and female contestants or is dedicated to a single division.
+                                    </p>
+
+                                    <div className="division-mode-selector">
+                                        <div 
+                                            className={`division-card ${(!currentBranding.category_mode || currentBranding.category_mode === 'both') ? 'selected' : ''}`}
+                                            onClick={() => handleInputChange('category_mode', 'both')}
+                                        >
+                                            <div className="division-card-icon">👑</div>
+                                            <div className="division-card-content">
+                                                <div className="division-card-title">Dual Category (Male & Female)</div>
+                                                <div className="division-card-subtitle">Separate Male and Female divisions with independent rankings, cuts, and reports.</div>
+                                            </div>
+                                            <div className="division-radio-circle">
+                                                {(!currentBranding.category_mode || currentBranding.category_mode === 'both') && <div className="radio-inner" />}
+                                            </div>
+                                        </div>
+
+                                        <div 
+                                            className={`division-card ${currentBranding.category_mode === 'female_only' ? 'selected' : ''}`}
+                                            onClick={() => handleInputChange('category_mode', 'female_only')}
+                                        >
+                                            <div className="division-card-icon">👩</div>
+                                            <div className="division-card-content">
+                                                <div className="division-card-title">Female Only</div>
+                                                <div className="division-card-subtitle">Exclusively female contestants (e.g. Miss Universe). Gender selectors are hidden.</div>
+                                            </div>
+                                            <div className="division-radio-circle">
+                                                {currentBranding.category_mode === 'female_only' && <div className="radio-inner" />}
+                                            </div>
+                                        </div>
+
+                                        <div 
+                                            className={`division-card ${currentBranding.category_mode === 'male_only' ? 'selected' : ''}`}
+                                            onClick={() => handleInputChange('category_mode', 'male_only')}
+                                        >
+                                            <div className="division-card-icon">👨</div>
+                                            <div className="division-card-content">
+                                                <div className="division-card-title">Male Only</div>
+                                                <div className="division-card-subtitle">Exclusively male contestants (e.g. Mister World). Gender selectors are hidden.</div>
+                                            </div>
+                                            <div className="division-radio-circle">
+                                                {currentBranding.category_mode === 'male_only' && <div className="radio-inner" />}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
                                 {/* Event Information */}
                                 <div className="editor-section">
                                     <h4>Event Information</h4>

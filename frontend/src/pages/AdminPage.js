@@ -329,12 +329,12 @@ function AdminPage() {
 
         <div className="admin-content-card">
           {/* Inject Dynamic Content */}
-          {activeSection === 'contestants' && <ContestantManager showConfirm={showConfirm} />}
+          {activeSection === 'contestants' && <ContestantManager showConfirm={showConfirm} categoryMode={activeBranding?.category_mode || 'both'} />}
           {activeSection === 'judges' && <JudgeManager showConfirm={showConfirm} />}
           {activeSection === 'rounds' && <RoundManager showConfirm={showConfirm} />}
-          {activeSection === 'cuts' && <CutManager showConfirm={showConfirm} />}
+          {activeSection === 'cuts' && <CutManager showConfirm={showConfirm} categoryMode={activeBranding?.category_mode || 'both'} />}
           {activeSection === 'criteria' && <CriteriaManager showConfirm={showConfirm} />}
-          {activeSection === 'monitor' && <ChiefAdjudicator showConfirm={showConfirm} />}
+          {activeSection === 'monitor' && <ChiefAdjudicator showConfirm={showConfirm} categoryMode={activeBranding?.category_mode || 'both'} />}
           {activeSection === 'branding' && <BrandingManager showConfirm={showConfirm} onBrandingUpdate={() => {
             refreshBranding();
             // Broadcast to other tabs
@@ -344,7 +344,7 @@ function AdminPage() {
               bc.close();
             }
           }} />}
-          {activeSection === 'reports' && <Reports showConfirm={showConfirm} />}
+          {activeSection === 'reports' && <Reports showConfirm={showConfirm} categoryMode={activeBranding?.category_mode || 'both'} />}
           {activeSection === 'audit' && <AuditTrail showConfirm={showConfirm} />}
         </div>
       </main>
