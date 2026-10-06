@@ -23,6 +23,7 @@ type BrandingConfig struct {
 	ProjectorTitle    string             `json:"projector_title" bson:"projector_title"`
 	ProjectorSubtitle string             `json:"projector_subtitle" bson:"projector_subtitle"`
 	FooterText        string             `json:"footer_text" bson:"footer_text"`
+	CategoryMode      string             `json:"category_mode" bson:"category_mode"` // "both", "female_only", "male_only"
 	IsActive          bool               `json:"is_active" bson:"is_active"`
 	CreatedAt         time.Time          `json:"created_at" bson:"created_at"`
 	UpdatedAt         time.Time          `json:"updated_at" bson:"updated_at"`

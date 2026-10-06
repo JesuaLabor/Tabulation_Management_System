@@ -26,6 +26,10 @@ func (h *BrandingCommandHandler) CreateBranding(ctx context.Context, branding *m
 	branding.CreatedAt = time.Now()
 	branding.UpdatedAt = time.Now()
 
+	if branding.CategoryMode == "" {
+		branding.CategoryMode = "both"
+	}
+
 	// If this is set as active, deactivate all others
 	if branding.IsActive {
 		_, err := h.collection.UpdateMany(ctx, bson.M{}, bson.M{"$set": bson.M{"is_active": false}})
@@ -40,6 +44,9 @@ func (h *BrandingCommandHandler) CreateBranding(ctx context.Context, branding *m
 
 func (h *BrandingCommandHandler) UpdateBranding(ctx context.Context, id primitive.ObjectID, branding *models.BrandingConfig) error {
 	branding.UpdatedAt = time.Now()
+	if branding.CategoryMode == "" {
+		branding.CategoryMode = "both"
+	}
 
 	// If this is set as active, deactivate all others
 	if branding.IsActive {
@@ -65,6 +72,7 @@ func (h *BrandingCommandHandler) UpdateBranding(ctx context.Context, id primitiv
 			"projector_title":    branding.ProjectorTitle,
 			"projector_subtitle": branding.ProjectorSubtitle,
 			"footer_text":        branding.FooterText,
+			"category_mode":      branding.CategoryMode,
 			"is_active":          branding.IsActive,
 			"updated_at":         branding.UpdatedAt,
 		},

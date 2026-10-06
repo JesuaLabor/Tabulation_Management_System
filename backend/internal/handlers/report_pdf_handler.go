@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"pageant-tabulation/internal/cqrs/queries"
+	"pageant-tabulation/internal/domain/models"
 
 	"github.com/jung-kurt/gofpdf"
 	"go.mongodb.org/mongo-driver/bson"
@@ -193,6 +194,22 @@ func (h *ReportPDFHandler) addVerificationFooter(pdf *gofpdf.Fpdf) {
 	pdf.CellFormat(0, 5, "This document is electronically generated and digitally signed. Any unauthorized alteration renders this record void.", "", 1, "C", false, 0, "")
 }
 
+func filterScoresByCategory(scores []*models.ScoreAggregate, category string) []*models.ScoreAggregate {
+	if category == "" || category == "All" {
+		return scores
+	}
+	var filtered []*models.ScoreAggregate
+	for _, s := range scores {
+		if strings.EqualFold(s.Category, category) {
+			filtered = append(filtered, s)
+		}
+	}
+	for i, s := range filtered {
+		s.Rank = i + 1
+	}
+	return filtered
+}
+
 func (h *ReportPDFHandler) GenerateTotalScoresPDF(w http.ResponseWriter, r *http.Request) {
 	scores, err := h.queries.GetTotalScoresByContestant(r.Context())
 	if err != nil {
@@ -200,11 +217,18 @@ func (h *ReportPDFHandler) GenerateTotalScoresPDF(w http.ResponseWriter, r *http
 		return
 	}
 
+	category := r.URL.Query().Get("category")
+	scores = filterScoresByCategory(scores, category)
+
 	pdf := gofpdf.New("P", "mm", "A4", "")
 	pdf.AliasNbPages("{nb}")
 	pdf.AddPage()
 
-	h.addOfficialHeader(pdf, "OVERALL LEADERBOARD SUMMARY", r)
+	reportTitle := "OVERALL LEADERBOARD SUMMARY"
+	if category != "" && category != "All" {
+		reportTitle = fmt.Sprintf("LEADERBOARD SUMMARY - %s DIVISION", strings.ToUpper(category))
+	}
+	h.addOfficialHeader(pdf, reportTitle, r)
 
 	// Table Header
 	pdf.SetFont("Arial", "B", 10)
@@ -299,6 +323,12 @@ func (h *ReportPDFHandler) GenerateRoundScoresPDF(w http.ResponseWriter, r *http
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
+	}
+
+	category := r.URL.Query().Get("category")
+	scores = filterScoresByCategory(scores, category)
+	if category != "" && category != "All" {
+		title = fmt.Sprintf("%s (%s DIVISION)", title, strings.ToUpper(category))
 	}
 
 	pdf := gofpdf.New("P", "mm", "A4", "")
@@ -553,6 +583,12 @@ func (h *ReportPDFHandler) GenerateCutScoresPDF(w http.ResponseWriter, r *http.R
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
+	}
+
+	category := r.URL.Query().Get("category")
+	scores = filterScoresByCategory(scores, category)
+	if category != "" && category != "All" {
+		title = fmt.Sprintf("%s (%s DIVISION)", title, strings.ToUpper(category))
 	}
 
 	pdf := gofpdf.New("P", "mm", "A4", "")

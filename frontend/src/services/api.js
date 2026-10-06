@@ -19,9 +19,15 @@ export const adminAPI = {
   }),
 
   // Contestants
-  getContestants: (search = '') => api.get(`/admin/contestants${search ? `?search=${search}` : ''}`, {
-    headers: { Authorization: `Bearer ${localStorage.getItem('adminKey')}` }
-  }),
+  getContestants: (search = '', category = '') => {
+    const params = new URLSearchParams();
+    if (search) params.append('search', search);
+    if (category && category !== 'All') params.append('category', category);
+    const qs = params.toString();
+    return api.get(`/admin/contestants${qs ? `?${qs}` : ''}`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('adminKey')}` }
+    });
+  },
   getContestant: (id) => api.get(`/admin/contestants/${id}`, {
     headers: { Authorization: `Bearer ${localStorage.getItem('adminKey')}` }
   }),
@@ -76,21 +82,48 @@ export const adminAPI = {
   }),
 
   // Reports
-  getTotalScores: () => api.get('/admin/reports/total-scores', {
-    headers: { Authorization: `Bearer ${localStorage.getItem('adminKey')}` }
-  }),
-  getJudgeScores: (judgeId = '') => api.get(`/admin/reports/judge-scores${judgeId ? `?judge_id=${judgeId}` : ''}`, {
-    headers: { Authorization: `Bearer ${localStorage.getItem('adminKey')}` }
-  }),
-  getCriteriaScores: (criteriaId = '') => api.get(`/admin/reports/criteria-scores${criteriaId ? `?criteria_id=${criteriaId}` : ''}`, {
-    headers: { Authorization: `Bearer ${localStorage.getItem('adminKey')}` }
-  }),
-  getRoundScores: (roundId = '') => api.get(`/admin/reports/round-scores${roundId ? `?round_id=${roundId}` : ''}`, {
-    headers: { Authorization: `Bearer ${localStorage.getItem('adminKey')}` }
-  }),
-  getCutScores: (cutId = '') => api.get(`/admin/reports/cut-scores${cutId ? `?cut_id=${cutId}` : ''}`, {
-    headers: { Authorization: `Bearer ${localStorage.getItem('adminKey')}` }
-  }),
+  getTotalScores: (category = '') => {
+    const qs = category && category !== 'All' ? `?category=${category}` : '';
+    return api.get(`/admin/reports/total-scores${qs}`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('adminKey')}` }
+    });
+  },
+  getJudgeScores: (judgeId = '', category = '') => {
+    const params = new URLSearchParams();
+    if (judgeId) params.append('judge_id', judgeId);
+    if (category && category !== 'All') params.append('category', category);
+    const qs = params.toString();
+    return api.get(`/admin/reports/judge-scores${qs ? `?${qs}` : ''}`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('adminKey')}` }
+    });
+  },
+  getCriteriaScores: (criteriaId = '', category = '') => {
+    const params = new URLSearchParams();
+    if (criteriaId) params.append('criteria_id', criteriaId);
+    if (category && category !== 'All') params.append('category', category);
+    const qs = params.toString();
+    return api.get(`/admin/reports/criteria-scores${qs ? `?${qs}` : ''}`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('adminKey')}` }
+    });
+  },
+  getRoundScores: (roundId = '', category = '') => {
+    const params = new URLSearchParams();
+    if (roundId) params.append('round_id', roundId);
+    if (category && category !== 'All') params.append('category', category);
+    const qs = params.toString();
+    return api.get(`/admin/reports/round-scores${qs ? `?${qs}` : ''}`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('adminKey')}` }
+    });
+  },
+  getCutScores: (cutId = '', category = '') => {
+    const params = new URLSearchParams();
+    if (cutId) params.append('cut_id', cutId);
+    if (category && category !== 'All') params.append('category', category);
+    const qs = params.toString();
+    return api.get(`/admin/reports/cut-scores${qs ? `?${qs}` : ''}`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('adminKey')}` }
+    });
+  },
 
   // Rounds
   getRounds: () => api.get('/admin/rounds', {
@@ -155,26 +188,53 @@ export const adminAPI = {
   },
 
   // PDF Reports
-  downloadTotalScoresPDF: () => api.get('/admin/reports/pdf/total-scores', {
-    headers: { Authorization: `Bearer ${localStorage.getItem('adminKey')}` },
-    responseType: 'blob'
-  }),
-  downloadRoundScoresPDF: (roundId = '') => api.get(`/admin/reports/pdf/round-scores${roundId ? `?round_id=${roundId}` : ''}`, {
-    headers: { Authorization: `Bearer ${localStorage.getItem('adminKey')}` },
-    responseType: 'blob'
-  }),
-  downloadJudgeScoresPDF: (judgeId = '') => api.get(`/admin/reports/pdf/judge-scores${judgeId ? `?judge_id=${judgeId}` : ''}`, {
-    headers: { Authorization: `Bearer ${localStorage.getItem('adminKey')}` },
-    responseType: 'blob'
-  }),
-  downloadCriteriaScoresPDF: (criteriaId = '') => api.get(`/admin/reports/pdf/criteria-scores${criteriaId ? `?criteria_id=${criteriaId}` : ''}`, {
-    headers: { Authorization: `Bearer ${localStorage.getItem('adminKey')}` },
-    responseType: 'blob'
-  }),
-  downloadCutScoresPDF: (cutId = '') => api.get(`/admin/reports/pdf/cut-scores${cutId ? `?cut_id=${cutId}` : ''}`, {
-    headers: { Authorization: `Bearer ${localStorage.getItem('adminKey')}` },
-    responseType: 'blob'
-  }),
+  downloadTotalScoresPDF: (category = '') => {
+    const qs = category && category !== 'All' ? `?category=${category}` : '';
+    return api.get(`/admin/reports/pdf/total-scores${qs}`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('adminKey')}` },
+      responseType: 'blob'
+    });
+  },
+  downloadRoundScoresPDF: (roundId = '', category = '') => {
+    const params = new URLSearchParams();
+    if (roundId) params.append('round_id', roundId);
+    if (category && category !== 'All') params.append('category', category);
+    const qs = params.toString();
+    return api.get(`/admin/reports/pdf/round-scores${qs ? `?${qs}` : ''}`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('adminKey')}` },
+      responseType: 'blob'
+    });
+  },
+  downloadJudgeScoresPDF: (judgeId = '', category = '') => {
+    const params = new URLSearchParams();
+    if (judgeId) params.append('judge_id', judgeId);
+    if (category && category !== 'All') params.append('category', category);
+    const qs = params.toString();
+    return api.get(`/admin/reports/pdf/judge-scores${qs ? `?${qs}` : ''}`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('adminKey')}` },
+      responseType: 'blob'
+    });
+  },
+  downloadCriteriaScoresPDF: (criteriaId = '', category = '') => {
+    const params = new URLSearchParams();
+    if (criteriaId) params.append('criteria_id', criteriaId);
+    if (category && category !== 'All') params.append('category', category);
+    const qs = params.toString();
+    return api.get(`/admin/reports/pdf/criteria-scores${qs ? `?${qs}` : ''}`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('adminKey')}` },
+      responseType: 'blob'
+    });
+  },
+  downloadCutScoresPDF: (cutId = '', category = '') => {
+    const params = new URLSearchParams();
+    if (cutId) params.append('cut_id', cutId);
+    if (category && category !== 'All') params.append('category', category);
+    const qs = params.toString();
+    return api.get(`/admin/reports/pdf/cut-scores${qs ? `?${qs}` : ''}`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('adminKey')}` },
+      responseType: 'blob'
+    });
+  },
   downloadCrossTabPDF: (roundId = '') => api.get(`/admin/reports/pdf/cross-tab${roundId ? `?round_id=${roundId}` : ''}`, {
     headers: { Authorization: `Bearer ${localStorage.getItem('adminKey')}` },
     responseType: 'blob'
@@ -222,8 +282,12 @@ export const judgeAPI = {
   verifyAccessKey: (accessKey) => api.get(`/judges/verify?access_key=${accessKey}`),
   logout: (accessKey) => api.post(`/judges/logout?access_key=${accessKey}`),
 
-  getContestants: (accessKey, cutId = null) => {
-    const url = cutId ? `/judge/contestants?cut_id=${cutId}` : '/judge/contestants';
+  getContestants: (accessKey, cutId = null, category = '') => {
+    const params = new URLSearchParams();
+    if (cutId) params.append('cut_id', cutId);
+    if (category && category !== 'All') params.append('category', category);
+    const qs = params.toString();
+    const url = `/judge/contestants${qs ? `?${qs}` : ''}`;
     return api.get(url, {
       headers: { 'X-Access-Key': accessKey }
     });

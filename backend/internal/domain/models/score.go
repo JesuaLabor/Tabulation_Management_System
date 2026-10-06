@@ -21,6 +21,7 @@ type Score struct {
 type ScoreAggregate struct {
 	ContestantID   primitive.ObjectID `json:"contestant_id" bson:"contestant_id"`
 	ContestantName string             `json:"contestant_name" bson:"contestant_name"`
+	Category       string             `json:"category,omitempty" bson:"category,omitempty"`
 	PageantNumber  int                `json:"pageant_number" bson:"pageant_number"`
 	RoundID        primitive.ObjectID `json:"round_id,omitempty" bson:"round_id,omitempty"`
 	RoundName      string             `json:"round_name,omitempty" bson:"round_name,omitempty"`

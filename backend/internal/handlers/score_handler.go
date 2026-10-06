@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 
 	"pageant-tabulation/internal/cqrs/commands"
 	"pageant-tabulation/internal/cqrs/queries"
@@ -158,12 +159,30 @@ func (h *ScoreHandler) DeleteScore(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(map[string]string{"message": "Score deleted successfully"})
 }
 
+func filterAndRerankByCategory(scores []*models.ScoreAggregate, category string) []*models.ScoreAggregate {
+	if category == "" || category == "All" {
+		return scores
+	}
+	var filtered []*models.ScoreAggregate
+	for _, s := range scores {
+		if strings.EqualFold(s.Category, category) {
+			filtered = append(filtered, s)
+		}
+	}
+	for i, s := range filtered {
+		s.Rank = i + 1
+	}
+	return filtered
+}
+
 func (h *ScoreHandler) GetTotalScores(w http.ResponseWriter, r *http.Request) {
 	results, err := h.queries.GetTotalScoresByContestant(r.Context())
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	results = filterAndRerankByCategory(results, r.URL.Query().Get("category"))
 
 	// Calculate theoretical maximum weighted score
 	maxScore, err := h.queries.CalculateTheoreticalMaxWeightedScore(r.Context())
@@ -200,6 +219,8 @@ func (h *ScoreHandler) GetJudgeReport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	results = filterAndRerankByCategory(results, r.URL.Query().Get("category"))
+
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(results)
 }
@@ -223,6 +244,8 @@ func (h *ScoreHandler) GetCriteriaReport(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
+	results = filterAndRerankByCategory(results, r.URL.Query().Get("category"))
+
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(results)
 }
@@ -245,6 +268,8 @@ func (h *ScoreHandler) GetRoundReport(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	results = filterAndRerankByCategory(results, r.URL.Query().Get("category"))
 
 	// Calculate theoretical maximum weighted score for the specific round (or all rounds if no filter)
 	maxScore, err := h.queries.CalculateTheoreticalMaxWeightedScoreForRound(r.Context(), roundID)
@@ -280,6 +305,8 @@ func (h *ScoreHandler) GetCutReport(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	results = filterAndRerankByCategory(results, r.URL.Query().Get("category"))
 
 	// Calculate theoretical maximum weighted score for the specific cut (or all cuts if no filter)
 	maxScore, err := h.queries.CalculateTheoreticalMaxWeightedScoreForCut(r.Context(), cutID)

@@ -124,6 +124,7 @@ func (h *ScoreQueryHandler) GetTotalScoresByContestant(ctx context.Context) ([]*
 		{{Key: "$group", Value: bson.D{
 			{Key: "_id", Value: "$contestant_id"},
 			{Key: "contestant_name", Value: bson.D{{Key: "$first", Value: "$contestant.name"}}},
+			{Key: "category", Value: bson.D{{Key: "$first", Value: "$contestant.category"}}},
 			{Key: "pageant_number", Value: bson.D{{Key: "$first", Value: "$contestant.pageant_number"}}},
 			{Key: "total_score", Value: bson.D{{Key: "$sum", Value: "$score"}}},
 			{Key: "weighted_score", Value: bson.D{{Key: "$sum", Value: bson.D{
@@ -205,6 +206,7 @@ func (h *ScoreQueryHandler) GetScoresByJudgeReport(ctx context.Context, judgeID 
 			{Key: "judge_name", Value: bson.D{{Key: "$first", Value: "$judge.name"}}},
 			{Key: "contestant_id", Value: bson.D{{Key: "$first", Value: "$contestant_id"}}},
 			{Key: "contestant_name", Value: bson.D{{Key: "$first", Value: "$contestant.name"}}},
+			{Key: "category", Value: bson.D{{Key: "$first", Value: "$contestant.category"}}},
 			{Key: "pageant_number", Value: bson.D{{Key: "$first", Value: "$contestant.pageant_number"}}},
 			{Key: "total_score", Value: bson.D{{Key: "$sum", Value: "$score"}}},
 			{Key: "average_score", Value: bson.D{{Key: "$avg", Value: "$score"}}},
@@ -262,6 +264,7 @@ func (h *ScoreQueryHandler) GetScoresByCriteriaReport(ctx context.Context, crite
 			{Key: "criteria_name", Value: bson.D{{Key: "$first", Value: "$criteria.name"}}},
 			{Key: "contestant_id", Value: bson.D{{Key: "$first", Value: "$contestant_id"}}},
 			{Key: "contestant_name", Value: bson.D{{Key: "$first", Value: "$contestant.name"}}},
+			{Key: "category", Value: bson.D{{Key: "$first", Value: "$contestant.category"}}},
 			{Key: "pageant_number", Value: bson.D{{Key: "$first", Value: "$contestant.pageant_number"}}},
 			{Key: "total_score", Value: bson.D{{Key: "$sum", Value: "$score"}}},
 			{Key: "average_score", Value: bson.D{{Key: "$avg", Value: "$score"}}},
@@ -326,6 +329,7 @@ func (h *ScoreQueryHandler) GetScoresByRoundReport(ctx context.Context, roundID 
 			{Key: "round_name", Value: bson.D{{Key: "$first", Value: "$round.name"}}},
 			{Key: "contestant_id", Value: bson.D{{Key: "$first", Value: "$contestant_id"}}},
 			{Key: "contestant_name", Value: bson.D{{Key: "$first", Value: "$contestant.name"}}},
+			{Key: "category", Value: bson.D{{Key: "$first", Value: "$contestant.category"}}},
 			{Key: "pageant_number", Value: bson.D{{Key: "$first", Value: "$contestant.pageant_number"}}},
 			{Key: "total_score", Value: bson.D{{Key: "$sum", Value: "$score"}}},
 			{Key: "weighted_score", Value: bson.D{{Key: "$sum", Value: bson.D{
@@ -409,6 +413,7 @@ func (h *ScoreQueryHandler) GetScoresByCutReport(ctx context.Context, cutID *pri
 			{Key: "cut_name", Value: bson.D{{Key: "$first", Value: "$cut.name"}}},
 			{Key: "contestant_id", Value: bson.D{{Key: "$first", Value: "$contestant_id"}}},
 			{Key: "contestant_name", Value: bson.D{{Key: "$first", Value: "$contestant.name"}}},
+			{Key: "category", Value: bson.D{{Key: "$first", Value: "$contestant.category"}}},
 			{Key: "pageant_number", Value: bson.D{{Key: "$first", Value: "$contestant.pageant_number"}}},
 			{Key: "total_score", Value: bson.D{{Key: "$sum", Value: "$score"}}},
 			{Key: "weighted_score", Value: bson.D{{Key: "$sum", Value: bson.D{
@@ -649,6 +654,7 @@ func (h *ScoreQueryHandler) GetScoresForCrossTab(ctx context.Context, roundID pr
 			}},
 			{Key: "contestant_id", Value: bson.D{{Key: "$first", Value: "$contestant_id"}}},
 			{Key: "contestant_name", Value: bson.D{{Key: "$first", Value: "$contestant.name"}}},
+			{Key: "category", Value: bson.D{{Key: "$first", Value: "$contestant.category"}}},
 			{Key: "pageant_number", Value: bson.D{{Key: "$first", Value: "$contestant.pageant_number"}}},
 			{Key: "judge_id", Value: bson.D{{Key: "$first", Value: "$judge_id"}}},
 			{Key: "judge_name", Value: bson.D{{Key: "$first", Value: "$judge.name"}}},

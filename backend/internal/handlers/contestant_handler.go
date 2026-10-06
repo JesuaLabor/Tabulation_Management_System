@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 
 	"pageant-tabulation/internal/cqrs/commands"
 	"pageant-tabulation/internal/cqrs/queries"
@@ -86,6 +87,18 @@ func (h *ContestantHandler) GetAllContestants(w http.ResponseWriter, r *http.Req
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
+	}
+
+	// Filter by category if specified
+	category := r.URL.Query().Get("category")
+	if category != "" && category != "All" {
+		var filtered []*models.Contestant
+		for _, c := range contestants {
+			if strings.EqualFold(c.Category, category) {
+				filtered = append(filtered, c)
+			}
+		}
+		contestants = filtered
 	}
 
 	w.Header().Set("Content-Type", "application/json")
