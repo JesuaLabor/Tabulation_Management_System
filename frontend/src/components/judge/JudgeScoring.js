@@ -106,13 +106,13 @@ function JudgeScoring() {
   }, [activeBranding?.event_logo]);
 
   // In-app toast notification (replaces browser alert())
-  const [toast, setToast] = useState(null); // { message, type: 'success'|'warning'|'error' }
+  const [toast, setToast] = useState(null); // { message, type: 'success'|'warning'|'error'|'draft'|'info', title, id }
   const toastTimerRef = useRef(null);
 
-  const showToast = useCallback((message, type = 'success') => {
+  const showToast = useCallback((message, type = 'success', title = null) => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    setToast({ message, type });
-    toastTimerRef.current = setTimeout(() => setToast(null), 3500);
+    setToast({ message, type, title, id: Date.now() });
+    toastTimerRef.current = setTimeout(() => setToast(null), 3600);
   }, []);
 
   // Offline queue management
@@ -499,6 +499,18 @@ function JudgeScoring() {
 
   const handleSliderChange = (contestantId, criteriaId, value) => {
     handleScoreChange(contestantId, criteriaId, 'score', value);
+  };
+
+  const handleSaveDraft = () => {
+    if (!selectedContestant || isReadOnly) return;
+    setLastAutoSave(new Date());
+
+    const num = selectedContestant.pageant_number || selectedContestant.id;
+    const contestantLabel = num
+      ? `#${String(num).padStart(2, '0')} ${selectedContestant.name}`
+      : selectedContestant.name || 'Candidate';
+
+    showToast(`Draft scores for ${contestantLabel} saved securely.`, 'draft', 'Draft Saved');
   };
 
   const handleSubmitContestantScores = (contestant) => {
@@ -1252,7 +1264,6 @@ function JudgeScoring() {
                   </div>
                 )}
               </div>
-
             </div>
           </div>
 
@@ -1495,7 +1506,8 @@ function JudgeScoring() {
               <button
                 className="btn-save-draft-new"
                 disabled={!selectedContestant || currentProgress.percent === 0 || isReadOnly}
-                onClick={() => setLastAutoSave(new Date())}
+                onClick={handleSaveDraft}
+                title="Save current scores as draft without submitting"
               >
                 <span className="s-icon">💾</span> SAVE TO DRAFT
               </button>
@@ -1555,6 +1567,7 @@ function JudgeScoring() {
             </div>
           </div>
         )}
+
         {/* ───── LOGOUT CONFIRMATION MODAL ───── */}
         {showLogoutModal && (
           <div className="modal-overlay" onClick={() => setShowLogoutModal(false)}>
@@ -1594,12 +1607,38 @@ function JudgeScoring() {
         )}
         {/* ───── IN-APP TOAST NOTIFICATION ───── */}
         {toast && (
-          <div className={`judge-toast judge-toast--${toast.type}`}>
-            <span className="judge-toast__icon">
-              {toast.type === 'success' ? '✓' : toast.type === 'warning' ? '⚠' : '✕'}
-            </span>
-            <span className="judge-toast__msg">{toast.message}</span>
-            <button className="judge-toast__close" onClick={() => setToast(null)}>×</button>
+          <div
+            key={toast.id}
+            className={`judge-toast judge-toast--${toast.type}`}
+            role="alert"
+          >
+            <div className="judge-toast__icon-wrapper">
+              <span className="judge-toast__icon">
+                {toast.type === 'draft' ? '💾' :
+                 toast.type === 'success' ? '✓' :
+                 toast.type === 'warning' ? '⚠' :
+                 toast.type === 'info' ? 'ℹ' : '✕'}
+              </span>
+            </div>
+            <div className="judge-toast__content">
+              <div className="judge-toast__title">
+                {toast.title || (
+                  toast.type === 'draft' ? 'Draft Saved' :
+                  toast.type === 'success' ? 'Score Submitted' :
+                  toast.type === 'warning' ? 'Notice' :
+                  toast.type === 'error' ? 'Attention' : 'Update'
+                )}
+              </div>
+              <div className="judge-toast__msg">{toast.message}</div>
+            </div>
+            <button
+              className="judge-toast__close"
+              onClick={() => setToast(null)}
+              aria-label="Dismiss notification"
+            >
+              ×
+            </button>
+            <div className="judge-toast__progress-bar"></div>
           </div>
         )}
       </div>
