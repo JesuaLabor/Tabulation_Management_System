@@ -3366,7 +3366,7 @@ body {
 .status-filter-tabs,
 .status-filters {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   margin-bottom: 6px;
   width: 100%;
 }
@@ -3378,18 +3378,19 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 4px;
   background: #141c2e;
   border: 1px solid rgba(255, 255, 255, 0.12);
   color: #cbd5e1;
-  padding: 7px 8px;
-  border-radius: 12px;
-  font-size: 0.82rem;
+  padding: 6px 4px;
+  border-radius: 10px;
+  font-size: 0.74rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   text-align: center;
   white-space: nowrap;
+  box-sizing: border-box;
 }
 
 .status-filter-tab:hover,
@@ -3434,16 +3435,17 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 9px;
-  font-size: 0.7rem;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  font-size: 0.65rem;
   font-weight: 700;
   line-height: 1;
   background: rgba(255, 255, 255, 0.1);
   color: #cbd5e1;
   transition: all 0.2s ease;
+  flex-shrink: 0;
 }
 
 .status-filter-tab:hover .status-tab-count {
@@ -3473,8 +3475,13 @@ body {
 
 /* Semantic icons inside status tabs */
 .status-filter-tab .status-tab-icon {
+  width: 11px;
+  height: 11px;
+  min-width: 11px;
   flex-shrink: 0;
   transition: all 0.2s ease;
+  display: inline-block;
+  vertical-align: middle;
 }
 
 .status-filter-tab.pending .status-tab-icon {
@@ -3570,8 +3577,8 @@ body {
 /* ───── JUDGE DIVISION FILTER & BADGE STYLES ───── */
 .division-filter-tabs {
   display: flex;
-  gap: 8px;
-  margin-bottom: 2px;
+  gap: 6px;
+  margin-bottom: 6px;
   width: 100%;
 }
 
@@ -3581,17 +3588,18 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   background: #172136;
   border: 1px solid rgba(255, 255, 255, 0.08);
   color: #cbd5e1;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 600;
-  padding: 8px 10px;
-  border-radius: 12px;
+  padding: 7px 6px;
+  border-radius: 10px;
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   white-space: nowrap;
+  box-sizing: border-box;
 }
 
 .division-filter-tab:hover {
