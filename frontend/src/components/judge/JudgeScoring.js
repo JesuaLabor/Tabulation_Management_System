@@ -49,6 +49,7 @@ function JudgeScoring() {
   const [selectedContestantId, setSelectedContestantId] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All'); // 'All' | 'Pending' | 'Scored'
+  const [divisionFilter, setDivisionFilter] = useState('All'); // 'All' | 'Male' | 'Female'
   const [switchConfirmModal, setSwitchConfirmModal] = useState(null); // { nextId, name }
   const [contestantFeedback, setContestantFeedback] = useState({}); // Keyed by contestantId
   const [lastAutoSave, setLastAutoSave] = useState(null);
@@ -77,6 +78,68 @@ function JudgeScoring() {
   const roundStatusRef = useRef({}); // { [roundId]: status } — tracks last known statuses
   const pollIntervalRef = useRef(null);
   const accessKeyRef = useRef('');  // stable ref so polling closure always has the latest key
+
+  // Mouse swipe / drag-to-scroll for timeline cards
+  const timelineCardsRef = useRef(null);
+  const isDraggingRoundsRef = useRef(false);
+  const startXRoundsRef = useRef(0);
+  const scrollLeftRoundsRef = useRef(0);
+  const hasDraggedRoundsRef = useRef(false);
+  const [isDraggingRounds, setIsDraggingRounds] = useState(false);
+
+  useEffect(() => {
+    const container = timelineCardsRef.current;
+    if (!container) return;
+
+    const handleMouseDown = (e) => {
+      if (e.button !== 0) return;
+      isDraggingRoundsRef.current = true;
+      hasDraggedRoundsRef.current = false;
+      startXRoundsRef.current = e.pageX - container.offsetLeft;
+      scrollLeftRoundsRef.current = container.scrollLeft;
+      setIsDraggingRounds(true);
+    };
+
+    const handleMouseMove = (e) => {
+      if (!isDraggingRoundsRef.current) return;
+      e.preventDefault();
+      const x = e.pageX - container.offsetLeft;
+      const walk = (x - startXRoundsRef.current) * 1.2;
+      if (Math.abs(walk) > 4) {
+        hasDraggedRoundsRef.current = true;
+      }
+      container.scrollLeft = scrollLeftRoundsRef.current - walk;
+    };
+
+    const handleMouseUp = () => {
+      if (isDraggingRoundsRef.current) {
+        isDraggingRoundsRef.current = false;
+        setIsDraggingRounds(false);
+        setTimeout(() => {
+          hasDraggedRoundsRef.current = false;
+        }, 50);
+      }
+    };
+
+    const handleWheel = (e) => {
+      if (e.deltaY !== 0 && Math.abs(e.deltaX) < Math.abs(e.deltaY)) {
+        e.preventDefault();
+        container.scrollLeft += e.deltaY;
+      }
+    };
+
+    container.addEventListener('mousedown', handleMouseDown);
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+    container.addEventListener('wheel', handleWheel, { passive: false });
+
+    return () => {
+      container.removeEventListener('mousedown', handleMouseDown);
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+      container.removeEventListener('wheel', handleWheel);
+    };
+  }, [authenticated, rounds]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -200,7 +263,7 @@ function JudgeScoring() {
       const freshRounds = res.data || [];
 
       const prev = roundStatusRef.current;
-      const next  = {};
+      const next = {};
       const changes = []; // { name, from, to }
 
       freshRounds.forEach(r => {
@@ -621,9 +684,14 @@ function JudgeScoring() {
     return { total, maxPossible };
   }, [selectedRound, criteria, scores]);
 
-  // Filter contestants by search & status
+  // Filter contestants by division, search & status
   const filteredContestants = useMemo(() => {
     let list = contestants;
+
+    // Division filter (if branding is in both mode or unspecified)
+    if ((!activeBranding?.category_mode || activeBranding?.category_mode === 'both') && divisionFilter !== 'All') {
+      list = list.filter(c => (c.category || '').toLowerCase() === divisionFilter.toLowerCase());
+    }
 
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -647,7 +715,7 @@ function JudgeScoring() {
     }
 
     return list;
-  }, [contestants, searchQuery, statusFilter, getContestantStatus]);
+  }, [contestants, searchQuery, statusFilter, divisionFilter, activeBranding, getContestantStatus]);
 
   // Selected contestant
   const selectedContestant = contestants.find(c => c.id === selectedContestantId);
@@ -656,6 +724,16 @@ function JudgeScoring() {
   const currentIdx = filteredContestants.findIndex(c => c.id === selectedContestantId);
   const isFirstContestant = currentIdx <= 0;
   const isLastContestant = currentIdx === -1 || currentIdx >= filteredContestants.length - 1;
+
+  const handleDivisionChange = (newDivision) => {
+    setDivisionFilter(newDivision);
+    if (newDivision !== 'All') {
+      const matching = contestants.filter(c => (c.category || '').toLowerCase() === newDivision.toLowerCase());
+      if (matching.length > 0 && (!selectedContestantId || !matching.some(c => c.id === selectedContestantId))) {
+        changeContestantSafely(matching[0].id);
+      }
+    }
+  };
 
   const changeContestantSafely = (nextId) => {
     if (nextId === selectedContestantId) return;
@@ -698,6 +776,23 @@ function JudgeScoring() {
     });
     return { scored, total: contestants.length };
   }, [contestants, getContestantProgress]);
+
+  // Live counts for status tabs (respecting division filter if active)
+  const statusCounts = useMemo(() => {
+    let pool = contestants;
+    if ((!activeBranding?.category_mode || activeBranding?.category_mode === 'both') && divisionFilter !== 'All') {
+      pool = pool.filter(c => (c.category || '').toLowerCase() === divisionFilter.toLowerCase());
+    }
+    let scored = 0;
+    pool.forEach(c => {
+      if (getContestantStatus(c.id) === 'scored') scored++;
+    });
+    return {
+      total: pool.length,
+      scored,
+      pending: pool.length - scored
+    };
+  }, [contestants, divisionFilter, activeBranding, getContestantStatus]);
 
   // Current contestant score
   const currentScoreData = useMemo(() => {
@@ -798,16 +893,30 @@ function JudgeScoring() {
           <button className="mobile-close-sidebar" onClick={() => setIsSidebarOpen(false)}>
             ✕
           </button>
-          {/* LOGO BLOCK */}
+          {/* BRAND IDENTITY BLOCK */}
           <div className="brand-card">
-            {activeBranding?.event_logo ? (
-              <img src={activeBranding.event_logo} alt="Event Logo" className="brand-img" />
-            ) : (
-              <div className="brand-fallback">
-                <span className="brand-icon-big">M</span>
-                <span className="brand-text-big">MISS WORLD<br />P H I L I P P I N E S</span>
-              </div>
-            )}
+            {/* The Logo Box */}
+            <div className="brand-logo-frame">
+              {activeBranding?.event_logo ? (
+                <img
+                  src={activeBranding.event_logo}
+                  alt={activeBranding.event_name || 'Event Logo'}
+                  className="brand-logo-img"
+                />
+              ) : (
+                <div className="brand-logo-fallback">👑</div>
+              )}
+            </div>
+
+            {/* The Two Lines (Event Name & Subtitle) */}
+            <div className="brand-text-lockup">
+              <h2 className="brand-event-name" title={activeBranding?.event_name || 'MISS UNIVERSE'}>
+                {activeBranding?.event_name || 'MISS UNIVERSE'}
+              </h2>
+              <p className="brand-event-subtitle">
+                {activeBranding?.projector_subtitle || 'Official Pageant Tabulation'}
+              </p>
+            </div>
           </div>
 
           {/* CONTESTANTS PANEL */}
@@ -829,24 +938,79 @@ function JudgeScoring() {
               />
             </div>
 
-            {/* STATUS FILTER CHIPS */}
-            <div className="status-filters">
-              {['All', 'Pending', 'Scored'].map((status) => (
-                <button
-                  key={status}
-                  className={`status-filter-chip ${statusFilter === status ? 'active' : ''}`}
-                  onClick={() => setStatusFilter(status)}
-                >
-                  {status}
-                </button>
-              ))}
+            {/* GENDER / DIVISION FILTER TABS */}
+            <div className="division-filter-tabs">
+              <button
+                className={`division-filter-tab ${divisionFilter === 'All' ? 'active' : ''}`}
+                onClick={() => handleDivisionChange('All')}
+              >
+                All
+              </button>
+              <button
+                className={`division-filter-tab female ${divisionFilter === 'Female' ? 'active' : ''}`}
+                onClick={() => handleDivisionChange('Female')}
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="gender-tab-icon female-icon">
+                  <circle cx="12" cy="9" r="6" />
+                  <line x1="12" y1="15" x2="12" y2="21" />
+                  <line x1="9" y1="18" x2="15" y2="18" />
+                </svg>
+                <span>Female</span>
+              </button>
+              <button
+                className={`division-filter-tab male ${divisionFilter === 'Male' ? 'active' : ''}`}
+                onClick={() => handleDivisionChange('Male')}
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="gender-tab-icon male-icon">
+                  <circle cx="10" cy="14" r="6" />
+                  <line x1="14.5" y1="9.5" x2="21" y2="3" />
+                  <polyline points="15 3 21 3 21 9" />
+                </svg>
+                <span>Male</span>
+              </button>
+            </div>
+
+            {/* STATUS WORKFLOW FILTER TABS */}
+            <div className="status-filter-tabs">
+              <button
+                className={`status-filter-tab ${statusFilter === 'All' ? 'active' : ''}`}
+                onClick={() => setStatusFilter('All')}
+              >
+                <span>All</span>
+                <span className="status-tab-count">{statusCounts.total}</span>
+              </button>
+              <button
+                className={`status-filter-tab pending ${statusFilter === 'Pending' ? 'active' : ''}`}
+                onClick={() => setStatusFilter('Pending')}
+              >
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="status-tab-icon">
+                  <circle cx="12" cy="12" r="10" />
+                  <polyline points="12 6 12 12 16 14" />
+                </svg>
+                <span>Pending</span>
+                <span className="status-tab-count pending-count">{statusCounts.pending}</span>
+              </button>
+              <button
+                className={`status-filter-tab scored ${statusFilter === 'Scored' ? 'active' : ''}`}
+                onClick={() => setStatusFilter('Scored')}
+              >
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="status-tab-icon">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+                <span>Scored</span>
+                <span className="status-tab-count scored-count">{statusCounts.scored}</span>
+              </button>
             </div>
 
             <div className="contestants-grid">
               {filteredContestants.map((contestant) => {
                 const status = getContestantStatus(contestant.id);
                 const isActive = contestant.id === selectedContestantId;
-                const { total } = getContestantTotalScore(contestant.id);
+                const formattedNum = contestant.pageant_number
+                  ? `#${String(contestant.pageant_number).padStart(2, '0')}`
+                  : '?';
+                const catLower = (contestant.category || '').toLowerCase();
+                const isMale = catLower === 'male';
 
                 return (
                   <div
@@ -859,54 +1023,58 @@ function JudgeScoring() {
                       }
                     }}
                   >
-                    <div className="c-number">
-                      <span className="c-num-label">CANDIDATE</span>
-                      <span className="c-num-val">#{contestant.pageant_number || '?'}</span>
-                    </div>
-                    <div className="c-avatar">
+                    <div className="c-card-avatar">
+                      <span className="c-card-badge">{formattedNum}</span>
                       {contestant.image_url ? (
                         <img src={contestant.image_url} alt={contestant.name} />
                       ) : (
                         <div className="c-placeholder">👤</div>
                       )}
                     </div>
-                    <div className="c-info">
-                      <div className="c-name">{contestant.name}</div>
-                      <div className="c-location">{contestant.location || 'Manila'}</div>
-                    </div>
-                    <div className={`c-status ${status}`}>
-                      {status === 'scored' && (
-                        <div className="c-score-display" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          {isReadOnly ? (
-                            <span style={{ fontSize: '0.85rem' }}>🔒</span>
-                          ) : (
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" className="c-check">
-                              <polyline points="20 6 9 17 4 12"></polyline>
+                    <div className="c-card-content">
+                      <div className="c-card-top-row">
+                        <div className="c-card-name" title={contestant.name}>{contestant.name}</div>
+                        {status === 'scored' ? (
+                          <span className="c-status-pill scored">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                              <polyline points="20 6 9 17 4 12" />
                             </svg>
+                            <span>Scored</span>
+                          </span>
+                        ) : (
+                          <span className="c-status-pill pending">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                              <circle cx="12" cy="12" r="10" />
+                              <polyline points="12 6 12 12 16 14" />
+                            </svg>
+                            <span>Pending</span>
+                          </span>
+                        )}
+                      </div>
+                      <div className="c-card-gender-row">
+                        <span className={`c-card-gender-pill ${isMale ? 'male' : 'female'}`}>
+                          {isMale ? (
+                            <>
+                              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                <circle cx="10" cy="14" r="6" />
+                                <line x1="14.5" y1="9.5" x2="21" y2="3" />
+                                <polyline points="15 3 21 3 21 9" />
+                              </svg>
+                              <span>Male</span>
+                            </>
+                          ) : (
+                            <>
+                              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                <circle cx="12" cy="9" r="6" />
+                                <line x1="12" y1="15" x2="12" y2="21" />
+                                <line x1="9" y1="18" x2="15" y2="18" />
+                              </svg>
+                              <span>Female</span>
+                            </>
                           )}
-                          <span className="c-val">{total.toFixed(2)}</span>
-                        </div>
-                      )}
-                      {status === 'judging' && (
-                        <div className="c-score-display" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="c-edit-icon">
-                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                          </svg>
-                          <span className="c-val">{total.toFixed(2)}</span>
-
-                        </div>
-                      )}
-                      {status === 'pending' && (
-                        <div className="c-pending" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                            <circle cx="12" cy="12" r="10"></circle>
-                            <line x1="12" y1="8" x2="12" y2="12"></line>
-                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
-                          </svg>
-                          PENDING
-                        </div>
-                      )}
+                        </span>
+                      </div>
+                      <div className="c-card-location">{contestant.location || 'Manila'}</div>
                     </div>
                   </div>
                 );
@@ -934,7 +1102,7 @@ function JudgeScoring() {
                   <div className="t-name">{currentRound ? currentRound.name : 'Scoring Session'}</div>
                   <div className={`sync-live ${isOnline ? 'online' : 'offline'}`}>
                     <span className="sync-dot"></span>
-                    {isOnline ? 'Syncing Live' : 'Offline'}
+                    {isOnline ? 'Live' : 'Offline'}
                     {queueStatus.pendingCount > 0 && <span className="queue-count">({queueStatus.pendingCount})</span>}
                   </div>
                 </div>
@@ -976,12 +1144,16 @@ function JudgeScoring() {
 
           {/* ROUND NAVIGATION - Moved to top for better accessibility */}
           <div className="timeline-cards-container">
-            <div className="timeline-cards">
+            <div
+              ref={timelineCardsRef}
+              className={`timeline-cards ${isDraggingRounds ? 'is-dragging' : ''}`}
+            >
               {rounds.map((round) => (
                 <div
                   key={round.id}
                   className={`timeline-card ${selectedRound === round.id ? 'active' : ''} ${round.status === 'Completed' && selectedRound !== round.id ? 'completed' : ''}`}
                   onClick={() => {
+                    if (hasDraggedRoundsRef.current) return;
                     setSelectedRound(round.id);
                     fetchContestantsForRound(accessKey, round);
                   }}
@@ -1014,26 +1186,70 @@ function JudgeScoring() {
 
               {selectedContestant ? (
                 <div className="contestant-active-area">
-                  <div className="caa-left-pane" style={{ backgroundImage: selectedContestant.image_url ? `url(${selectedContestant.image_url})` : 'none' }}>
-                    <div className="ch-badge">
-                      <span className="ch-badge-label">CANDIDATE</span>
-                      <span className="ch-badge-num">#{selectedContestant.pageant_number || '?'}</span>
+                  <div className="candidate-profile-banner">
+                    <div className="cpb-avatar">
+                      {selectedContestant.image_url ? (
+                        <img src={selectedContestant.image_url} alt={selectedContestant.name} />
+                      ) : (
+                        <div className="cpb-placeholder">👤</div>
+                      )}
                     </div>
-                  </div>
-                  <div className="ch-right">
-                    <div className="ch-data-row">
-                      <div className="ch-label">Full Name</div>
-                      <div className="ch-val large">{selectedContestant.name}</div>
-                    </div>
-                    <div className="ch-line"></div>
-                    <div className="ch-data-row">
-                      <div className="ch-label">Age</div>
-                      <div className="ch-val">{selectedContestant.age || '—'}</div>
-                    </div>
-                    <div className="ch-line"></div>
-                    <div className="ch-data-row">
-                      <div className="ch-label">Location</div>
-                      <div className="ch-val">{selectedContestant.location || '—'}</div>
+                    <div className="cpb-info">
+                      <div className="cpb-badge-row">
+                        <span className="cpb-num-badge">
+                          #{String(selectedContestant.pageant_number || selectedContestant.id || '1').padStart(2, '0')}
+                        </span>
+                        {selectedContestant.category && (
+                          <span className={`cpb-division-badge ${(selectedContestant.category || '').toLowerCase()}`}>
+                            {selectedContestant.category.toLowerCase() === 'male' ? (
+                              <>
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="cpb-gender-icon male">
+                                  <circle cx="10" cy="14" r="6" />
+                                  <line x1="14.5" y1="9.5" x2="21" y2="3" />
+                                  <polyline points="15 3 21 3 21 9" />
+                                </svg>
+                                <span>Male Division</span>
+                              </>
+                            ) : (
+                              <>
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="cpb-gender-icon female">
+                                  <circle cx="12" cy="9" r="6" />
+                                  <line x1="12" y1="15" x2="12" y2="21" />
+                                  <line x1="9" y1="18" x2="15" y2="18" />
+                                </svg>
+                                <span>Female Division</span>
+                              </>
+                            )}
+                          </span>
+                        )}
+                      </div>
+                      <h2 className="cpb-name">{selectedContestant.name}</h2>
+                      <div className="cpb-meta-row">
+                        {selectedContestant.age && (
+                          <div className="cpb-meta-item">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="cpb-meta-icon">
+                              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                              <line x1="16" y1="2" x2="16" y2="6" />
+                              <line x1="8" y1="2" x2="8" y2="6" />
+                              <line x1="3" y1="10" x2="21" y2="10" />
+                            </svg>
+                            <span>
+                              {String(selectedContestant.age).toLowerCase().includes('year')
+                                ? selectedContestant.age
+                                : `${selectedContestant.age} years old`}
+                            </span>
+                          </div>
+                        )}
+                        {selectedContestant.location && (
+                          <div className="cpb-meta-item">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="cpb-meta-icon">
+                              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                              <circle cx="12" cy="10" r="3" />
+                            </svg>
+                            <span>{selectedContestant.location}</span>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
 
@@ -1144,33 +1360,15 @@ function JudgeScoring() {
                       <span>{currentProgress.completed} / {currentProgress.total}</span>
                     </div>
                     <div className="ts-progress-bar-bg">
-                      <div 
-                        className={`ts-progress-bar-fill ${currentProgress.percent === 100 ? 'complete' : ''}`} 
+                      <div
+                        className={`ts-progress-bar-fill ${currentProgress.percent === 100 ? 'complete' : ''}`}
                         style={{ width: `${currentProgress.percent}%` }}
                       ></div>
                     </div>
                   </div>
                 )}
 
-                {selectedContestantId && filteredCriteria.length > 0 && (
-                  <div className="ts-breakdown-container">
-                    <div className="ts-breakdown-title">CRITERIA BREAKDOWN</div>
-                    <div className="ts-breakdown-list">
-                      {filteredCriteria.map(criterion => {
-                        const scoreKey = `${selectedContestantId}-${criterion.id}`;
-                        const scoreVal = scores[scoreKey]?.score;
-                        return (
-                          <div key={criterion.id} className="ts-breakdown-item">
-                            <span className="ts-breakdown-name">{criterion.name}</span>
-                            <span className={`ts-breakdown-val ${scoreVal !== undefined && scoreVal !== '' ? 'scored' : ''}`}>
-                              {scoreVal !== undefined && scoreVal !== '' ? scoreVal : '—'}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
+
               </div>
 
               <button
