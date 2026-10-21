@@ -58,19 +58,34 @@ func JudgeAuthMiddleware(judgeQuery *queries.JudgeQueryHandler) func(http.Handle
 	}
 }
 
-func CORS(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, X-Access-Key, Authorization")
+// CORS returns a middleware that sets CORS headers. origins is a comma-separated
+// list of allowed origins; pass "*" to allow all (dev only).
+func CORS(origins string) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			origin := r.Header.Get("Origin")
+			if origins == "*" {
+				w.Header().Set("Access-Control-Allow-Origin", "*")
+			} else if origin != "" {
+				for _, allowed := range strings.Split(origins, ",") {
+					if strings.TrimSpace(allowed) == origin {
+						w.Header().Set("Access-Control-Allow-Origin", origin)
+						w.Header().Set("Vary", "Origin")
+						break
+					}
+				}
+			}
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, X-Access-Key, Authorization")
 
-		if r.Method == "OPTIONS" {
-			w.WriteHeader(http.StatusOK)
-			return
-		}
+			if r.Method == "OPTIONS" {
+				w.WriteHeader(http.StatusOK)
+				return
+			}
 
-		next.ServeHTTP(w, r)
-	})
+			next.ServeHTTP(w, r)
+		})
+	}
 }
 
 func GetJudgeIDFromContext(ctx context.Context) (primitive.ObjectID, bool) {
@@ -87,19 +102,25 @@ func AdminAuthMiddleware(adminKey string) func(http.Handler) http.Handler {
 				return
 			}
 
-			// Bearer token format
 			parts := strings.Split(authHeader, " ")
 			if len(parts) != 2 || parts[0] != "Bearer" {
 				http.Error(w, "Invalid authorization format", http.StatusUnauthorized)
 				return
 			}
 
-			if parts[1] != adminKey {
-				http.Error(w, "Invalid admin key", http.StatusUnauthorized)
+			token := parts[1]
+			// Accept JWT tokens
+			if _, err := ValidateAdminToken(token, adminKey); err == nil {
+				next.ServeHTTP(w, r)
+				return
+			}
+			// Backward compat: accept the raw admin key for existing clients
+			if token == adminKey {
+				next.ServeHTTP(w, r)
 				return
 			}
 
-			next.ServeHTTP(w, r)
+			http.Error(w, "Invalid or expired token", http.StatusUnauthorized)
 		})
 	}
 }

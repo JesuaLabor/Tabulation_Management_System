@@ -7,14 +7,16 @@ import (
 )
 
 type Score struct {
-	ID           primitive.ObjectID `json:"id" bson:"_id,omitempty"`
-	ContestantID primitive.ObjectID `json:"contestant_id" bson:"contestant_id"`
-	JudgeID      primitive.ObjectID `json:"judge_id" bson:"judge_id"`
-	CriteriaID   primitive.ObjectID `json:"criteria_id" bson:"criteria_id"`
-	Score        float64            `json:"score" bson:"score"`
-	Comments     string             `json:"comments" bson:"comments"`
-	CreatedAt    time.Time          `json:"created_at" bson:"created_at"`
-	UpdatedAt    time.Time          `json:"updated_at" bson:"updated_at"`
+	ID           primitive.ObjectID  `json:"id" bson:"_id,omitempty"`
+	ContestantID primitive.ObjectID  `json:"contestant_id" bson:"contestant_id"`
+	JudgeID      primitive.ObjectID  `json:"judge_id" bson:"judge_id"`
+	CriteriaID   primitive.ObjectID  `json:"criteria_id" bson:"criteria_id"`
+	RoundID      primitive.ObjectID  `json:"round_id" bson:"round_id"`
+	EventID      *primitive.ObjectID `json:"event_id,omitempty" bson:"event_id,omitempty"`
+	Score        float64             `json:"score" bson:"score"`
+	Comments     string              `json:"comments" bson:"comments"`
+	CreatedAt    time.Time           `json:"created_at" bson:"created_at"`
+	UpdatedAt    time.Time           `json:"updated_at" bson:"updated_at"`
 }
 
 // ScoreAggregate represents aggregated score data for reporting

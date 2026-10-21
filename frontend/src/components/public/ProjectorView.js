@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { adminAPI } from "../../services/api";
+import { getEffectiveDivisions, getCategoryBadge } from "../../utils/divisionPresets";
 import "./ProjectorStyles.css";
 
 function ProjectorView() {
@@ -11,10 +12,11 @@ function ProjectorView() {
     const [showControls, setShowControls] = useState(false);
     const [eventTitle, setEventTitle] = useState("Live Results");
     const [branding, setBranding] = useState(null);
-    const [selectedDivision, setSelectedDivision] = useState("All"); // 'All' | 'Male' | 'Female'
+    const [selectedDivision, setSelectedDivision] = useState("All"); // 'All' | or specific division
 
-    useEffect(() => {
-        // Fetch branding info
+    const effectiveDivisions = useMemo(() => getEffectiveDivisions(branding), [branding]);
+
+    const fetchActiveBranding = () => {
         adminAPI.getActiveBranding()
             .then(res => {
                 if (res.data) {
@@ -23,15 +25,56 @@ function ProjectorView() {
                 }
             })
             .catch(err => console.error("Error loading branding in projector:", err));
+    };
+
+    useEffect(() => {
+        fetchActiveBranding();
+
+        let bc;
+        if (window.BroadcastChannel) {
+            bc = new BroadcastChannel('branding_updates');
+            bc.onmessage = (event) => {
+                if (event.data === 'refresh') fetchActiveBranding();
+            };
+        }
+
+        return () => {
+            if (bc) bc.close();
+        };
     }, []);
 
     useEffect(() => {
-        // Initial fetch
+        const divs = getEffectiveDivisions(branding);
+        if (divs.length === 1) {
+            setSelectedDivision(divs[0].name);
+        } else {
+            setSelectedDivision('All');
+        }
+    }, [branding]);
+
+    useEffect(() => {
         fetchLeaderboard();
 
-        // Auto-refresh every 5 seconds
-        const interval = setInterval(fetchLeaderboard, 5000);
-        return () => clearInterval(interval);
+        let es = null;
+        let fallback = null;
+
+        const startFallback = () => {
+            if (!fallback) fallback = setInterval(fetchLeaderboard, 10000);
+        };
+
+        try {
+            es = new EventSource('/api/sse/stream');
+            es.addEventListener('score_update', () => fetchLeaderboard());
+            es.onopen = () => { if (fallback) { clearInterval(fallback); fallback = null; } };
+            es.onerror = () => { es?.close(); es = null; startFallback(); };
+        } catch {
+            startFallback();
+        }
+
+        return () => {
+            es?.close();
+            if (fallback) clearInterval(fallback);
+        };
     }, [selectedDivision]);
 
     const fetchLeaderboard = async () => {
@@ -91,11 +134,14 @@ function ProjectorView() {
                                 <div className="contestant-info-large">
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                         <span className="contestant-name-large">{contestant.contestant_name}</span>
-                                        {contestant.category && (!branding?.category_mode || branding?.category_mode === 'both') && (
-                                            <span className={`badge-division ${(contestant.category || '').toLowerCase()}`}>
-                                                {contestant.category.toLowerCase() === 'male' ? '👨 Male' : contestant.category.toLowerCase() === 'female' ? '👩 Female' : contestant.category}
-                                            </span>
-                                        )}
+                                        {contestant.category && effectiveDivisions.length > 1 && (() => {
+                                            const badge = getCategoryBadge(contestant.category, effectiveDivisions);
+                                            return (
+                                                <span className="badge-division" style={{ borderColor: badge.color, color: badge.color, background: `${badge.color}15` }}>
+                                                    {badge.icon} {badge.name}
+                                                </span>
+                                            );
+                                        })()}
                                     </div>
                                     <div className="contestant-meta-large">
                                         #{contestant.pageant_number}
@@ -121,7 +167,7 @@ function ProjectorView() {
                     <button onClick={() => setShowControls(false)} className="close-btn">✕</button>
                 </div>
 
-                {(!branding?.category_mode || branding?.category_mode === 'both') && (
+                {effectiveDivisions.length > 1 && (
                     <div className="control-group">
                         <label>Division Filter:</label>
                         <select
@@ -130,8 +176,11 @@ function ProjectorView() {
                             className="control-select"
                         >
                             <option value="All">All Divisions</option>
-                            <option value="Male">👨 Male Division</option>
-                            <option value="Female">👩 Female Division</option>
+                            {effectiveDivisions.map(div => (
+                                <option key={div.id || div.name} value={div.name}>
+                                    {div.icon || '🏆'} {div.name} Division
+                                </option>
+                            ))}
                         </select>
                     </div>
                 )}

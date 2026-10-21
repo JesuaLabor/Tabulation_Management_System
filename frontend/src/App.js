@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import AdminPage from './pages/AdminPage';
 import JudgeScoring from './components/judge/JudgeScoring';
 import ProjectorView from './components/public/ProjectorView';
+import ResultsPage from './components/public/ResultsPage';
 import './App.css';
 
 function App() {
@@ -14,6 +15,7 @@ function App() {
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/judge" element={<JudgeScoring />} />
           <Route path="/projector" element={<ProjectorView />} />
+          <Route path="/results" element={<ResultsPage />} />
         </Routes>
       </div>
     </Router>

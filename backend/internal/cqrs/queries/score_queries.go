@@ -155,9 +155,15 @@ func (h *ScoreQueryHandler) GetTotalScoresByContestant(ctx context.Context) ([]*
 		results = append(results, &result)
 	}
 
-	// Add ranking
+	// Add ranking and tie detection
 	for i, result := range results {
 		result.Rank = i + 1
+	}
+	for i := 1; i < len(results); i++ {
+		if results[i].WeightedScore == results[i-1].WeightedScore {
+			results[i].IsTied = true
+			results[i-1].IsTied = true
+		}
 	}
 
 	return results, nil

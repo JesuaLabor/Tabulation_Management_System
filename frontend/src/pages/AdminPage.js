@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { adminAPI } from '../services/api';
+import { adminAPI, adminAuth } from '../services/api';
 import CriteriaManager from '../components/admin/CriteriaManager';
 import ContestantManager from '../components/admin/ContestantManager';
 import JudgeManager from '../components/admin/JudgeManager';
@@ -10,6 +10,7 @@ import Reports from '../components/admin/Reports';
 import AuditTrail from '../components/admin/AuditTrail';
 import ChiefAdjudicator from '../components/admin/ChiefAdjudicator';
 import BrandingManager from '../components/admin/BrandingManager';
+import AnalyticsDashboard from '../components/admin/AnalyticsDashboard';
 import './AdminPage.css';
 
 function AdminPage() {
@@ -106,23 +107,20 @@ function AdminPage() {
       };
     }
 
-    const savedKey = localStorage.getItem('adminKey');
-    if (savedKey) {
-      setAdminKey(savedKey);
-      // Verify the saved key is still valid
-      adminAPI.verifyAdminKey(savedKey)
-        .then(() => {
-          setAuthenticated(true);
-        })
-        .catch(() => {
-          // Key is invalid, remove it
-          localStorage.removeItem('adminKey');
-          setAdminKey('');
-        });
+    if (adminAuth.isAuthenticated()) {
+      setAuthenticated(true);
     }
+
+    const handleSessionExpired = () => {
+      setAuthenticated(false);
+      setAdminKey('');
+      showToast('Session expired. Please log in again.', 'warning');
+    };
+    window.addEventListener('session-expired', handleSessionExpired);
 
     return () => {
       if (bc) bc.close();
+      window.removeEventListener('session-expired', handleSessionExpired);
     };
   }, []);
 
@@ -132,20 +130,15 @@ function AdminPage() {
     setError('');
 
     try {
-      // Verify the admin key with the backend
-      await adminAPI.verifyAdminKey(adminKey);
-      localStorage.setItem('adminKey', adminKey);
+      await adminAuth.login(adminKey);
       setAuthenticated(true);
-
-      // Refresh branding on login
       adminAPI.getActiveBranding()
         .then(res => setActiveBranding(res.data))
-        .catch(err => console.error(err));
+        .catch(() => {});
     } catch (err) {
-      // Display user-friendly error message
-      if (err.response && err.response.status === 401) {
+      if (err.response?.status === 401) {
         setError('Invalid admin key. Please check and try again.');
-      } else if (err.response && err.response.status === 400) {
+      } else if (err.response?.status === 400) {
         setError('Admin key is required.');
       } else {
         setError('Unable to connect to server. Please try again later.');
@@ -156,13 +149,14 @@ function AdminPage() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('adminKey');
+    adminAuth.logout();
     setAuthenticated(false);
     setAdminKey('');
   };
 
   const menuItems = [
     { id: 'monitor', label: 'Dashboard Monitor', icon: '📡' },
+    { id: 'analytics', label: 'Analytics', icon: '📈' },
     { id: 'reports', label: 'Reporting', icon: '📊' },
     { id: 'branding', label: 'Branding Manager', icon: '🎨' },
     { id: 'contestants', label: 'Contestants', icon: '👥' },
@@ -178,6 +172,7 @@ function AdminPage() {
       title: 'Menu',
       items: [
         { id: 'monitor', label: 'Dashboard Monitor', icon: '📡' },
+        { id: 'analytics', label: 'Analytics', icon: '📈' },
         { id: 'reports', label: 'Reporting', icon: '📊' },
         { id: 'branding', label: 'Branding Manager', icon: '🎨' },
       ]
@@ -329,12 +324,13 @@ function AdminPage() {
 
         <div className="admin-content-card">
           {/* Inject Dynamic Content */}
-          {activeSection === 'contestants' && <ContestantManager showConfirm={showConfirm} categoryMode={activeBranding?.category_mode || 'both'} />}
+          {activeSection === 'contestants' && <ContestantManager showConfirm={showConfirm} categoryMode={activeBranding?.category_mode || 'both'} activeBranding={activeBranding} />}
           {activeSection === 'judges' && <JudgeManager showConfirm={showConfirm} />}
           {activeSection === 'rounds' && <RoundManager showConfirm={showConfirm} />}
-          {activeSection === 'cuts' && <CutManager showConfirm={showConfirm} categoryMode={activeBranding?.category_mode || 'both'} />}
+          {activeSection === 'cuts' && <CutManager showConfirm={showConfirm} categoryMode={activeBranding?.category_mode || 'both'} activeBranding={activeBranding} />}
           {activeSection === 'criteria' && <CriteriaManager showConfirm={showConfirm} />}
-          {activeSection === 'monitor' && <ChiefAdjudicator showConfirm={showConfirm} categoryMode={activeBranding?.category_mode || 'both'} />}
+          {activeSection === 'monitor' && <ChiefAdjudicator showConfirm={showConfirm} categoryMode={activeBranding?.category_mode || 'both'} activeBranding={activeBranding} />}
+          {activeSection === 'analytics' && <AnalyticsDashboard />}
           {activeSection === 'branding' && <BrandingManager showConfirm={showConfirm} onBrandingUpdate={() => {
             refreshBranding();
             // Broadcast to other tabs
@@ -344,7 +340,7 @@ function AdminPage() {
               bc.close();
             }
           }} />}
-          {activeSection === 'reports' && <Reports showConfirm={showConfirm} categoryMode={activeBranding?.category_mode || 'both'} />}
+          {activeSection === 'reports' && <Reports showConfirm={showConfirm} categoryMode={activeBranding?.category_mode || 'both'} activeBranding={activeBranding} />}
           {activeSection === 'audit' && <AuditTrail showConfirm={showConfirm} />}
         </div>
       </main>

@@ -85,6 +85,19 @@ function RoundManager({ showConfirm }) {
     setShowForm(true);
   };
 
+  const handleLockToggle = async (round) => {
+    try {
+      if (round.is_locked) {
+        await adminAPI.unlockRound(round.id);
+      } else {
+        await adminAPI.lockRound(round.id);
+      }
+      fetchRounds();
+    } catch (error) {
+      alert('Failed to update round lock status: ' + (error.response?.data || error.message));
+    }
+  };
+
   const handleDeleteConfirm = async () => {
     const deleteAction = async () => {
       try {
@@ -200,6 +213,11 @@ function RoundManager({ showConfirm }) {
                       <span className={`round-badge-status ${round.status?.toLowerCase()}`}>
                         {round.status === 'Live' ? '● LIVE' : round.status?.toUpperCase()}
                       </span>
+                      {round.is_locked && (
+                        <span style={{ padding: '3px 10px', borderRadius: '12px', background: 'rgba(239,68,68,0.1)', color: '#ef4444', fontSize: '0.7rem', fontWeight: 700, border: '1px solid rgba(239,68,68,0.2)' }}>
+                          🔒 LOCKED
+                        </span>
+                      )}
                       <span>👥 {round.contestant_count || 0} Contestants</span>
                       {round.scheduled_date && (
                         <span>📅 {new Date(round.scheduled_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
@@ -216,6 +234,18 @@ function RoundManager({ showConfirm }) {
                       <span>WEIGHT</span>
                       <span>{round.weight}%</span>
                     </div>
+                    <button
+                      onClick={() => handleLockToggle(round)}
+                      className="btn-premium-action secondary"
+                      style={{
+                        width: '110px',
+                        background: round.is_locked ? 'rgba(239,68,68,0.1)' : 'rgba(34,197,94,0.1)',
+                        borderColor: round.is_locked ? 'rgba(239,68,68,0.3)' : 'rgba(34,197,94,0.3)',
+                        color: round.is_locked ? '#ef4444' : '#22c55e',
+                      }}
+                    >
+                      {round.is_locked ? '🔓 Unlock' : '🔒 Lock'}
+                    </button>
                     <button onClick={() => handleEdit(round)} className="btn-premium-action secondary" style={{ width: '120px' }}>
                       ⚙️ Configure
                     </button>

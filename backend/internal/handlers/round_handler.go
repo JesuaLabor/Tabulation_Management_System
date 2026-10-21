@@ -17,13 +17,15 @@ type RoundHandler struct {
 	commands   *commands.RoundCommandHandler
 	queries    *queries.RoundQueryHandler
 	judgeQuery *queries.JudgeQueryHandler
+	hub        *SSEHub
 }
 
-func NewRoundHandler(cmd *commands.RoundCommandHandler, qry *queries.RoundQueryHandler, judgeQry *queries.JudgeQueryHandler) *RoundHandler {
+func NewRoundHandler(cmd *commands.RoundCommandHandler, qry *queries.RoundQueryHandler, judgeQry *queries.JudgeQueryHandler, hub *SSEHub) *RoundHandler {
 	return &RoundHandler{
 		commands:   cmd,
 		queries:    qry,
 		judgeQuery: judgeQry,
+		hub:        hub,
 	}
 }
 
@@ -107,8 +109,51 @@ func (h *RoundHandler) UpdateRound(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if h.hub != nil {
+		h.hub.Broadcast(EventRoundStatusChanged, map[string]interface{}{
+			"round_id": id.Hex(),
+			"status":   round.Status,
+		})
+	}
+
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"message": "Round updated successfully"})
+}
+
+func (h *RoundHandler) LockRound(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	id, err := primitive.ObjectIDFromHex(vars["id"])
+	if err != nil {
+		http.Error(w, "Invalid ID", http.StatusBadRequest)
+		return
+	}
+	if err := h.commands.LockRound(r.Context(), id); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	if h.hub != nil {
+		h.hub.Broadcast(EventRoundStatusChanged, map[string]interface{}{"round_id": id.Hex(), "locked": true})
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Write([]byte(`{"message":"Round locked"}`))
+}
+
+func (h *RoundHandler) UnlockRound(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	id, err := primitive.ObjectIDFromHex(vars["id"])
+	if err != nil {
+		http.Error(w, "Invalid ID", http.StatusBadRequest)
+		return
+	}
+	if err := h.commands.UnlockRound(r.Context(), id); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	if h.hub != nil {
+		h.hub.Broadcast(EventRoundStatusChanged, map[string]interface{}{"round_id": id.Hex(), "locked": false})
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Write([]byte(`{"message":"Round unlocked"}`))
 }
 
 func (h *RoundHandler) DeleteRound(w http.ResponseWriter, r *http.Request) {

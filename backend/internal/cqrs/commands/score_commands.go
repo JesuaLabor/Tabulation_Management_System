@@ -44,6 +44,7 @@ func (h *ScoreCommandHandler) CreateScore(ctx context.Context, score *models.Sco
 		"contestant_id": score.ContestantID,
 		"judge_id":      score.JudgeID,
 		"criteria_id":   score.CriteriaID,
+		"round_id":      score.RoundID,
 	}
 
 	// Get existing score for audit logging
@@ -62,6 +63,7 @@ func (h *ScoreCommandHandler) CreateScore(ctx context.Context, score *models.Sco
 			"contestant_id": score.ContestantID,
 			"judge_id":      score.JudgeID,
 			"criteria_id":   score.CriteriaID,
+			"round_id":      score.RoundID,
 			"created_at":    now,
 		},
 	}
@@ -225,6 +227,13 @@ func (h *ScoreCommandHandler) validateScoreRequest(ctx context.Context, score *m
 	if round.Status == "Completed" {
 		return fmt.Errorf("cannot modify scores for a completed round")
 	}
+
+	if round.IsLocked {
+		return fmt.Errorf("scoring is locked for this round")
+	}
+
+	// Populate RoundID on the score from criteria
+	score.RoundID = criteria.RoundID
 
 	return nil
 }

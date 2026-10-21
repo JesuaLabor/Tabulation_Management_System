@@ -1,11 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { adminAPI } from '../../services/api';
+import { DIVISION_PRESETS, getEffectiveDivisions } from '../../utils/divisionPresets';
 import './BrandingStyles.css';
 
 function BrandingManager({ onBrandingUpdate, showConfirm }) {
     const [brandings, setBrandings] = useState([]);
     const [activeBranding, setActiveBranding] = useState(null);
     const [editMode, setEditMode] = useState(false);
+    const [newDivName, setNewDivName] = useState('');
+    const [newDivIcon, setNewDivIcon] = useState('🏆');
+    const [newDivColor, setNewDivColor] = useState('#8b5cf6');
     const [currentBranding, setCurrentBranding] = useState({
         event_name: '',
         event_logo: '',
@@ -21,6 +25,7 @@ function BrandingManager({ onBrandingUpdate, showConfirm }) {
         projector_subtitle: '',
         footer_text: 'Powered by Pageant Tabulation System',
         category_mode: 'both',
+        divisions: getEffectiveDivisions({ category_mode: 'both' }),
         is_active: false
     });
     const [isSaving, setIsSaving] = useState(false);
@@ -72,13 +77,14 @@ function BrandingManager({ onBrandingUpdate, showConfirm }) {
             if (currentBranding.id) {
                 await adminAPI.updateBranding(currentBranding.id, currentBranding);
             } else {
-                await adminAPI.createBranding(currentBranding);
+                const res = await adminAPI.createBranding(currentBranding);
+                if (res.data?.id) {
+                    setCurrentBranding(prev => ({ ...prev, id: res.data.id }));
+                }
             }
 
             alert('Branding saved successfully!');
-            setEditMode(false);
             fetchBrandings();
-            resetForm();
             if (onBrandingUpdate) onBrandingUpdate();
         } catch (error) {
             alert('Error saving branding: ' + error.message);
@@ -90,7 +96,8 @@ function BrandingManager({ onBrandingUpdate, showConfirm }) {
     const handleEdit = (branding) => {
         setCurrentBranding({
             ...branding,
-            category_mode: branding.category_mode || 'both'
+            category_mode: branding.category_mode || 'both',
+            divisions: getEffectiveDivisions(branding)
         });
         setEditMode(true);
     };
@@ -112,6 +119,7 @@ function BrandingManager({ onBrandingUpdate, showConfirm }) {
             await adminAPI.activateBranding(id);
             alert('Branding activated successfully!');
             fetchBrandings();
+            setCurrentBranding(prev => (prev?.id === id ? { ...prev, is_active: true } : prev));
             if (onBrandingUpdate) onBrandingUpdate();
         } catch (error) {
             alert('Error activating branding: ' + error.message);
@@ -134,8 +142,51 @@ function BrandingManager({ onBrandingUpdate, showConfirm }) {
             projector_subtitle: '',
             footer_text: 'Powered by Pageant Tabulation System',
             category_mode: 'both',
+            divisions: getEffectiveDivisions({ category_mode: 'both' }),
             is_active: false
         });
+    };
+
+    const handleApplyPreset = (preset) => {
+        setCurrentBranding(prev => ({
+            ...prev,
+            category_mode: preset.category_mode,
+            divisions: [...preset.divisions]
+        }));
+    };
+
+    const handleAddCustomDivision = (e) => {
+        e.preventDefault();
+        if (!newDivName.trim()) return;
+        const newId = newDivName.toLowerCase().replace(/[^a-z0-9]/g, '_').slice(0, 24);
+        const newDivision = {
+            id: newId || `div_${Date.now()}`,
+            name: newDivName.trim(),
+            icon: newDivIcon || '🏆',
+            color: newDivColor || '#8b5cf6',
+            description: ''
+        };
+        const currentList = getEffectiveDivisions(currentBranding);
+        setCurrentBranding(prev => ({
+            ...prev,
+            category_mode: 'custom',
+            divisions: [...currentList, newDivision]
+        }));
+        setNewDivName('');
+    };
+
+    const handleRemoveDivision = (divId) => {
+        const currentList = getEffectiveDivisions(currentBranding);
+        if (currentList.length <= 1) {
+            alert('At least one division must be retained.');
+            return;
+        }
+        const updated = currentList.filter(d => d.id !== divId);
+        setCurrentBranding(prev => ({
+            ...prev,
+            category_mode: updated.length === 1 ? (updated[0].id === 'female' ? 'female_only' : updated[0].id === 'male' ? 'male_only' : 'custom') : 'custom',
+            divisions: updated
+        }));
     };
 
     const handleCancel = () => {
@@ -235,63 +286,101 @@ function BrandingManager({ onBrandingUpdate, showConfirm }) {
                             </div>
 
                             <div className="editor-grid">
-                                {/* Event Division / Category Mode */}
+                                {/* Event Division / Category Mode Builder */}
                                 <div className="editor-section division-mode-section">
                                     <div className="section-title-with-badge">
-                                        <h4>Event Division Mode</h4>
+                                        <h4>Event Discipline & Competition Divisions</h4>
                                         <span className="mode-pill-active">
-                                            {currentBranding.category_mode === 'female_only' ? '👩 Female Only' :
-                                             currentBranding.category_mode === 'male_only' ? '👨 Male Only' :
-                                             '👑 Dual Category'}
+                                            {getEffectiveDivisions(currentBranding).length} Division{getEffectiveDivisions(currentBranding).length === 1 ? '' : 's'} Active
                                         </span>
                                     </div>
                                     <p className="division-mode-desc">
-                                        Choose whether this pageant features both male and female contestants or is dedicated to a single division.
+                                        Choose a competition preset (Pageant, Hackathon, Talent Festival, Academic Olympiad) or define custom categories.
                                     </p>
 
-                                    <div className="division-mode-selector">
-                                        <div 
-                                            className={`division-card ${(!currentBranding.category_mode || currentBranding.category_mode === 'both') ? 'selected' : ''}`}
-                                            onClick={() => handleInputChange('category_mode', 'both')}
-                                        >
-                                            <div className="division-card-icon">👑</div>
-                                            <div className="division-card-content">
-                                                <div className="division-card-title">Dual Category (Male & Female)</div>
-                                                <div className="division-card-subtitle">Separate Male and Female divisions with independent rankings, cuts, and reports.</div>
-                                            </div>
-                                            <div className="division-radio-circle">
-                                                {(!currentBranding.category_mode || currentBranding.category_mode === 'both') && <div className="radio-inner" />}
-                                            </div>
-                                        </div>
-
-                                        <div 
-                                            className={`division-card ${currentBranding.category_mode === 'female_only' ? 'selected' : ''}`}
-                                            onClick={() => handleInputChange('category_mode', 'female_only')}
-                                        >
-                                            <div className="division-card-icon">👩</div>
-                                            <div className="division-card-content">
-                                                <div className="division-card-title">Female Only</div>
-                                                <div className="division-card-subtitle">Exclusively female contestants (e.g. Miss Universe). Gender selectors are hidden.</div>
-                                            </div>
-                                            <div className="division-radio-circle">
-                                                {currentBranding.category_mode === 'female_only' && <div className="radio-inner" />}
-                                            </div>
-                                        </div>
-
-                                        <div 
-                                            className={`division-card ${currentBranding.category_mode === 'male_only' ? 'selected' : ''}`}
-                                            onClick={() => handleInputChange('category_mode', 'male_only')}
-                                        >
-                                            <div className="division-card-icon">👨</div>
-                                            <div className="division-card-content">
-                                                <div className="division-card-title">Male Only</div>
-                                                <div className="division-card-subtitle">Exclusively male contestants (e.g. Mister World). Gender selectors are hidden.</div>
-                                            </div>
-                                            <div className="division-radio-circle">
-                                                {currentBranding.category_mode === 'male_only' && <div className="radio-inner" />}
-                                            </div>
-                                        </div>
+                                    {/* Presets Bar */}
+                                    <div className="presets-bar">
+                                        {DIVISION_PRESETS.map(preset => (
+                                            <button
+                                                key={preset.id}
+                                                type="button"
+                                                className={`preset-chip-btn ${currentBranding.category_mode === preset.category_mode && JSON.stringify(getEffectiveDivisions(currentBranding).map(d => d.id)) === JSON.stringify(preset.divisions.map(d => d.id)) ? 'active' : ''}`}
+                                                onClick={() => handleApplyPreset(preset)}
+                                                title={preset.description}
+                                            >
+                                                {preset.name}
+                                            </button>
+                                        ))}
                                     </div>
+
+                                    {/* Current Divisions List */}
+                                    <div className="divisions-roster">
+                                        {getEffectiveDivisions(currentBranding).map((divItem) => (
+                                            <div key={divItem.id} className="division-item-chip" style={{ borderLeft: `4px solid ${divItem.color || '#8b5cf6'}` }}>
+                                                <div className="division-chip-left">
+                                                    <span className="division-chip-icon">{divItem.icon || '🏆'}</span>
+                                                    <div className="division-chip-details">
+                                                        <span className="division-chip-name">{divItem.name}</span>
+                                                        <span className="division-chip-sub">{divItem.description || `ID: ${divItem.id}`}</span>
+                                                    </div>
+                                                </div>
+                                                {getEffectiveDivisions(currentBranding).length > 1 && (
+                                                    <button
+                                                        type="button"
+                                                        className="division-chip-delete"
+                                                        onClick={() => handleRemoveDivision(divItem.id)}
+                                                        title={`Remove ${divItem.name}`}
+                                                    >
+                                                        ✕
+                                                    </button>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    {/* Inline Add Division Form */}
+                                    <form className="add-division-inline-form" onSubmit={handleAddCustomDivision}>
+                                        <select
+                                            className="add-division-icon-select"
+                                            value={newDivIcon}
+                                            onChange={(e) => setNewDivIcon(e.target.value)}
+                                            title="Choose Icon"
+                                        >
+                                            <option value="🤖">🤖 AI</option>
+                                            <option value="💻">💻 Code</option>
+                                            <option value="📱">📱 Mobile</option>
+                                            <option value="⚡">⚡ FinTech</option>
+                                            <option value="🌍">🌍 Climate</option>
+                                            <option value="💃">💃 Dance</option>
+                                            <option value="🎤">🎤 Sing</option>
+                                            <option value="🎭">🎭 Drama</option>
+                                            <option value="👑">👑 Pageant</option>
+                                            <option value="👨">👨 Male</option>
+                                            <option value="👩">👩 Female</option>
+                                            <option value="🎓">🎓 Senior</option>
+                                            <option value="🧒">🧒 Junior</option>
+                                            <option value="🏆">🏆 Trophy</option>
+                                            <option value="💡">💡 Innovation</option>
+                                            <option value="🎨">🎨 Design</option>
+                                        </select>
+                                        <input
+                                            type="text"
+                                            placeholder="New Division / Track Name (e.g. Robotics, Solo Dance)..."
+                                            value={newDivName}
+                                            onChange={(e) => setNewDivName(e.target.value)}
+                                            style={{ flex: 1, minWidth: '200px' }}
+                                        />
+                                        <input
+                                            type="color"
+                                            className="add-division-color-input"
+                                            value={newDivColor}
+                                            onChange={(e) => setNewDivColor(e.target.value)}
+                                            title="Choose Tag Color"
+                                        />
+                                        <button type="submit" className="btn-add-division-submit">
+                                            + Add Track / Division
+                                        </button>
+                                    </form>
                                 </div>
 
                                 {/* Event Information */}

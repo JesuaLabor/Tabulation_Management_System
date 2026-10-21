@@ -52,6 +52,8 @@ func (h *RoundCommandHandler) UpdateRound(ctx context.Context, id primitive.Obje
 			"scheduled_date":   round.ScheduledDate,
 			"contestant_count": round.ContestantCount,
 			"cut_id":           round.CutID,
+			"is_locked":        round.IsLocked,
+			"tiebreaker_rule":  round.TiebreakerRule,
 			"updated_at":       round.UpdatedAt,
 		},
 	}
@@ -65,6 +67,34 @@ func (h *RoundCommandHandler) UpdateRound(ctx context.Context, id primitive.Obje
 		return fmt.Errorf("round not found")
 	}
 
+	return nil
+}
+
+func (h *RoundCommandHandler) LockRound(ctx context.Context, id primitive.ObjectID) error {
+	now := time.Now()
+	result, err := h.collection.UpdateOne(ctx, bson.M{"_id": id}, bson.M{
+		"$set": bson.M{"is_locked": true, "locked_at": now, "updated_at": now},
+	})
+	if err != nil {
+		return fmt.Errorf("failed to lock round: %w", err)
+	}
+	if result.MatchedCount == 0 {
+		return fmt.Errorf("round not found")
+	}
+	return nil
+}
+
+func (h *RoundCommandHandler) UnlockRound(ctx context.Context, id primitive.ObjectID) error {
+	now := time.Now()
+	result, err := h.collection.UpdateOne(ctx, bson.M{"_id": id}, bson.M{
+		"$set": bson.M{"is_locked": false, "locked_at": nil, "updated_at": now},
+	})
+	if err != nil {
+		return fmt.Errorf("failed to unlock round: %w", err)
+	}
+	if result.MatchedCount == 0 {
+		return fmt.Errorf("round not found")
+	}
 	return nil
 }
 

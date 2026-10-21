@@ -33,6 +33,11 @@ func (h *ContestantHandler) CreateContestant(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
+	if err := middleware.ValidateContestant(contestant.Name, contestant.PageantNumber); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
 	if err := h.commands.CreateContestant(r.Context(), &contestant); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -115,6 +120,11 @@ func (h *ContestantHandler) UpdateContestant(w http.ResponseWriter, r *http.Requ
 
 	var contestant models.Contestant
 	if err := json.NewDecoder(r.Body).Decode(&contestant); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	if err := middleware.ValidateContestant(contestant.Name, contestant.PageantNumber); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}

@@ -1,23 +1,60 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { adminAPI } from '../../services/api';
+import { getEffectiveDivisions, getCategoryBadge } from '../../utils/divisionPresets';
 import './MonitorStyles.css';
 
-function ChiefAdjudicator({ showConfirm, categoryMode = 'both' }) {
+function ChiefAdjudicator({ showConfirm, categoryMode = 'both', activeBranding }) {
     const [judges, setJudges] = useState([]);
     const [contestants, setContestants] = useState([]);
     const [scores, setScores] = useState([]);
     const [criteria, setCriteria] = useState([]);
     const [rounds, setRounds] = useState([]);
     const [selectedRoundId, setSelectedRoundId] = useState('');
-    const [selectedDivision, setSelectedDivision] = useState('All'); // 'All' | 'Male' | 'Female'
+    const [selectedDivision, setSelectedDivision] = useState('All'); // 'All' | or specific division
     const [deviations, setDeviations] = useState([]);
     const [refreshInterval, setRefreshInterval] = useState(5000);
     const [auditorCell, setAuditorCell] = useState(null); // { contestant, judge }
+    const [liveMode, setLiveMode] = useState('connecting'); // 'connecting' | 'sse' | 'polling'
+
+    const effectiveDivisions = useMemo(() => getEffectiveDivisions(activeBranding), [activeBranding]);
+
+    useEffect(() => {
+        const divs = getEffectiveDivisions(activeBranding);
+        if (divs.length === 1) {
+            setSelectedDivision(divs[0].name);
+        } else {
+            setSelectedDivision('All');
+        }
+    }, [activeBranding]);
 
     useEffect(() => {
         fetchAllData();
-        const interval = setInterval(fetchAllData, refreshInterval);
-        return () => clearInterval(interval);
+
+        let es = null;
+        let fallback = null;
+
+        const startFallback = () => {
+            setLiveMode('polling');
+            if (!fallback) fallback = setInterval(fetchAllData, refreshInterval);
+        };
+
+        try {
+            es = new EventSource('/api/sse/stream');
+            setLiveMode('connecting');
+            es.addEventListener('score_update', () => fetchAllData());
+            es.onopen = () => {
+                setLiveMode('sse');
+                if (fallback) { clearInterval(fallback); fallback = null; }
+            };
+            es.onerror = () => { es?.close(); es = null; startFallback(); };
+        } catch {
+            startFallback();
+        }
+
+        return () => {
+            es?.close();
+            if (fallback) clearInterval(fallback);
+        };
     }, [refreshInterval, selectedRoundId]);
 
     const fetchAllData = async () => {
@@ -104,11 +141,24 @@ function ChiefAdjudicator({ showConfirm, categoryMode = 'both' }) {
     }, [scores, currentRoundCriteria]);
 
     const filteredContestants = useMemo(() => {
-        if (!categoryMode || categoryMode !== 'both' || selectedDivision === 'All') {
+        if (effectiveDivisions.length === 1) {
+            const singleDiv = effectiveDivisions[0];
+            const sName = singleDiv.name.toLowerCase();
+            const sId = (singleDiv.id || '').toLowerCase();
+            return contestants.filter(c => {
+                const cat = (c.category || '').toLowerCase();
+                return cat === sName || cat === sId || !c.category;
+            });
+        }
+        if (selectedDivision === 'All') {
             return contestants;
         }
-        return contestants.filter(c => (c.category || '').toLowerCase() === selectedDivision.toLowerCase());
-    }, [contestants, selectedDivision, categoryMode]);
+        const target = selectedDivision.toLowerCase();
+        return contestants.filter(c => {
+            const cat = (c.category || '').toLowerCase();
+            return cat === target || effectiveDivisions.some(d => (d.id?.toLowerCase() === target || d.name?.toLowerCase() === target) && (cat === d.id?.toLowerCase() || cat === d.name?.toLowerCase()));
+        });
+    }, [contestants, selectedDivision, effectiveDivisions]);
 
     // 1. Predictive "Time to Complete"
     const predictiveStats = useMemo(() => {
@@ -235,15 +285,15 @@ function ChiefAdjudicator({ showConfirm, categoryMode = 'both' }) {
                 <div>
                     <h2 style={{ color: 'white', margin: 0, fontSize: '1.8rem' }}>Quantum Monitor</h2>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '5px' }}>
-                        <div className="live-pulse-dot" style={{ background: '#10b981' }} />
+                        <div className="live-pulse-dot" style={{ background: liveMode === 'sse' ? '#10b981' : liveMode === 'connecting' ? '#f59e0b' : '#64748b' }} />
                         <p style={{ color: '#94a3b8', fontSize: '0.85rem', margin: 0 }}>
-                            Telemetry Active • Rounds Analyzed: {rounds.length} • Real-time confidence stabilizer enabled
+                            {liveMode === 'sse' ? '⚡ Live SSE' : liveMode === 'connecting' ? 'Connecting…' : '🔄 Polling'} • Rounds: {rounds.length} • Stabilizer active
                         </p>
                     </div>
                 </div>
 
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                    {categoryMode === 'both' && (
+                    {effectiveDivisions.length > 1 ? (
                         <div className="division-filter-pills" style={{ margin: 0 }}>
                             <button
                                 className={`division-pill ${selectedDivision === 'All' ? 'active' : ''}`}
@@ -251,18 +301,27 @@ function ChiefAdjudicator({ showConfirm, categoryMode = 'both' }) {
                             >
                                 All
                             </button>
-                            <button
-                                className={`division-pill male ${selectedDivision === 'Male' ? 'active' : ''}`}
-                                onClick={() => setSelectedDivision('Male')}
-                            >
-                                👨 Male
-                            </button>
-                            <button
-                                className={`division-pill female ${selectedDivision === 'Female' ? 'active' : ''}`}
-                                onClick={() => setSelectedDivision('Female')}
-                            >
-                                👩 Female
-                            </button>
+                            {effectiveDivisions.map(div => {
+                                const divNameLower = div.name.toLowerCase();
+                                const divIdLower = (div.id || '').toLowerCase();
+                                const isActive = selectedDivision.toLowerCase() === divNameLower || selectedDivision.toLowerCase() === divIdLower;
+                                return (
+                                    <button
+                                        key={div.id || div.name}
+                                        className={`division-pill ${isActive ? 'active' : ''}`}
+                                        onClick={() => setSelectedDivision(div.name)}
+                                        style={isActive && div.color ? { borderColor: div.color, color: div.color } : {}}
+                                    >
+                                        {div.icon || '🏆'} {div.name}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    ) : (
+                        <div className="division-filter-pills" style={{ margin: 0 }}>
+                            <div className="division-pill active" style={{ cursor: 'default' }}>
+                                {effectiveDivisions[0]?.icon || '🏆'} {effectiveDivisions[0]?.name} Division
+                            </div>
                         </div>
                     )}
                     <div className="premium-field" style={{ marginBottom: 0, width: '180px' }}>
@@ -270,10 +329,16 @@ function ChiefAdjudicator({ showConfirm, categoryMode = 'both' }) {
                             {rounds.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
                         </select>
                     </div>
-                    <select value={refreshInterval} onChange={(e) => setRefreshInterval(Number(e.target.value))} className="refresh-select">
-                        <option value={3000}>3s Polling</option>
-                        <option value={5000}>5s Polling</option>
-                    </select>
+                    {liveMode === 'polling' ? (
+                        <select value={refreshInterval} onChange={(e) => setRefreshInterval(Number(e.target.value))} className="refresh-select">
+                            <option value={3000}>3s Poll</option>
+                            <option value={5000}>5s Poll</option>
+                        </select>
+                    ) : (
+                        <span style={{ padding: '6px 14px', borderRadius: '20px', background: 'rgba(16,185,129,0.1)', color: '#10b981', fontSize: '0.75rem', fontWeight: 700, border: '1px solid rgba(16,185,129,0.2)' }}>
+                            ⚡ LIVE
+                        </span>
+                    )}
                 </div>
             </div>
 
@@ -404,17 +469,16 @@ function ChiefAdjudicator({ showConfirm, categoryMode = 'both' }) {
                     </thead>
                     <tbody>
                         {filteredContestants.map(c => {
-                            const isMale = (c.category || '').toLowerCase() === 'male';
-                            const isFemale = (c.category || '').toLowerCase() === 'female';
+                            const badge = getCategoryBadge(c.category, effectiveDivisions);
                             return (
                                 <tr key={c.id}>
                                     <td>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                             <span style={{ color: '#22c55e', fontWeight: 800 }}>#{c.pageant_number}</span>
                                             <span>{c.name}</span>
-                                            {c.category && categoryMode === 'both' && (
-                                                <span className={`badge-division ${(c.category || '').toLowerCase()}`}>
-                                                    {isMale ? '👨' : isFemale ? '👩' : ''} {c.category}
+                                            {c.category && effectiveDivisions.length > 1 && (
+                                                <span className="badge-division" style={{ borderColor: badge.color, color: badge.color, background: `${badge.color}15` }}>
+                                                    {badge.icon} {badge.name}
                                                 </span>
                                             )}
                                         </div>

@@ -73,6 +73,7 @@ func (h *BrandingCommandHandler) UpdateBranding(ctx context.Context, id primitiv
 			"projector_subtitle": branding.ProjectorSubtitle,
 			"footer_text":        branding.FooterText,
 			"category_mode":      branding.CategoryMode,
+			"divisions":          branding.Divisions,
 			"is_active":          branding.IsActive,
 			"updated_at":         branding.UpdatedAt,
 		},

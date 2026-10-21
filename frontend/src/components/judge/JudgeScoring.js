@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { judgeAPI, adminAPI } from '../../services/api';
 import OfflineQueueManager from '../../utils/OfflineQueueManager';
+import { getEffectiveDivisions, getCategoryBadge } from '../../utils/divisionPresets';
 import './JudgeStyles.css';
 
 // Intelligent Criteria Icon Mapping
@@ -62,6 +63,9 @@ function JudgeScoring() {
   const [showLogoutModal, setShowLogoutModal] = useState(false); // Logout confirmation modal
   const profileMenuRef = useRef(null);
 
+  // Dynamic divisions
+  const effectiveDivisions = useMemo(() => getEffectiveDivisions(activeBranding), [activeBranding]);
+
   // Close profile dropdown when clicking outside or pressing Escape
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -84,6 +88,16 @@ function JudgeScoring() {
       document.removeEventListener('keydown', handleEscape);
     };
   }, [isProfileMenuOpen, showLogoutModal]);
+
+  // Synchronize division filter with active branding event division mode
+  useEffect(() => {
+    const divs = getEffectiveDivisions(activeBranding);
+    if (divs.length === 1) {
+      setDivisionFilter(divs[0].name);
+    } else {
+      setDivisionFilter('All');
+    }
+  }, [activeBranding]);
 
   // Auto-detect if event_logo is a wide horizontal banner (aspect ratio >= 1.8, e.g. 640x160)
   useEffect(() => {
@@ -747,9 +761,20 @@ function JudgeScoring() {
   const filteredContestants = useMemo(() => {
     let list = contestants;
 
-    // Division filter (if branding is in both mode or unspecified)
-    if ((!activeBranding?.category_mode || activeBranding?.category_mode === 'both') && divisionFilter !== 'All') {
-      list = list.filter(c => (c.category || '').toLowerCase() === divisionFilter.toLowerCase());
+    if (effectiveDivisions.length === 1) {
+      const singleDiv = effectiveDivisions[0];
+      const sName = singleDiv.name.toLowerCase();
+      const sId = (singleDiv.id || '').toLowerCase();
+      list = list.filter(c => {
+        const cat = (c.category || '').toLowerCase();
+        return cat === sName || cat === sId || !c.category;
+      });
+    } else if (divisionFilter !== 'All') {
+      const target = divisionFilter.toLowerCase();
+      list = list.filter(c => {
+        const cat = (c.category || '').toLowerCase();
+        return cat === target || effectiveDivisions.some(d => (d.id?.toLowerCase() === target || d.name?.toLowerCase() === target) && (cat === d.id?.toLowerCase() || cat === d.name?.toLowerCase()));
+      });
     }
 
     if (searchQuery.trim()) {
@@ -774,7 +799,19 @@ function JudgeScoring() {
     }
 
     return list;
-  }, [contestants, searchQuery, statusFilter, divisionFilter, activeBranding, getContestantStatus]);
+  }, [contestants, searchQuery, statusFilter, divisionFilter, effectiveDivisions, getContestantStatus]);
+
+  // Keep selected contestant in sync with filtered list
+  useEffect(() => {
+    if (filteredContestants.length > 0) {
+      const exists = filteredContestants.some(c => c.id === selectedContestantId);
+      if (!exists) {
+        setSelectedContestantId(filteredContestants[0].id);
+      }
+    } else {
+      setSelectedContestantId(null);
+    }
+  }, [filteredContestants, selectedContestantId]);
 
   // Selected contestant
   const selectedContestant = contestants.find(c => c.id === selectedContestantId);
@@ -826,21 +863,43 @@ function JudgeScoring() {
     }
   };
 
-  // Overall judging progress
+  // Overall judging progress (scoped to active category mode)
   const overallProgress = useMemo(() => {
-    if (contestants.length === 0) return { scored: 0, total: 0 };
+    let pool = contestants;
+    if (effectiveDivisions.length === 1) {
+      const singleDiv = effectiveDivisions[0];
+      const sName = singleDiv.name.toLowerCase();
+      const sId = (singleDiv.id || '').toLowerCase();
+      pool = pool.filter(c => {
+        const cat = (c.category || '').toLowerCase();
+        return cat === sName || cat === sId || !c.category;
+      });
+    }
+    if (pool.length === 0) return { scored: 0, total: 0 };
     let scored = 0;
-    contestants.forEach(c => {
+    pool.forEach(c => {
       if (getContestantProgress(c.id).percent === 100) scored++;
     });
-    return { scored, total: contestants.length };
-  }, [contestants, getContestantProgress]);
+    return { scored, total: pool.length };
+  }, [contestants, effectiveDivisions, getContestantProgress]);
 
-  // Live counts for status tabs (respecting division filter if active)
+  // Live counts for status tabs (respecting active division & mode)
   const statusCounts = useMemo(() => {
     let pool = contestants;
-    if ((!activeBranding?.category_mode || activeBranding?.category_mode === 'both') && divisionFilter !== 'All') {
-      pool = pool.filter(c => (c.category || '').toLowerCase() === divisionFilter.toLowerCase());
+    if (effectiveDivisions.length === 1) {
+      const singleDiv = effectiveDivisions[0];
+      const sName = singleDiv.name.toLowerCase();
+      const sId = (singleDiv.id || '').toLowerCase();
+      pool = pool.filter(c => {
+        const cat = (c.category || '').toLowerCase();
+        return cat === sName || cat === sId || !c.category;
+      });
+    } else if (divisionFilter !== 'All') {
+      const target = divisionFilter.toLowerCase();
+      pool = pool.filter(c => {
+        const cat = (c.category || '').toLowerCase();
+        return cat === target || effectiveDivisions.some(d => (d.id?.toLowerCase() === target || d.name?.toLowerCase() === target) && (cat === d.id?.toLowerCase() || cat === d.name?.toLowerCase()));
+      });
     }
     let scored = 0;
     pool.forEach(c => {
@@ -851,7 +910,7 @@ function JudgeScoring() {
       scored,
       pending: pool.length - scored
     };
-  }, [contestants, divisionFilter, activeBranding, getContestantStatus]);
+  }, [contestants, divisionFilter, effectiveDivisions, getContestantStatus]);
 
   // Current contestant score
   const currentScoreData = useMemo(() => {
@@ -1010,36 +1069,32 @@ function JudgeScoring() {
             </div>
 
             {/* GENDER / DIVISION FILTER TABS */}
-            <div className="division-filter-tabs">
-              <button
-                className={`division-filter-tab ${divisionFilter === 'All' ? 'active' : ''}`}
-                onClick={() => handleDivisionChange('All')}
-              >
-                All
-              </button>
-              <button
-                className={`division-filter-tab female ${divisionFilter === 'Female' ? 'active' : ''}`}
-                onClick={() => handleDivisionChange('Female')}
-              >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="gender-tab-icon female-icon">
-                  <circle cx="12" cy="9" r="6" />
-                  <line x1="12" y1="15" x2="12" y2="21" />
-                  <line x1="9" y1="18" x2="15" y2="18" />
-                </svg>
-                <span>Female</span>
-              </button>
-              <button
-                className={`division-filter-tab male ${divisionFilter === 'Male' ? 'active' : ''}`}
-                onClick={() => handleDivisionChange('Male')}
-              >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="gender-tab-icon male-icon">
-                  <circle cx="10" cy="14" r="6" />
-                  <line x1="14.5" y1="9.5" x2="21" y2="3" />
-                  <polyline points="15 3 21 3 21 9" />
-                </svg>
-                <span>Male</span>
-              </button>
-            </div>
+            {effectiveDivisions.length > 1 && (
+              <div className="division-filter-tabs">
+                <button
+                  className={`division-filter-tab ${divisionFilter === 'All' ? 'active' : ''}`}
+                  onClick={() => handleDivisionChange('All')}
+                >
+                  All
+                </button>
+                {effectiveDivisions.map(div => {
+                  const divNameLower = div.name.toLowerCase();
+                  const divIdLower = (div.id || '').toLowerCase();
+                  const isActive = divisionFilter.toLowerCase() === divNameLower || divisionFilter.toLowerCase() === divIdLower;
+                  return (
+                    <button
+                      key={div.id || div.name}
+                      className={`division-filter-tab ${isActive ? 'active' : ''}`}
+                      onClick={() => handleDivisionChange(div.name)}
+                      style={isActive && div.color ? { borderColor: div.color, color: div.color, boxShadow: `0 2px 10px ${div.color}40` } : {}}
+                    >
+                      <span className="gender-tab-icon" style={{ fontSize: '0.85rem' }}>{div.icon || '🏆'}</span>
+                      <span>{div.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             {/* STATUS WORKFLOW FILTER TABS */}
             <div className="status-filter-tabs">
@@ -1080,8 +1135,6 @@ function JudgeScoring() {
                 const formattedNum = contestant.pageant_number
                   ? `#${String(contestant.pageant_number).padStart(2, '0')}`
                   : '?';
-                const catLower = (contestant.category || '').toLowerCase();
-                const isMale = catLower === 'male';
 
                 return (
                   <div
@@ -1099,7 +1152,9 @@ function JudgeScoring() {
                       {contestant.image_url ? (
                         <img src={contestant.image_url} alt={contestant.name} />
                       ) : (
-                        <div className="c-placeholder">👤</div>
+                        <div className="c-placeholder">
+                          {getCategoryBadge(contestant.category, effectiveDivisions).icon || '👤'}
+                        </div>
                       )}
                     </div>
                     <div className="c-card-content">
@@ -1122,29 +1177,24 @@ function JudgeScoring() {
                           </span>
                         )}
                       </div>
-                      <div className="c-card-gender-row">
-                        <span className={`c-card-gender-pill ${isMale ? 'male' : 'female'}`}>
-                          {isMale ? (
-                            <>
-                              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                <circle cx="10" cy="14" r="6" />
-                                <line x1="14.5" y1="9.5" x2="21" y2="3" />
-                                <polyline points="15 3 21 3 21 9" />
-                              </svg>
-                              <span>Male</span>
-                            </>
-                          ) : (
-                            <>
-                              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                <circle cx="12" cy="9" r="6" />
-                                <line x1="12" y1="15" x2="12" y2="21" />
-                                <line x1="9" y1="18" x2="15" y2="18" />
-                              </svg>
-                              <span>Female</span>
-                            </>
-                          )}
-                        </span>
-                      </div>
+                      {effectiveDivisions.length > 1 && contestant.category && (() => {
+                        const badge = getCategoryBadge(contestant.category, effectiveDivisions);
+                        return (
+                          <div className="c-card-gender-row">
+                            <span
+                              className="c-card-gender-pill"
+                              style={{
+                                borderColor: badge.color || '#3b82f6',
+                                color: badge.color || '#3b82f6',
+                                background: `${badge.color || '#3b82f6'}18`
+                              }}
+                            >
+                              <span>{badge.icon}</span>
+                              <span>{badge.name}</span>
+                            </span>
+                          </div>
+                        );
+                      })()}
                       <div className="c-card-location">{contestant.location || 'Manila'}</div>
                     </div>
                   </div>
@@ -1316,7 +1366,9 @@ function JudgeScoring() {
                       {selectedContestant.image_url ? (
                         <img src={selectedContestant.image_url} alt={selectedContestant.name} />
                       ) : (
-                        <div className="cpb-placeholder">👤</div>
+                        <div className="cpb-placeholder">
+                          {getCategoryBadge(selectedContestant.category, effectiveDivisions).icon || '👤'}
+                        </div>
                       )}
                     </div>
                     <div className="cpb-info">
@@ -1324,29 +1376,22 @@ function JudgeScoring() {
                         <span className="cpb-num-badge">
                           #{String(selectedContestant.pageant_number || selectedContestant.id || '1').padStart(2, '0')}
                         </span>
-                        {selectedContestant.category && (
-                          <span className={`cpb-division-badge ${(selectedContestant.category || '').toLowerCase()}`}>
-                            {selectedContestant.category.toLowerCase() === 'male' ? (
-                              <>
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="cpb-gender-icon male">
-                                  <circle cx="10" cy="14" r="6" />
-                                  <line x1="14.5" y1="9.5" x2="21" y2="3" />
-                                  <polyline points="15 3 21 3 21 9" />
-                                </svg>
-                                <span>Male Division</span>
-                              </>
-                            ) : (
-                              <>
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="cpb-gender-icon female">
-                                  <circle cx="12" cy="9" r="6" />
-                                  <line x1="12" y1="15" x2="12" y2="21" />
-                                  <line x1="9" y1="18" x2="15" y2="18" />
-                                </svg>
-                                <span>Female Division</span>
-                              </>
-                            )}
-                          </span>
-                        )}
+                        {selectedContestant.category && (() => {
+                          const badge = getCategoryBadge(selectedContestant.category, effectiveDivisions);
+                          return (
+                            <span
+                              className="cpb-division-badge"
+                              style={{
+                                borderColor: badge.color || '#3b82f6',
+                                color: badge.color || '#3b82f6',
+                                background: `${badge.color || '#3b82f6'}20`
+                              }}
+                            >
+                              <span style={{ marginRight: '4px' }}>{badge.icon}</span>
+                              <span>{badge.name} Division</span>
+                            </span>
+                          );
+                        })()}
                       </div>
                       <h2 className="cpb-name">{selectedContestant.name}</h2>
                       <div className="cpb-meta-row">

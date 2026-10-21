@@ -15,7 +15,8 @@ type Contestant struct {
 	Status        string             `json:"status" bson:"status"`     // "Active" or "Eliminated"
 	ImageUrl      string             `json:"image_url" bson:"image_url"`
 	Location      string             `json:"location" bson:"location"`
-	Description   string             `json:"description" bson:"description"`
+	Description   string              `json:"description" bson:"description"`
+	EventID       *primitive.ObjectID `json:"event_id,omitempty" bson:"event_id,omitempty"`
 
 	CreatedAt time.Time `json:"created_at" bson:"created_at"`
 	UpdatedAt time.Time `json:"updated_at" bson:"updated_at"`

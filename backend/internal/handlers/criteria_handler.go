@@ -7,6 +7,7 @@ import (
 	"pageant-tabulation/internal/cqrs/commands"
 	"pageant-tabulation/internal/cqrs/queries"
 	"pageant-tabulation/internal/domain/models"
+	"pageant-tabulation/internal/middleware"
 
 	"github.com/gorilla/mux"
 	"go.mongodb.org/mongo-driver/bson/primitive"
@@ -27,6 +28,11 @@ func NewCriteriaHandler(cmd *commands.CriteriaCommandHandler, qry *queries.Crite
 func (h *CriteriaHandler) CreateCriteria(w http.ResponseWriter, r *http.Request) {
 	var criteria models.Criteria
 	if err := json.NewDecoder(r.Body).Decode(&criteria); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	if err := middleware.ValidateCriteria(criteria.Name, criteria.MaxScore, criteria.Weight); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
@@ -80,6 +86,11 @@ func (h *CriteriaHandler) UpdateCriteria(w http.ResponseWriter, r *http.Request)
 
 	var criteria models.Criteria
 	if err := json.NewDecoder(r.Body).Decode(&criteria); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	if err := middleware.ValidateCriteria(criteria.Name, criteria.MaxScore, criteria.Weight); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}

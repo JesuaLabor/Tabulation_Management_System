@@ -7,6 +7,7 @@ import (
 	"pageant-tabulation/internal/cqrs/commands"
 	"pageant-tabulation/internal/cqrs/queries"
 	"pageant-tabulation/internal/domain/models"
+	"pageant-tabulation/internal/middleware"
 
 	"github.com/gorilla/mux"
 	"go.mongodb.org/mongo-driver/bson/primitive"
@@ -27,6 +28,11 @@ func NewJudgeHandler(cmd *commands.JudgeCommandHandler, qry *queries.JudgeQueryH
 func (h *JudgeHandler) CreateJudge(w http.ResponseWriter, r *http.Request) {
 	var judge models.Judge
 	if err := json.NewDecoder(r.Body).Decode(&judge); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	if err := middleware.ValidateJudge(judge.Name); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
@@ -82,6 +88,13 @@ func (h *JudgeHandler) UpdateJudge(w http.ResponseWriter, r *http.Request) {
 	if err := json.NewDecoder(r.Body).Decode(&judge); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
+	}
+
+	if judge.Name != "" {
+		if err := middleware.ValidateJudge(judge.Name); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 	}
 
 	if err := h.commands.UpdateJudge(r.Context(), id, &judge); err != nil {

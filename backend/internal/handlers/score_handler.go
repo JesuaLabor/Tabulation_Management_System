@@ -17,12 +17,14 @@ import (
 type ScoreHandler struct {
 	commands *commands.ScoreCommandHandler
 	queries  *queries.ScoreQueryHandler
+	hub      *SSEHub
 }
 
-func NewScoreHandler(cmd *commands.ScoreCommandHandler, qry *queries.ScoreQueryHandler) *ScoreHandler {
+func NewScoreHandler(cmd *commands.ScoreCommandHandler, qry *queries.ScoreQueryHandler, hub *SSEHub) *ScoreHandler {
 	return &ScoreHandler{
 		commands: cmd,
 		queries:  qry,
+		hub:      hub,
 	}
 }
 
@@ -41,6 +43,13 @@ func (h *ScoreHandler) CreateScore(w http.ResponseWriter, r *http.Request) {
 	if err := h.commands.CreateScore(r.Context(), &score); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
+	}
+
+	if h.hub != nil {
+		h.hub.Broadcast(EventScoresUpdated, map[string]interface{}{
+			"contestant_id": score.ContestantID.Hex(),
+			"round_id":      score.RoundID.Hex(),
+		})
 	}
 
 	w.Header().Set("Content-Type", "application/json")

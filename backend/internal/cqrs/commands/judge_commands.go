@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"pageant-tabulation/internal/domain/models"
+	"pageant-tabulation/internal/services"
 
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
@@ -15,11 +16,12 @@ import (
 )
 
 type JudgeCommandHandler struct {
-	collection *mongo.Collection
+	collection   *mongo.Collection
+	emailService *services.EmailService
 }
 
-func NewJudgeCommandHandler(collection *mongo.Collection) *JudgeCommandHandler {
-	return &JudgeCommandHandler{collection: collection}
+func NewJudgeCommandHandler(collection *mongo.Collection, emailService *services.EmailService) *JudgeCommandHandler {
+	return &JudgeCommandHandler{collection: collection, emailService: emailService}
 }
 
 func generateAccessKey(judgeName string) string {
@@ -55,10 +57,18 @@ func (h *JudgeCommandHandler) CreateJudge(ctx context.Context, judge *models.Jud
 		return fmt.Errorf("failed to create judge: %w", err)
 	}
 
+	if h.emailService != nil && judge.Email != "" {
+		go h.emailService.SendJudgeWelcome(judge.Email, judge.Name, judge.AccessKey, "Pageant")
+	}
+
 	return nil
 }
 
 func (h *JudgeCommandHandler) UpdateJudge(ctx context.Context, id primitive.ObjectID, judge *models.Judge) error {
+	// Fetch current state for email notification logic
+	var oldJudge models.Judge
+	_ = h.collection.FindOne(ctx, bson.M{"_id": id}).Decode(&oldJudge)
+
 	judge.UpdatedAt = time.Now()
 
 	update := bson.M{
@@ -84,6 +94,25 @@ func (h *JudgeCommandHandler) UpdateJudge(ctx context.Context, id primitive.Obje
 
 	if result.MatchedCount == 0 {
 		return fmt.Errorf("judge not found")
+	}
+
+	// Send approval email when status changes to Accepted
+	if h.emailService != nil && judge.Status == "Accepted" && oldJudge.Status != "Accepted" {
+		email := judge.Email
+		if email == "" {
+			email = oldJudge.Email
+		}
+		if email != "" {
+			name := judge.Name
+			if name == "" {
+				name = oldJudge.Name
+			}
+			key := judge.AccessKey
+			if key == "" {
+				key = oldJudge.AccessKey
+			}
+			go h.emailService.SendJudgeApproved(email, name, key, "Pageant")
+		}
 	}
 
 	return nil

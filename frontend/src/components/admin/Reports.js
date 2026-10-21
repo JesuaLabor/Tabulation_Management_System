@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { adminAPI } from "../../services/api";
+import { getEffectiveDivisions, getCategoryBadge } from "../../utils/divisionPresets";
 import {
   ResponsiveContainer, RadarChart, PolarGrid,
   PolarAngleAxis, PolarRadiusAxis, Radar
 } from 'recharts';
 import "./AdminStyles.css";
 
-function Reports({ showConfirm, categoryMode = 'both' }) {
+function Reports({ showConfirm, categoryMode = 'both', activeBranding }) {
   const [totalScores, setTotalScores] = useState([]);
   const [judgeScores, setJudgeScores] = useState([]);
   const [criteriaScores, setCriteriaScores] = useState([]);
@@ -21,10 +22,21 @@ function Reports({ showConfirm, categoryMode = 'both' }) {
   const [selectedCriteria, setSelectedCriteria] = useState("");
   const [selectedRound, setSelectedRound] = useState("");
   const [selectedCut, setSelectedCut] = useState("");
-  const [selectedDivision, setSelectedDivision] = useState("All"); // 'All' | 'Male' | 'Female'
+  const [selectedDivision, setSelectedDivision] = useState("All"); // 'All' | or specific division
   const [activeTab, setActiveTab] = useState("total");
   const [maxPossibleScore, setMaxPossibleScore] = useState(0);
   const [analysisContestant, setAnalysisContestant] = useState(null);
+
+  const effectiveDivisions = useMemo(() => getEffectiveDivisions(activeBranding), [activeBranding]);
+
+  useEffect(() => {
+    const divs = getEffectiveDivisions(activeBranding);
+    if (divs.length === 1) {
+      setSelectedDivision(divs[0].name);
+    } else {
+      setSelectedDivision('All');
+    }
+  }, [activeBranding]);
 
   useEffect(() => {
     fetchInitialData();
@@ -184,27 +196,36 @@ function Reports({ showConfirm, categoryMode = 'both' }) {
 
   return (
     <div className="manager-container">
-      {/* Division Selector (in Dual Mode) */}
-      {categoryMode === 'both' && (
+      {/* Dynamic Division Selector */}
+      {effectiveDivisions.length > 1 ? (
         <div className="report-division-pills">
           <button
             className={`report-division-btn ${selectedDivision === 'All' ? 'active' : ''}`}
             onClick={() => setSelectedDivision('All')}
           >
-            👑 All Divisions
+            👑 All Tracks / Divisions
           </button>
-          <button
-            className={`report-division-btn male ${selectedDivision === 'Male' ? 'active' : ''}`}
-            onClick={() => setSelectedDivision('Male')}
-          >
-            👨 Male Division
-          </button>
-          <button
-            className={`report-division-btn female ${selectedDivision === 'Female' ? 'active' : ''}`}
-            onClick={() => setSelectedDivision('Female')}
-          >
-            👩 Female Division
-          </button>
+          {effectiveDivisions.map(div => {
+            const divNameLower = div.name.toLowerCase();
+            const divIdLower = (div.id || '').toLowerCase();
+            const isActive = selectedDivision.toLowerCase() === divNameLower || selectedDivision.toLowerCase() === divIdLower;
+            return (
+              <button
+                key={div.id || div.name}
+                className={`report-division-btn ${isActive ? 'active' : ''}`}
+                onClick={() => setSelectedDivision(div.name)}
+                style={isActive && div.color ? { borderColor: div.color, color: div.color, background: `${div.color}20` } : {}}
+              >
+                {div.icon || '🏆'} {div.name} Division
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="report-division-pills">
+          <div className="report-division-btn active" style={{ cursor: 'default' }}>
+            {effectiveDivisions[0]?.icon || '🏆'} {effectiveDivisions[0]?.name} Division Official Standings
+          </div>
         </div>
       )}
 
@@ -377,11 +398,14 @@ function Reports({ showConfirm, categoryMode = 'both' }) {
                         <td className="name-col">
                           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
                             <span>{item.contestant_name}</span>
-                            {item.category && categoryMode === 'both' && (
-                              <span className={`badge-division ${(item.category || '').toLowerCase()}`}>
-                                {item.category.toLowerCase() === 'male' ? '👨 Male' : item.category.toLowerCase() === 'female' ? '👩 Female' : item.category}
-                              </span>
-                            )}
+                            {item.category && effectiveDivisions.length > 1 && (() => {
+                              const badge = getCategoryBadge(item.category, effectiveDivisions);
+                              return (
+                                <span className="badge-division" style={{ borderColor: badge.color, color: badge.color, background: `${badge.color}15` }}>
+                                  {badge.icon} {badge.name}
+                                </span>
+                              );
+                            })()}
                           </div>
                         </td>
 
@@ -401,10 +425,10 @@ function Reports({ showConfirm, categoryMode = 'both' }) {
                                 <span className={`momentum-indicator ${idx < 5 ? 'momentum-up' : 'momentum-steady'}`}>{idx < 2 ? '▲ TOP TIer' : '• STABLE'}</span>
                               ) : (
                                 <span className="status-pill-monitor" style={{
-                                  background: idx < (currentCut?.no_of_contestants || 100) ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)',
-                                  color: idx < (currentCut?.no_of_contestants || 100) ? '#10b981' : '#ef4444'
+                                  background: idx < (currentCut?.count ?? currentCut?.no_of_contestants ?? 100) ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)',
+                                  color: idx < (currentCut?.count ?? currentCut?.no_of_contestants ?? 100) ? '#10b981' : '#ef4444'
                                 }}>
-                                  {idx < (currentCut?.no_of_contestants || 100) ? 'ADVANCING' : 'BELOW CUT'}
+                                  {idx < (currentCut?.count ?? currentCut?.no_of_contestants ?? 100) ? 'ADVANCING' : 'BELOW CUT'}
                                 </span>
                               )}
                             </td>

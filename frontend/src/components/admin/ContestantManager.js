@@ -1,21 +1,25 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { adminAPI } from '../../services/api';
+import { getEffectiveDivisions, getCategoryBadge } from '../../utils/divisionPresets';
 import './AdminStyles.css';
 
-function ContestantManager({ showConfirm, categoryMode = 'both' }) {
+function ContestantManager({ showConfirm, categoryMode = 'both', activeBranding }) {
   const [contestants, setContestants] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [viewMode, setViewMode] = useState('grid'); // 'grid' or 'list'
 
+  // Dynamic Divisions from active branding
+  const effectiveDivisions = useMemo(() => getEffectiveDivisions(activeBranding), [activeBranding]);
+
   // Status & Filter
   const [filterStatus, setFilterStatus] = useState('All'); // All, Active, Eliminated
-  const [filterCategory, setFilterCategory] = useState('All'); // All, Male, Female
+  const [filterCategory, setFilterCategory] = useState('All');
 
   const getDefaultCategory = () => {
-    if (categoryMode === 'male_only') return 'Male';
-    if (categoryMode === 'female_only') return 'Female';
+    const divs = getEffectiveDivisions(activeBranding);
+    if (divs && divs.length > 0) return divs[0].name;
     return 'Female';
   };
 
@@ -36,6 +40,17 @@ function ContestantManager({ showConfirm, categoryMode = 'both' }) {
   useEffect(() => {
     fetchContestants();
   }, []);
+
+  useEffect(() => {
+    const divs = getEffectiveDivisions(activeBranding);
+    const defCat = divs && divs.length > 0 ? divs[0].name : 'Female';
+    setFormData(prev => ({
+      ...prev,
+      category: defCat
+    }));
+    // If current filterCategory is not in the new effectiveDivisions, reset to All
+    setFilterCategory('All');
+  }, [activeBranding]);
 
   const fetchContestants = async (search = '') => {
     try {
@@ -61,11 +76,23 @@ function ContestantManager({ showConfirm, categoryMode = 'both' }) {
         return;
       }
 
+      let categoryToSave = formData.category;
+      if (effectiveDivisions.length === 1) {
+        categoryToSave = effectiveDivisions[0].name;
+      } else if (!categoryToSave) {
+        categoryToSave = effectiveDivisions[0]?.name || 'Female';
+      }
+
+      const dataToSave = {
+        ...formData,
+        category: categoryToSave
+      };
+
       if (editingId) {
-        await adminAPI.updateContestant(editingId, formData);
+        await adminAPI.updateContestant(editingId, dataToSave);
         alert('Contestant updated successfully');
       } else {
-        await adminAPI.createContestant(formData);
+        await adminAPI.createContestant(dataToSave);
         alert('Contestant created successfully');
       }
       resetForm();
@@ -123,8 +150,16 @@ function ContestantManager({ showConfirm, categoryMode = 'both' }) {
   // Filtering logic
   const filteredContestants = contestants.filter(c => {
     if (filterStatus !== 'All' && c.status !== filterStatus) return false;
-    if (categoryMode === 'both' && filterCategory !== 'All') {
-      return (c.category || '').toLowerCase() === filterCategory.toLowerCase();
+    const cat = (c.category || '').toLowerCase();
+    if (effectiveDivisions.length === 1) {
+      const singleDiv = effectiveDivisions[0];
+      const sName = singleDiv.name.toLowerCase();
+      const sId = (singleDiv.id || '').toLowerCase();
+      return cat === sName || cat === sId || !c.category;
+    }
+    if (filterCategory !== 'All') {
+      const target = filterCategory.toLowerCase();
+      return cat === target || effectiveDivisions.some(d => (d.id?.toLowerCase() === target || d.name?.toLowerCase() === target) && (cat === d.id?.toLowerCase() || cat === d.name?.toLowerCase()));
     }
     return true;
   });
@@ -144,8 +179,8 @@ function ContestantManager({ showConfirm, categoryMode = 'both' }) {
           />
         </div>
 
-        {/* Division Filter Pills (Dual Category Mode) */}
-        {categoryMode === 'both' && (
+        {/* Dynamic Division Filter Pills */}
+        {effectiveDivisions.length > 1 ? (
           <div className="division-filter-pills">
             <button
               className={`division-pill ${filterCategory === 'All' ? 'active' : ''}`}
@@ -153,18 +188,33 @@ function ContestantManager({ showConfirm, categoryMode = 'both' }) {
             >
               All <span className="pill-count">{contestants.length}</span>
             </button>
-            <button
-              className={`division-pill male ${filterCategory === 'Male' ? 'active' : ''}`}
-              onClick={() => setFilterCategory('Male')}
-            >
-              👨 Male <span className="pill-count">{contestants.filter(c => (c.category || '').toLowerCase() === 'male').length}</span>
-            </button>
-            <button
-              className={`division-pill female ${filterCategory === 'Female' ? 'active' : ''}`}
-              onClick={() => setFilterCategory('Female')}
-            >
-              👩 Female <span className="pill-count">{contestants.filter(c => (c.category || '').toLowerCase() === 'female').length}</span>
-            </button>
+            {effectiveDivisions.map(div => {
+              const divNameLower = div.name.toLowerCase();
+              const divIdLower = (div.id || '').toLowerCase();
+              const isActive = filterCategory.toLowerCase() === divNameLower || filterCategory.toLowerCase() === divIdLower;
+              const count = contestants.filter(c => {
+                const cCat = (c.category || '').toLowerCase();
+                return cCat === divNameLower || cCat === divIdLower;
+              }).length;
+              return (
+                <button
+                  key={div.id || div.name}
+                  className={`division-pill ${isActive ? 'active' : ''}`}
+                  onClick={() => setFilterCategory(div.name)}
+                  style={isActive && div.color ? { borderColor: div.color, color: div.color } : {}}
+                >
+                  <span>{div.icon || '🏆'} {div.name}</span>
+                  <span className="pill-count">{count}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="division-filter-pills">
+            <div className="division-pill active" style={{ cursor: 'default' }}>
+              <span>{effectiveDivisions[0]?.icon || '🏆'} {effectiveDivisions[0]?.name} Division</span>
+              <span className="pill-count">{filteredContestants.length}</span>
+            </div>
           </div>
         )}
 
@@ -209,8 +259,7 @@ function ContestantManager({ showConfirm, categoryMode = 'both' }) {
           </div>
 
           {filteredContestants.map((c) => {
-            const isMale = (c.category || '').toLowerCase() === 'male';
-            const isFemale = (c.category || '').toLowerCase() === 'female';
+            const badge = getCategoryBadge(c.category, effectiveDivisions);
             return (
               <div key={c.id} className="contestant-card-modern">
                 <div className="card-actions-overlay">
@@ -224,7 +273,7 @@ function ContestantManager({ showConfirm, categoryMode = 'both' }) {
                       <img src={c.image_url} alt={c.name} className="avatar-img" />
                     ) : (
                       <span role="img" aria-label="avatar" style={{ fontSize: '2.5rem' }}>
-                        {isMale ? '👨' : isFemale ? '👩' : '👤'}
+                        {badge.icon || '👤'}
                       </span>
                     )}
                   </div>
@@ -245,8 +294,8 @@ function ContestantManager({ showConfirm, categoryMode = 'both' }) {
                 <div className="card-category-section">
                   <div className="card-category-label">
                     <span>DIVISION</span>
-                    <span className={`badge-division ${(c.category || '').toLowerCase()}`}>
-                      {isMale ? '👨 Male' : isFemale ? '👩 Female' : (c.category || '-')}
+                    <span className="badge-division" style={{ borderColor: badge.color, color: badge.color, background: `${badge.color}15` }}>
+                      {badge.icon} {badge.name}
                     </span>
                   </div>
                   <span className={`badge-status ${c.status?.toLowerCase() || 'active'}`}>
@@ -274,8 +323,7 @@ function ContestantManager({ showConfirm, categoryMode = 'both' }) {
               </div>
             ) : (
               filteredContestants.map((c) => {
-                const isMale = (c.category || '').toLowerCase() === 'male';
-                const isFemale = (c.category || '').toLowerCase() === 'female';
+                const badge = getCategoryBadge(c.category, effectiveDivisions);
                 return (
                   <div key={c.id} className="contestant-row">
                     <div className="col-contestant">
@@ -284,7 +332,7 @@ function ContestantManager({ showConfirm, categoryMode = 'both' }) {
                           <img src={c.image_url} alt={c.name} className="avatar-img" />
                         ) : (
                           <span role="img" aria-label="avatar">
-                            {isMale ? '👨' : isFemale ? '👩' : '👤'}
+                            {badge.icon || '👤'}
                           </span>
                         )}
                       </div>
@@ -298,8 +346,8 @@ function ContestantManager({ showConfirm, categoryMode = 'both' }) {
                     </div>
 
                     <div>
-                      <span className={`badge-division ${(c.category || '').toLowerCase()}`}>
-                        {isMale ? '👨 Male' : isFemale ? '👩 Female' : (c.category || '-')}
+                      <span className="badge-division" style={{ borderColor: badge.color, color: badge.color, background: `${badge.color}15` }}>
+                        {badge.icon} {badge.name}
                       </span>
                     </div>
 
@@ -442,33 +490,29 @@ function ContestantManager({ showConfirm, categoryMode = 'both' }) {
 
                 <div className="grid-2-col">
                   <div className="premium-field">
-                    <label className="label">Division / Category *</label>
-                    {categoryMode === 'both' ? (
-                      <div className="division-toggle-group">
-                        <button
-                          type="button"
-                          className={`division-select-btn male ${formData.category?.toLowerCase() === 'male' ? 'active' : ''}`}
-                          onClick={() => setFormData({ ...formData, category: 'Male' })}
-                        >
-                          <span className="division-btn-icon">👨</span>
-                          <span>Male</span>
-                        </button>
-                        <button
-                          type="button"
-                          className={`division-select-btn female ${formData.category?.toLowerCase() === 'female' ? 'active' : ''}`}
-                          onClick={() => setFormData({ ...formData, category: 'Female' })}
-                        >
-                          <span className="division-btn-icon">👩</span>
-                          <span>Female</span>
-                        </button>
-                      </div>
-                    ) : categoryMode === 'male_only' ? (
-                      <div className="locked-division-badge male">
-                        <span>👨 Male Division (Exclusive Event)</span>
+                    <label className="label">Division / Track *</label>
+                    {effectiveDivisions.length > 1 ? (
+                      <div className="division-toggle-group" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                        {effectiveDivisions.map(div => {
+                          const isSelected = formData.category?.toLowerCase() === div.name.toLowerCase() ||
+                                             formData.category?.toLowerCase() === (div.id || '').toLowerCase();
+                          return (
+                            <button
+                              key={div.id || div.name}
+                              type="button"
+                              className={`division-select-btn ${isSelected ? 'active' : ''}`}
+                              onClick={() => setFormData({ ...formData, category: div.name })}
+                              style={isSelected && div.color ? { borderColor: div.color, color: div.color, background: `${div.color}18`, boxShadow: `0 0 12px ${div.color}35` } : {}}
+                            >
+                              <span className="division-btn-icon">{div.icon || '🏆'}</span>
+                              <span>{div.name}</span>
+                            </button>
+                          );
+                        })}
                       </div>
                     ) : (
-                      <div className="locked-division-badge female">
-                        <span>👩 Female Division (Exclusive Event)</span>
+                      <div className="locked-division-badge">
+                        <span>{effectiveDivisions[0]?.icon || '🏆'} {effectiveDivisions[0]?.name} Division (Exclusive Event)</span>
                       </div>
                     )}
                   </div>
