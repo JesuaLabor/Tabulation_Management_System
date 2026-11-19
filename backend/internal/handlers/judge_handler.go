@@ -115,7 +115,7 @@ func (h *JudgeHandler) DeleteJudge(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.commands.DeleteJudge(r.Context(), id); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		writeError(w, err)
 		return
 	}
 
@@ -142,7 +142,7 @@ func (h *JudgeHandler) RegenerateAccessKey(w http.ResponseWriter, r *http.Reques
 }
 
 func (h *JudgeHandler) VerifyAccessKey(w http.ResponseWriter, r *http.Request) {
-	accessKey := r.URL.Query().Get("access_key")
+	accessKey := middleware.AccessKeyFrom(r)
 	if accessKey == "" {
 		http.Error(w, "Access key required", http.StatusBadRequest)
 		return
@@ -185,7 +185,7 @@ func (h *JudgeHandler) VerifyAccessKey(w http.ResponseWriter, r *http.Request) {
 
 // Logout changes judge status from "Active" to "Accepted" when they log out
 func (h *JudgeHandler) Logout(w http.ResponseWriter, r *http.Request) {
-	accessKey := r.URL.Query().Get("access_key")
+	accessKey := middleware.AccessKeyFrom(r)
 	if accessKey == "" {
 		http.Error(w, "Access key required", http.StatusBadRequest)
 		return

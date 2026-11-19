@@ -34,6 +34,10 @@ func (h *JudgeQueryHandler) GetJudgeByID(ctx context.Context, id primitive.Objec
 }
 
 func (h *JudgeQueryHandler) GetJudgeByAccessKey(ctx context.Context, accessKey string) (*models.Judge, error) {
+	accessKey = models.NormalizeAccessKey(accessKey)
+	if accessKey == "" {
+		return nil, fmt.Errorf("judge not found")
+	}
 	var judge models.Judge
 	err := h.collection.FindOne(ctx, bson.M{"access_key": accessKey}).Decode(&judge)
 	if err != nil {

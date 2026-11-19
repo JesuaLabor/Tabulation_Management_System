@@ -24,6 +24,10 @@ func NewCriteriaCommandHandler(collection *mongo.Collection, db *mongo.Database)
 	}
 }
 
+func (h *CriteriaCommandHandler) integrity() *Integrity {
+	return NewIntegrity(h.db)
+}
+
 func (h *CriteriaCommandHandler) CreateCriteria(ctx context.Context, criteria *models.Criteria) error {
 	// Only check if weight exceeds 100% (allow building up to 100%)
 	if err := h.validateWeightNotExceeding(ctx, criteria.RoundID, criteria.Weight, primitive.NilObjectID); err != nil {
@@ -74,6 +78,16 @@ func (h *CriteriaCommandHandler) UpdateCriteria(ctx context.Context, id primitiv
 }
 
 func (h *CriteriaCommandHandler) DeleteCriteria(ctx context.Context, id primitive.ObjectID) error {
+	if h.db != nil {
+		n, err := h.integrity().ScoresForCriteria(ctx, id)
+		if err != nil {
+			return err
+		}
+		if n > 0 {
+			return conflict("Judges have already submitted %s for this criterion, so deleting it would change the results.", plural(n, "score", "scores"))
+		}
+	}
+
 	result, err := h.collection.DeleteOne(ctx, bson.M{"_id": id})
 	if err != nil {
 		return fmt.Errorf("failed to delete criteria: %w", err)

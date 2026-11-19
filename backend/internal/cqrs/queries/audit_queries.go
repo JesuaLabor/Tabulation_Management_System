@@ -6,6 +6,7 @@ import (
 	"pageant-tabulation/internal/domain/models"
 
 	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
 )
 
@@ -34,7 +35,7 @@ func (h *AuditQueryHandler) GetAllAuditLogs(ctx context.Context) ([]*models.Audi
 		}}},
 		// Add a field for the user name
 		{{Key: "$addFields", Value: bson.D{
-			{Key: "user_name", Value: "$user_info.name"},
+			{Key: "user_name", Value: bson.D{{Key: "$ifNull", Value: bson.A{"$user_info.name", "$user_name"}}}},
 		}}},
 		// Remove the temporary user_info field
 		{{Key: "$project", Value: bson.D{
@@ -55,7 +56,7 @@ func (h *AuditQueryHandler) GetAllAuditLogs(ctx context.Context) ([]*models.Audi
 		return nil, err
 	}
 
-	return logs, nil
+	return withPlainValues(logs), nil
 }
 
 func (h *AuditQueryHandler) GetAuditLogsByEntity(ctx context.Context, entityType string, entityID string) ([]*models.AuditLog, error) {
@@ -86,7 +87,7 @@ func (h *AuditQueryHandler) GetAuditLogsByEntity(ctx context.Context, entityType
 		}}},
 		// Add a field for the user name
 		{{Key: "$addFields", Value: bson.D{
-			{Key: "user_name", Value: "$user_info.name"},
+			{Key: "user_name", Value: bson.D{{Key: "$ifNull", Value: bson.A{"$user_info.name", "$user_name"}}}},
 		}}},
 		// Remove the temporary user_info field
 		{{Key: "$project", Value: bson.D{
@@ -107,5 +108,40 @@ func (h *AuditQueryHandler) GetAuditLogsByEntity(ctx context.Context, entityType
 		return nil, err
 	}
 
-	return logs, nil
+	return withPlainValues(logs), nil
+}
+
+// withPlainValues turns the stored before/after documents into JSON objects. Decoded into an
+// interface{} they arrive as ordered key/value pairs, which the browser can't diff.
+func withPlainValues(logs []*models.AuditLog) []*models.AuditLog {
+	for _, l := range logs {
+		l.OldValue = plainBSON(l.OldValue)
+		l.NewValue = plainBSON(l.NewValue)
+	}
+	return logs
+}
+
+func plainBSON(v interface{}) interface{} {
+	switch t := v.(type) {
+	case primitive.D:
+		out := make(map[string]interface{}, len(t))
+		for _, e := range t {
+			out[e.Key] = plainBSON(e.Value)
+		}
+		return out
+	case primitive.M:
+		out := make(map[string]interface{}, len(t))
+		for k, inner := range t {
+			out[k] = plainBSON(inner)
+		}
+		return out
+	case primitive.A:
+		out := make([]interface{}, len(t))
+		for i, inner := range t {
+			out[i] = plainBSON(inner)
+		}
+		return out
+	default:
+		return v
+	}
 }

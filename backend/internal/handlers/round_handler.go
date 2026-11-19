@@ -165,7 +165,7 @@ func (h *RoundHandler) DeleteRound(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.commands.DeleteRound(r.Context(), id); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		writeError(w, err)
 		return
 	}
 

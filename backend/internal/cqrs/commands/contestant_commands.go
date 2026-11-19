@@ -14,10 +14,11 @@ import (
 
 type ContestantCommandHandler struct {
 	collection *mongo.Collection
+	integrity  *Integrity
 }
 
-func NewContestantCommandHandler(collection *mongo.Collection) *ContestantCommandHandler {
-	return &ContestantCommandHandler{collection: collection}
+func NewContestantCommandHandler(collection *mongo.Collection, integrity *Integrity) *ContestantCommandHandler {
+	return &ContestantCommandHandler{collection: collection, integrity: integrity}
 }
 
 func (h *ContestantCommandHandler) CreateContestant(ctx context.Context, contestant *models.Contestant) error {
@@ -46,6 +47,7 @@ func (h *ContestantCommandHandler) UpdateContestant(ctx context.Context, id prim
 			"status":         contestant.Status,
 			"image_url":      contestant.ImageUrl,
 			"location":       contestant.Location,
+			"round_ids":      contestant.RoundIDs,
 			"updated_at":     contestant.UpdatedAt,
 		},
 	}
@@ -63,6 +65,16 @@ func (h *ContestantCommandHandler) UpdateContestant(ctx context.Context, id prim
 }
 
 func (h *ContestantCommandHandler) DeleteContestant(ctx context.Context, id primitive.ObjectID) error {
+	if h.integrity != nil {
+		n, err := h.integrity.ScoresForContestant(ctx, id)
+		if err != nil {
+			return err
+		}
+		if n > 0 {
+			return conflict("This contestant already has %s, so deleting them would change the results. Set their status to Withdrawn instead.", plural(n, "score", "scores"))
+		}
+	}
+
 	result, err := h.collection.DeleteOne(ctx, bson.M{"_id": id})
 	if err != nil {
 		return fmt.Errorf("failed to delete contestant: %w", err)

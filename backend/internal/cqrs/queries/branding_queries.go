@@ -63,7 +63,7 @@ func (h *BrandingQueryHandler) GetActiveBranding(ctx context.Context) (*models.B
 
 func (h *BrandingQueryHandler) getDefaultBranding() *models.BrandingConfig {
 	return &models.BrandingConfig{
-		EventName:         "Pageant Tabulation System",
+		EventName:         "ARIHU Tabulation Solutions",
 		EventLogo:         "",
 		PrimaryColor:      "#8b5cf6",
 		SecondaryColor:    "#6366f1",
@@ -75,7 +75,7 @@ func (h *BrandingQueryHandler) getDefaultBranding() *models.BrandingConfig {
 		ShowPoweredBy:     true,
 		ProjectorTitle:    "Live Results",
 		ProjectorSubtitle: "",
-		FooterText:        "Powered by Pageant Tabulation System",
+		FooterText:        "Powered by ARIHU Tabulation Solutions",
 		IsActive:          false,
 	}
 }

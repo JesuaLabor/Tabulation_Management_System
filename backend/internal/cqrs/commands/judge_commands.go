@@ -2,9 +2,8 @@ package commands
 
 import (
 	"context"
+	"crypto/rand"
 	"fmt"
-	"math/rand"
-	"strings"
 	"time"
 
 	"pageant-tabulation/internal/domain/models"
@@ -18,20 +17,29 @@ import (
 type JudgeCommandHandler struct {
 	collection   *mongo.Collection
 	emailService *services.EmailService
+	integrity    *Integrity
 }
 
-func NewJudgeCommandHandler(collection *mongo.Collection, emailService *services.EmailService) *JudgeCommandHandler {
-	return &JudgeCommandHandler{collection: collection, emailService: emailService}
+func NewJudgeCommandHandler(collection *mongo.Collection, emailService *services.EmailService, integrity *Integrity) *JudgeCommandHandler {
+	return &JudgeCommandHandler{collection: collection, emailService: emailService, integrity: integrity}
 }
 
-func generateAccessKey(judgeName string) string {
-	// Clean the judge name: remove spaces and special characters, convert to lowercase
-	cleanName := strings.ToLower(strings.ReplaceAll(judgeName, " ", ""))
-
-	// Generate random 4-digit number
-	randomNum := rand.Intn(9000) + 1000 // Ensures 4 digits (1000-9999)
-
-	return fmt.Sprintf("%s%04d", cleanName, randomNum)
+// generateAccessKey returns a random key such as "K7QM-2XRP-9HDT": 60 bits from a crypto-grade
+// source, without look-alike characters (0/O, 1/I), so it can be read aloud or typed from paper.
+// Older keys were the judge's name plus four digits, which anyone who heard the name could guess.
+func generateAccessKey() string {
+	buf := make([]byte, 12)
+	if _, err := rand.Read(buf); err != nil {
+		panic(fmt.Sprintf("crypto/rand unavailable: %v", err))
+	}
+	key := make([]byte, 0, 14)
+	for i, b := range buf {
+		if i > 0 && i%4 == 0 {
+			key = append(key, '-')
+		}
+		key = append(key, models.AccessKeyAlphabet[int(b)%len(models.AccessKeyAlphabet)])
+	}
+	return string(key)
 }
 
 func (h *JudgeCommandHandler) CreateJudge(ctx context.Context, judge *models.Judge) error {
@@ -49,7 +57,7 @@ func (h *JudgeCommandHandler) CreateJudge(ctx context.Context, judge *models.Jud
 
 	// Generate access key if not provided
 	if judge.AccessKey == "" {
-		judge.AccessKey = generateAccessKey(judge.Name)
+		judge.AccessKey = generateAccessKey()
 	}
 
 	_, err := h.collection.InsertOne(ctx, judge)
@@ -119,6 +127,16 @@ func (h *JudgeCommandHandler) UpdateJudge(ctx context.Context, id primitive.Obje
 }
 
 func (h *JudgeCommandHandler) DeleteJudge(ctx context.Context, id primitive.ObjectID) error {
+	if h.integrity != nil {
+		n, err := h.integrity.ScoresForJudge(ctx, id)
+		if err != nil {
+			return err
+		}
+		if n > 0 {
+			return conflict("This judge has already submitted %s, which count in the results. Set their status to Declined to remove their access instead.", plural(n, "score", "scores"))
+		}
+	}
+
 	result, err := h.collection.DeleteOne(ctx, bson.M{"_id": id})
 	if err != nil {
 		return fmt.Errorf("failed to delete judge: %w", err)
@@ -132,18 +150,7 @@ func (h *JudgeCommandHandler) DeleteJudge(ctx context.Context, id primitive.Obje
 }
 
 func (h *JudgeCommandHandler) RegenerateAccessKey(ctx context.Context, id primitive.ObjectID) (string, error) {
-	// First, fetch the judge to get their name
-	var judge models.Judge
-	err := h.collection.FindOne(ctx, bson.M{"_id": id}).Decode(&judge)
-	if err != nil {
-		if err == mongo.ErrNoDocuments {
-			return "", fmt.Errorf("judge not found")
-		}
-		return "", fmt.Errorf("failed to fetch judge: %w", err)
-	}
-
-	// Generate new access key using judge's name
-	key := generateAccessKey(judge.Name)
+	key := generateAccessKey()
 
 	update := bson.M{
 		"$set": bson.M{

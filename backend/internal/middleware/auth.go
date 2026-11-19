@@ -17,11 +17,7 @@ const JudgeIDKey contextKey = "judge_id"
 func JudgeAuthMiddleware(judgeQuery *queries.JudgeQueryHandler) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			accessKey := r.Header.Get("X-Access-Key")
-			if accessKey == "" {
-				// Try query parameter
-				accessKey = r.URL.Query().Get("access_key")
-			}
+			accessKey := AccessKeyFrom(r)
 
 			if accessKey == "" {
 				http.Error(w, "Access key required", http.StatusUnauthorized)
@@ -88,6 +84,15 @@ func CORS(origins string) func(http.Handler) http.Handler {
 	}
 }
 
+// AccessKeyFrom reads a judge's key from the X-Access-Key header. The query parameter is still
+// read for judge apps cached before keys moved out of URLs, which end up in server logs.
+func AccessKeyFrom(r *http.Request) string {
+	if key := r.Header.Get("X-Access-Key"); key != "" {
+		return key
+	}
+	return r.URL.Query().Get("access_key")
+}
+
 func GetJudgeIDFromContext(ctx context.Context) (primitive.ObjectID, bool) {
 	judgeID, ok := ctx.Value(JudgeIDKey).(primitive.ObjectID)
 	return judgeID, ok
@@ -108,14 +113,9 @@ func AdminAuthMiddleware(adminKey string) func(http.Handler) http.Handler {
 				return
 			}
 
-			token := parts[1]
-			// Accept JWT tokens
-			if _, err := ValidateAdminToken(token, adminKey); err == nil {
-				next.ServeHTTP(w, r)
-				return
-			}
-			// Backward compat: accept the raw admin key for existing clients
-			if token == adminKey {
+			// Only signed, short-lived tokens are accepted. The admin key itself is exchanged for a
+			// token at /api/admin/login and never sent with ordinary requests.
+			if _, err := ValidateAdminToken(parts[1], adminKey); err == nil {
 				next.ServeHTTP(w, r)
 				return
 			}

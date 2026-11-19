@@ -3,6 +3,7 @@ package queries
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"pageant-tabulation/internal/domain/models"
 
@@ -126,6 +127,7 @@ func (h *ScoreQueryHandler) GetTotalScoresByContestant(ctx context.Context) ([]*
 			{Key: "contestant_name", Value: bson.D{{Key: "$first", Value: "$contestant.name"}}},
 			{Key: "category", Value: bson.D{{Key: "$first", Value: "$contestant.category"}}},
 			{Key: "pageant_number", Value: bson.D{{Key: "$first", Value: "$contestant.pageant_number"}}},
+			{Key: "contestant_status", Value: bson.D{{Key: "$first", Value: "$contestant.status"}}},
 			{Key: "total_score", Value: bson.D{{Key: "$sum", Value: "$score"}}},
 			{Key: "weighted_score", Value: bson.D{{Key: "$sum", Value: bson.D{
 				{Key: "$multiply", Value: bson.A{
@@ -155,18 +157,7 @@ func (h *ScoreQueryHandler) GetTotalScoresByContestant(ctx context.Context) ([]*
 		results = append(results, &result)
 	}
 
-	// Add ranking and tie detection
-	for i, result := range results {
-		result.Rank = i + 1
-	}
-	for i := 1; i < len(results); i++ {
-		if results[i].WeightedScore == results[i-1].WeightedScore {
-			results[i].IsTied = true
-			results[i-1].IsTied = true
-		}
-	}
-
-	return results, nil
+	return h.Rank(ctx, results, GroupOverall)
 }
 
 // GetScoresByJudgeReport returns detailed scoring by judge
@@ -337,6 +328,7 @@ func (h *ScoreQueryHandler) GetScoresByRoundReport(ctx context.Context, roundID 
 			{Key: "contestant_name", Value: bson.D{{Key: "$first", Value: "$contestant.name"}}},
 			{Key: "category", Value: bson.D{{Key: "$first", Value: "$contestant.category"}}},
 			{Key: "pageant_number", Value: bson.D{{Key: "$first", Value: "$contestant.pageant_number"}}},
+			{Key: "contestant_status", Value: bson.D{{Key: "$first", Value: "$contestant.status"}}},
 			{Key: "total_score", Value: bson.D{{Key: "$sum", Value: "$score"}}},
 			{Key: "weighted_score", Value: bson.D{{Key: "$sum", Value: bson.D{
 				{Key: "$multiply", Value: bson.A{"$score", bson.D{{Key: "$divide", Value: bson.A{"$criteria.weight", 100}}}}},
@@ -361,12 +353,7 @@ func (h *ScoreQueryHandler) GetScoresByRoundReport(ctx context.Context, roundID 
 		results = append(results, &result)
 	}
 
-	// Add ranking
-	for i, result := range results {
-		result.Rank = i + 1
-	}
-
-	return results, nil
+	return h.Rank(ctx, results, GroupByRound)
 }
 
 // GetScoresByCutReport returns scoring breakdown by cut
@@ -421,6 +408,7 @@ func (h *ScoreQueryHandler) GetScoresByCutReport(ctx context.Context, cutID *pri
 			{Key: "contestant_name", Value: bson.D{{Key: "$first", Value: "$contestant.name"}}},
 			{Key: "category", Value: bson.D{{Key: "$first", Value: "$contestant.category"}}},
 			{Key: "pageant_number", Value: bson.D{{Key: "$first", Value: "$contestant.pageant_number"}}},
+			{Key: "contestant_status", Value: bson.D{{Key: "$first", Value: "$contestant.status"}}},
 			{Key: "total_score", Value: bson.D{{Key: "$sum", Value: "$score"}}},
 			{Key: "weighted_score", Value: bson.D{{Key: "$sum", Value: bson.D{
 				{Key: "$multiply", Value: bson.A{
@@ -449,29 +437,56 @@ func (h *ScoreQueryHandler) GetScoresByCutReport(ctx context.Context, cutID *pri
 		results = append(results, &result)
 	}
 
-	// Add ranking
-	for i, result := range results {
-		result.Rank = i + 1
-	}
-
-	return results, nil
+	return h.Rank(ctx, results, GroupByCut)
 }
 
-// calculateTheoreticalMaxWeightedScore calculates the theoretical maximum weighted score
-// based on the number of judges, criteria weights, round weights, and max scores
-func (h *ScoreQueryHandler) CalculateTheoreticalMaxWeightedScore(ctx context.Context) (float64, error) {
-	// Get total number of judges
-	judgeCount, err := h.db.Collection("judges").CountDocuments(ctx, bson.M{})
+// judgePanels counts the judges assigned to each round, plus all judges for rounds nobody is
+// assigned to (scores from before judges were assigned to rounds).
+func (h *ScoreQueryHandler) judgePanels(ctx context.Context) (map[primitive.ObjectID]float64, float64, error) {
+	all, err := h.db.Collection("judges").CountDocuments(ctx, bson.M{})
 	if err != nil {
-		return 0, fmt.Errorf("failed to count judges: %w", err)
+		return nil, 0, fmt.Errorf("failed to count judges: %w", err)
+	}
+	cursor, err := h.db.Collection("judges").Aggregate(ctx, mongo.Pipeline{
+		{{Key: "$unwind", Value: "$round_ids"}},
+		{{Key: "$group", Value: bson.D{{Key: "_id", Value: "$round_ids"}, {Key: "n", Value: bson.D{{Key: "$sum", Value: 1}}}}}},
+	})
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to count judges per round: %w", err)
+	}
+	defer cursor.Close(ctx)
+	panels := map[primitive.ObjectID]float64{}
+	for cursor.Next(ctx) {
+		var row struct {
+			ID primitive.ObjectID `bson:"_id"`
+			N  int                `bson:"n"`
+		}
+		if err := cursor.Decode(&row); err != nil {
+			return nil, 0, fmt.Errorf("failed to decode judge count: %w", err)
+		}
+		panels[row.ID] = float64(row.N)
+	}
+	return panels, float64(all), cursor.Err()
+}
+
+func panelFor(panels map[primitive.ObjectID]float64, all float64, roundID primitive.ObjectID) float64 {
+	if n := panels[roundID]; n > 0 {
+		return n
+	}
+	return all
+}
+
+// CalculateTheoreticalMaxWeightedScore is the most a contestant could score across all rounds:
+// every criterion's maximum × criterion weight × round weight × the judges scoring that round.
+// A division with rounds of its own (a separate contest) counts only those rounds; any other
+// division, or none, counts the rounds open to everyone.
+func (h *ScoreQueryHandler) CalculateTheoreticalMaxWeightedScore(ctx context.Context, division string) (float64, error) {
+	panels, all, err := h.judgePanels(ctx)
+	if err != nil || all == 0 {
+		return 0, err
 	}
 
-	if judgeCount == 0 {
-		return 0, nil // No judges, max score is 0
-	}
-
-	// Get all criteria with their rounds
-	pipeline := mongo.Pipeline{
+	cursor, err := h.db.Collection("criteria").Aggregate(ctx, mongo.Pipeline{
 		{{Key: "$lookup", Value: bson.D{
 			{Key: "from", Value: "rounds"},
 			{Key: "localField", Value: "round_id"},
@@ -479,61 +494,55 @@ func (h *ScoreQueryHandler) CalculateTheoreticalMaxWeightedScore(ctx context.Con
 			{Key: "as", Value: "round"},
 		}}},
 		{{Key: "$unwind", Value: "$round"}},
-	}
-
-	cursor, err := h.db.Collection("criteria").Aggregate(ctx, pipeline)
+	})
 	if err != nil {
 		return 0, fmt.Errorf("failed to aggregate criteria: %w", err)
 	}
 	defer cursor.Close(ctx)
 
+	type row struct {
+		MaxScore float64 `bson:"max_score"`
+		Weight   float64 `bson:"weight"`
+		Round    struct {
+			ID       primitive.ObjectID `bson:"_id"`
+			Weight   float64            `bson:"weight"`
+			Division string             `bson:"division"`
+		} `bson:"round"`
+	}
+	var rows []row
+	if err := cursor.All(ctx, &rows); err != nil {
+		return 0, fmt.Errorf("failed to decode criteria: %w", err)
+	}
+
+	contest := ""
+	for _, r := range rows {
+		if r.Round.Division != "" && strings.EqualFold(r.Round.Division, division) {
+			contest = r.Round.Division
+			break
+		}
+	}
 	var totalMax float64
-	for cursor.Next(ctx) {
-		var result struct {
-			MaxScore float64 `bson:"max_score"`
-			Weight   float64 `bson:"weight"`
-			Round    struct {
-				Weight float64 `bson:"weight"`
-			} `bson:"round"`
+	for _, r := range rows {
+		if !strings.EqualFold(r.Round.Division, contest) {
+			continue
 		}
-
-		if err := cursor.Decode(&result); err != nil {
-			return 0, fmt.Errorf("failed to decode criteria: %w", err)
-		}
-
-		// For each criteria: max_score × (criteria_weight/100) × (round_weight/100) × num_judges
-		contribution := result.MaxScore * (result.Weight / 100) * (result.Round.Weight / 100) * float64(judgeCount)
-		totalMax += contribution
+		totalMax += r.MaxScore * (r.Weight / 100) * (r.Round.Weight / 100) * panelFor(panels, all, r.Round.ID)
 	}
-
-	if err := cursor.Err(); err != nil {
-		return 0, fmt.Errorf("cursor error: %w", err)
-	}
-
 	return totalMax, nil
 }
 
-// CalculateTheoreticalMaxWeightedScoreForRound calculates the theoretical maximum for a specific round
-// Note: When viewing a specific round, we don't apply round weight (only criteria weight)
-// Round weight is only applied when aggregating across multiple rounds
+// CalculateTheoreticalMaxWeightedScoreForRound is the most a contestant could score in one round
+// (or in every round, when roundID is nil). Round weight is not applied to a single round.
 func (h *ScoreQueryHandler) CalculateTheoreticalMaxWeightedScoreForRound(ctx context.Context, roundID *primitive.ObjectID) (float64, error) {
-	// Get total number of judges
-	judgeCount, err := h.db.Collection("judges").CountDocuments(ctx, bson.M{})
-	if err != nil {
-		return 0, fmt.Errorf("failed to count judges: %w", err)
+	panels, all, err := h.judgePanels(ctx)
+	if err != nil || all == 0 {
+		return 0, err
 	}
 
-	if judgeCount == 0 {
-		return 0, nil
-	}
-
-	// Build filter for criteria
 	criteriaFilter := bson.M{}
 	if roundID != nil {
 		criteriaFilter["round_id"] = *roundID
 	}
-
-	// Get all criteria (optionally filtered by round)
 	cursor, err := h.db.Collection("criteria").Find(ctx, criteriaFilter)
 	if err != nil {
 		return 0, fmt.Errorf("failed to find criteria: %w", err)
@@ -543,48 +552,31 @@ func (h *ScoreQueryHandler) CalculateTheoreticalMaxWeightedScoreForRound(ctx con
 	var totalMax float64
 	for cursor.Next(ctx) {
 		var criteria struct {
-			MaxScore float64 `bson:"max_score"`
-			Weight   float64 `bson:"weight"`
+			MaxScore float64            `bson:"max_score"`
+			Weight   float64            `bson:"weight"`
+			RoundID  primitive.ObjectID `bson:"round_id"`
 		}
-
 		if err := cursor.Decode(&criteria); err != nil {
 			return 0, fmt.Errorf("failed to decode criteria: %w", err)
 		}
-
-		// For single round view: max_score × (criteria_weight/100) × num_judges
-		// NO round weight applied - that's only for cross-round aggregation
-		contribution := criteria.MaxScore * (criteria.Weight / 100) * float64(judgeCount)
-		totalMax += contribution
+		totalMax += criteria.MaxScore * (criteria.Weight / 100) * panelFor(panels, all, criteria.RoundID)
 	}
-
-	if err := cursor.Err(); err != nil {
-		return 0, fmt.Errorf("cursor error: %w", err)
-	}
-
-	return totalMax, nil
+	return totalMax, cursor.Err()
 }
 
-// CalculateTheoreticalMaxWeightedScoreForCut calculates the theoretical maximum for a specific cut
-// Note: Cuts contain multiple rounds, so round weights ARE applied here
+// CalculateTheoreticalMaxWeightedScoreForCut is the most a contestant could score in a cut's
+// rounds (or in every cut, when cutID is nil). Round weights are applied.
 func (h *ScoreQueryHandler) CalculateTheoreticalMaxWeightedScoreForCut(ctx context.Context, cutID *primitive.ObjectID) (float64, error) {
-	// Get total number of judges
-	judgeCount, err := h.db.Collection("judges").CountDocuments(ctx, bson.M{})
-	if err != nil {
-		return 0, fmt.Errorf("failed to count judges: %w", err)
+	panels, all, err := h.judgePanels(ctx)
+	if err != nil || all == 0 {
+		return 0, err
 	}
 
-	if judgeCount == 0 {
-		return 0, nil
-	}
-
-	// Build filter for rounds in this cut
 	roundFilter := bson.M{}
 	if cutID != nil {
 		roundFilter["cut_id"] = *cutID
 	}
-
-	// Get all rounds in the cut, then get their criteria
-	pipeline := mongo.Pipeline{
+	cursor, err := h.db.Collection("rounds").Aggregate(ctx, mongo.Pipeline{
 		{{Key: "$match", Value: roundFilter}},
 		{{Key: "$lookup", Value: bson.D{
 			{Key: "from", Value: "criteria"},
@@ -593,9 +585,7 @@ func (h *ScoreQueryHandler) CalculateTheoreticalMaxWeightedScoreForCut(ctx conte
 			{Key: "as", Value: "criteria"},
 		}}},
 		{{Key: "$unwind", Value: "$criteria"}},
-	}
-
-	cursor, err := h.db.Collection("rounds").Aggregate(ctx, pipeline)
+	})
 	if err != nil {
 		return 0, fmt.Errorf("failed to aggregate rounds: %w", err)
 	}
@@ -604,28 +594,19 @@ func (h *ScoreQueryHandler) CalculateTheoreticalMaxWeightedScoreForCut(ctx conte
 	var totalMax float64
 	for cursor.Next(ctx) {
 		var result struct {
-			Weight   float64 `bson:"weight"`
+			ID       primitive.ObjectID `bson:"_id"`
+			Weight   float64            `bson:"weight"`
 			Criteria struct {
 				MaxScore float64 `bson:"max_score"`
 				Weight   float64 `bson:"weight"`
 			} `bson:"criteria"`
 		}
-
 		if err := cursor.Decode(&result); err != nil {
 			return 0, fmt.Errorf("failed to decode round: %w", err)
 		}
-
-		// For cut view: max_score × (criteria_weight/100) × (round_weight/100) × num_judges
-		// Round weight IS applied because cuts contain multiple rounds
-		contribution := result.Criteria.MaxScore * (result.Criteria.Weight / 100) * (result.Weight / 100) * float64(judgeCount)
-		totalMax += contribution
+		totalMax += result.Criteria.MaxScore * (result.Criteria.Weight / 100) * (result.Weight / 100) * panelFor(panels, all, result.ID)
 	}
-
-	if err := cursor.Err(); err != nil {
-		return 0, fmt.Errorf("cursor error: %w", err)
-	}
-
-	return totalMax, nil
+	return totalMax, cursor.Err()
 }
 
 // GetScoresForCrossTab returns scores grouped by contestant and judge for a specific round

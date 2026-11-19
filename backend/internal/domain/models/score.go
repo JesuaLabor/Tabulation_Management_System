@@ -38,8 +38,11 @@ type ScoreAggregate struct {
 	AverageScore   float64            `json:"average_score" bson:"average_score"`
 	// RoundWeight    float64            `json:"round_weight,omitempty" bson:"round_weight,omitempty"`
 	Rank   int    `json:"rank,omitempty" bson:"rank,omitempty"`
-	IsTied bool   `json:"is_tied,omitempty" bson:"is_tied,omitempty"` // True if score is tied with cut-off
-	Status string `json:"status,omitempty" bson:"status,omitempty"`   // "Advanced", "Eliminated", "Waitlist"
+	IsTied bool   `json:"is_tied,omitempty" bson:"is_tied,omitempty"` // still tied after the tie-break rules
+	// TieBreak explains how a tie on the total was settled, or that it could not be.
+	TieBreak         string `json:"tie_break,omitempty" bson:"-"`
+	ContestantStatus string `json:"contestant_status,omitempty" bson:"contestant_status,omitempty"`
+	Status           string `json:"status,omitempty" bson:"status,omitempty"` // "Advanced", "Eliminated", "Waitlist"
 }
 
 // ScoreReportResponse wraps score results with metadata like max possible score

@@ -5,12 +5,19 @@ import (
 	"fmt"
 	"net/http"
 	"sync"
+	"time"
 )
 
 const (
 	EventScoresUpdated      = "scores_updated"
 	EventRoundStatusChanged = "round_status_changed"
+	EventProjectorUpdated   = "projector_updated"
+	EventBrandingUpdated    = "branding_updated"
+	EventDataReplaced       = "data_replaced"
 )
+
+// A comment line every so often keeps proxies and browsers from treating a quiet stream as dead.
+const sseHeartbeat = 20 * time.Second
 
 type sseClient struct {
 	ch chan string
@@ -43,6 +50,9 @@ func (h *SSEHub) unsubscribe(c *sseClient) {
 
 // Broadcast sends an event payload to all connected SSE clients.
 func (h *SSEHub) Broadcast(event string, payload interface{}) {
+	if h == nil {
+		return
+	}
 	data, err := json.Marshal(payload)
 	if err != nil {
 		return
@@ -73,12 +83,21 @@ func (h *SSEHub) ServeSSE(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Connection", "keep-alive")
 	w.Header().Set("X-Accel-Buffering", "no")
 
+	// The server's WriteTimeout would otherwise cut the stream at the first event sent after it
+	// expires; a stream has no natural end, so it gets no write deadline.
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Time{})
+
 	client := h.subscribe()
 	defer h.unsubscribe(client)
 
-	// Send an initial heartbeat so the client knows the stream is live
-	fmt.Fprint(w, ": connected\n\n")
+	// Tell the browser how soon to reconnect, and that the stream is live.
+	if _, err := fmt.Fprint(w, "retry: 3000\n: connected\n\n"); err != nil {
+		return
+	}
 	flusher.Flush()
+
+	heartbeat := time.NewTicker(sseHeartbeat)
+	defer heartbeat.Stop()
 
 	for {
 		select {
@@ -86,7 +105,14 @@ func (h *SSEHub) ServeSSE(w http.ResponseWriter, r *http.Request) {
 			if !ok {
 				return
 			}
-			fmt.Fprint(w, msg)
+			if _, err := fmt.Fprint(w, msg); err != nil {
+				return
+			}
+			flusher.Flush()
+		case <-heartbeat.C:
+			if _, err := fmt.Fprint(w, ": ping\n\n"); err != nil {
+				return
+			}
 			flusher.Flush()
 		case <-r.Context().Done():
 			return

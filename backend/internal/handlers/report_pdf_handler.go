@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"pageant-tabulation/internal/cqrs/queries"
-	"pageant-tabulation/internal/domain/models"
 
 	"github.com/jung-kurt/gofpdf"
 	"go.mongodb.org/mongo-driver/bson"
@@ -48,7 +47,7 @@ func NewReportPDFHandler(
 // Helper: Add Official Header
 func (h *ReportPDFHandler) addOfficialHeader(pdf *gofpdf.Fpdf, title string, r *http.Request) {
 	// Fetch active branding
-	eventName := "Pageant Tabulation System"
+	eventName := "ARIHU Tabulation Solutions"
 	brand, err := h.branding.GetActiveBranding(r.Context())
 
 	// Logo handling
@@ -194,22 +193,6 @@ func (h *ReportPDFHandler) addVerificationFooter(pdf *gofpdf.Fpdf) {
 	pdf.CellFormat(0, 5, "This document is electronically generated and digitally signed. Any unauthorized alteration renders this record void.", "", 1, "C", false, 0, "")
 }
 
-func filterScoresByCategory(scores []*models.ScoreAggregate, category string) []*models.ScoreAggregate {
-	if category == "" || category == "All" {
-		return scores
-	}
-	var filtered []*models.ScoreAggregate
-	for _, s := range scores {
-		if strings.EqualFold(s.Category, category) {
-			filtered = append(filtered, s)
-		}
-	}
-	for i, s := range filtered {
-		s.Rank = i + 1
-	}
-	return filtered
-}
-
 func (h *ReportPDFHandler) GenerateTotalScoresPDF(w http.ResponseWriter, r *http.Request) {
 	scores, err := h.queries.GetTotalScoresByContestant(r.Context())
 	if err != nil {
@@ -218,7 +201,11 @@ func (h *ReportPDFHandler) GenerateTotalScoresPDF(w http.ResponseWriter, r *http
 	}
 
 	category := r.URL.Query().Get("category")
-	scores = filterScoresByCategory(scores, category)
+	scores, err = h.queries.FilterByCategory(r.Context(), scores, category, queries.GroupOverall)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 
 	pdf := gofpdf.New("P", "mm", "A4", "")
 	pdf.AliasNbPages("{nb}")
@@ -326,7 +313,11 @@ func (h *ReportPDFHandler) GenerateRoundScoresPDF(w http.ResponseWriter, r *http
 	}
 
 	category := r.URL.Query().Get("category")
-	scores = filterScoresByCategory(scores, category)
+	scores, err = h.queries.FilterByCategory(r.Context(), scores, category, queries.GroupByRound)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 	if category != "" && category != "All" {
 		title = fmt.Sprintf("%s (%s DIVISION)", title, strings.ToUpper(category))
 	}
@@ -586,7 +577,11 @@ func (h *ReportPDFHandler) GenerateCutScoresPDF(w http.ResponseWriter, r *http.R
 	}
 
 	category := r.URL.Query().Get("category")
-	scores = filterScoresByCategory(scores, category)
+	scores, err = h.queries.FilterByCategory(r.Context(), scores, category, queries.GroupByCut)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 	if category != "" && category != "All" {
 		title = fmt.Sprintf("%s (%s DIVISION)", title, strings.ToUpper(category))
 	}

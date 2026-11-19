@@ -100,7 +100,7 @@ func (h *ScoreSheetPDFHandler) GenerateBlankScoreSheet(w http.ResponseWriter, r 
 	}
 
 	// Fetch active branding
-	eventName := "Pageant Tabulation System"
+	eventName := "ARIHU Tabulation Solutions"
 	brand, _ := h.branding.GetActiveBranding(r.Context())
 	if brand != nil {
 		eventName = brand.EventName
@@ -293,7 +293,7 @@ func (h *ScoreSheetPDFHandler) GenerateFilledScoreSheet(w http.ResponseWriter, r
 	}
 
 	// Fetch active branding
-	eventName := "Pageant Tabulation System"
+	eventName := "ARIHU Tabulation Solutions"
 	brand, _ := h.branding.GetActiveBranding(r.Context())
 	if brand != nil {
 		eventName = brand.EventName

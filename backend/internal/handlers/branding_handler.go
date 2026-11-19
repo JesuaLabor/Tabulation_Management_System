@@ -15,13 +15,20 @@ import (
 type BrandingHandler struct {
 	commands *commands.BrandingCommandHandler
 	queries  *queries.BrandingQueryHandler
+	hub      *SSEHub
 }
 
-func NewBrandingHandler(cmd *commands.BrandingCommandHandler, qry *queries.BrandingQueryHandler) *BrandingHandler {
+func NewBrandingHandler(cmd *commands.BrandingCommandHandler, qry *queries.BrandingQueryHandler, hub *SSEHub) *BrandingHandler {
 	return &BrandingHandler{
 		commands: cmd,
 		queries:  qry,
+		hub:      hub,
 	}
+}
+
+// changed tells every open screen to reload the active branding.
+func (h *BrandingHandler) changed() {
+	h.hub.Broadcast(EventBrandingUpdated, map[string]interface{}{})
 }
 
 func (h *BrandingHandler) CreateBranding(w http.ResponseWriter, r *http.Request) {
@@ -37,6 +44,7 @@ func (h *BrandingHandler) CreateBranding(w http.ResponseWriter, r *http.Request)
 	}
 
 	w.Header().Set("Content-Type", "application/json")
+	h.changed()
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(branding)
 }
@@ -101,6 +109,7 @@ func (h *BrandingHandler) UpdateBranding(w http.ResponseWriter, r *http.Request)
 	}
 
 	w.Header().Set("Content-Type", "application/json")
+	h.changed()
 	json.NewEncoder(w).Encode(map[string]string{"message": "Branding updated successfully"})
 }
 
@@ -118,6 +127,7 @@ func (h *BrandingHandler) DeleteBranding(w http.ResponseWriter, r *http.Request)
 	}
 
 	w.Header().Set("Content-Type", "application/json")
+	h.changed()
 	json.NewEncoder(w).Encode(map[string]string{"message": "Branding deleted successfully"})
 }
 
@@ -135,5 +145,6 @@ func (h *BrandingHandler) SetActiveBranding(w http.ResponseWriter, r *http.Reque
 	}
 
 	w.Header().Set("Content-Type", "application/json")
+	h.changed()
 	json.NewEncoder(w).Encode(map[string]string{"message": "Branding activated successfully"})
 }

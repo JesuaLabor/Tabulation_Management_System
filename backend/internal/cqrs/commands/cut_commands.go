@@ -14,10 +14,11 @@ import (
 
 type CutCommandHandler struct {
 	collection *mongo.Collection
+	integrity  *Integrity
 }
 
-func NewCutCommandHandler(collection *mongo.Collection) *CutCommandHandler {
-	return &CutCommandHandler{collection: collection}
+func NewCutCommandHandler(collection *mongo.Collection, integrity *Integrity) *CutCommandHandler {
+	return &CutCommandHandler{collection: collection, integrity: integrity}
 }
 
 func (h *CutCommandHandler) CreateCut(ctx context.Context, cut *models.Cut) error {
@@ -58,6 +59,12 @@ func (h *CutCommandHandler) UpdateCut(ctx context.Context, id primitive.ObjectID
 }
 
 func (h *CutCommandHandler) DeleteCut(ctx context.Context, id primitive.ObjectID) error {
+	if h.integrity != nil {
+		if err := h.integrity.UnlinkCut(ctx, id); err != nil {
+			return err
+		}
+	}
+
 	result, err := h.collection.DeleteOne(ctx, bson.M{"_id": id})
 	if err != nil {
 		return fmt.Errorf("failed to delete cut: %w", err)

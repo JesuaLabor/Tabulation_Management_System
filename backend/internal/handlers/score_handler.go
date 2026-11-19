@@ -41,7 +41,7 @@ func (h *ScoreHandler) CreateScore(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.commands.CreateScore(r.Context(), &score); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		writeError(w, err)
 		return
 	}
 
@@ -142,9 +142,26 @@ func (h *ScoreHandler) UpdateScore(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.commands.UpdateScore(r.Context(), id, &score); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+	judgeID, ok := middleware.GetJudgeIDFromContext(r.Context())
+	if !ok {
+		http.Error(w, "Only judges can change scores", http.StatusForbidden)
 		return
+	}
+
+	if err := h.commands.UpdateScore(r.Context(), id, judgeID, &score); err != nil {
+		if err.Error() == "score not found" {
+			http.Error(w, err.Error(), http.StatusNotFound)
+			return
+		}
+		writeError(w, err)
+		return
+	}
+
+	if h.hub != nil {
+		h.hub.Broadcast(EventScoresUpdated, map[string]interface{}{
+			"contestant_id": score.ContestantID.Hex(),
+			"round_id":      score.RoundID.Hex(),
+		})
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -191,10 +208,14 @@ func (h *ScoreHandler) GetTotalScores(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	results = filterAndRerankByCategory(results, r.URL.Query().Get("category"))
+	results, err = h.queries.FilterByCategory(r.Context(), results, r.URL.Query().Get("category"), queries.GroupOverall)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 
 	// Calculate theoretical maximum weighted score
-	maxScore, err := h.queries.CalculateTheoreticalMaxWeightedScore(r.Context())
+	maxScore, err := h.queries.CalculateTheoreticalMaxWeightedScore(r.Context(), r.URL.Query().Get("category"))
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -278,7 +299,11 @@ func (h *ScoreHandler) GetRoundReport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	results = filterAndRerankByCategory(results, r.URL.Query().Get("category"))
+	results, err = h.queries.FilterByCategory(r.Context(), results, r.URL.Query().Get("category"), queries.GroupByRound)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 
 	// Calculate theoretical maximum weighted score for the specific round (or all rounds if no filter)
 	maxScore, err := h.queries.CalculateTheoreticalMaxWeightedScoreForRound(r.Context(), roundID)
@@ -315,7 +340,11 @@ func (h *ScoreHandler) GetCutReport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	results = filterAndRerankByCategory(results, r.URL.Query().Get("category"))
+	results, err = h.queries.FilterByCategory(r.Context(), results, r.URL.Query().Get("category"), queries.GroupByCut)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 
 	// Calculate theoretical maximum weighted score for the specific cut (or all cuts if no filter)
 	maxScore, err := h.queries.CalculateTheoreticalMaxWeightedScoreForCut(r.Context(), cutID)

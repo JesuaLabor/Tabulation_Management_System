@@ -72,7 +72,7 @@ func (h *ContestantHandler) GetAllContestants(w http.ResponseWriter, r *http.Req
 	var err error
 
 	// Check if user is a judge
-	_, isJudge := middleware.GetJudgeIDFromContext(r.Context())
+	judgeID, isJudge := middleware.GetJudgeIDFromContext(r.Context())
 
 	// Filter by search term if provided
 	if searchTerm != "" {
@@ -92,6 +92,13 @@ func (h *ContestantHandler) GetAllContestants(w http.ResponseWriter, r *http.Req
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
+	}
+
+	if isJudge {
+		if contestants, err = h.queries.ForJudge(r.Context(), judgeID, contestants); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
 	}
 
 	// Filter by category if specified
@@ -147,7 +154,7 @@ func (h *ContestantHandler) DeleteContestant(w http.ResponseWriter, r *http.Requ
 	}
 
 	if err := h.commands.DeleteContestant(r.Context(), id); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		writeError(w, err)
 		return
 	}
 

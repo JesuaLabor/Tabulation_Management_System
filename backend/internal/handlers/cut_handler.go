@@ -108,7 +108,7 @@ func (h *CutHandler) DeleteCut(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.commands.DeleteCut(r.Context(), id); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		writeError(w, err)
 		return
 	}
 

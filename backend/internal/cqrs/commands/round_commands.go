@@ -14,10 +14,11 @@ import (
 
 type RoundCommandHandler struct {
 	collection *mongo.Collection
+	integrity  *Integrity
 }
 
-func NewRoundCommandHandler(collection *mongo.Collection) *RoundCommandHandler {
-	return &RoundCommandHandler{collection: collection}
+func NewRoundCommandHandler(collection *mongo.Collection, integrity *Integrity) *RoundCommandHandler {
+	return &RoundCommandHandler{collection: collection, integrity: integrity}
 }
 
 func (h *RoundCommandHandler) CreateRound(ctx context.Context, round *models.Round) error {
@@ -54,6 +55,7 @@ func (h *RoundCommandHandler) UpdateRound(ctx context.Context, id primitive.Obje
 			"cut_id":           round.CutID,
 			"is_locked":        round.IsLocked,
 			"tiebreaker_rule":  round.TiebreakerRule,
+			"division":         round.Division,
 			"updated_at":       round.UpdatedAt,
 		},
 	}
@@ -98,7 +100,19 @@ func (h *RoundCommandHandler) UnlockRound(ctx context.Context, id primitive.Obje
 	return nil
 }
 
+// DeleteRound refuses when the round has scores; otherwise it also removes the round's criteria
+// and judge assignments so nothing is left pointing at a missing round.
 func (h *RoundCommandHandler) DeleteRound(ctx context.Context, id primitive.ObjectID) error {
+	if h.integrity != nil {
+		n, err := h.integrity.ScoresForRound(ctx, id)
+		if err != nil {
+			return err
+		}
+		if n > 0 {
+			return conflict("Judges have already submitted %s in this round, so deleting it would change the results.", plural(n, "score", "scores"))
+		}
+	}
+
 	result, err := h.collection.DeleteOne(ctx, bson.M{"_id": id})
 	if err != nil {
 		return fmt.Errorf("failed to delete round: %w", err)
@@ -108,5 +122,8 @@ func (h *RoundCommandHandler) DeleteRound(ctx context.Context, id primitive.Obje
 		return fmt.Errorf("round not found")
 	}
 
+	if h.integrity != nil {
+		return h.integrity.RemoveRoundDependents(ctx, id)
+	}
 	return nil
 }

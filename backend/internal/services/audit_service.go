@@ -13,10 +13,11 @@ import (
 
 type AuditService struct {
 	collection *mongo.Collection
+	db         *mongo.Database
 }
 
 func NewAuditService(collection *mongo.Collection) *AuditService {
-	return &AuditService{collection: collection}
+	return &AuditService{collection: collection, db: collection.Database()}
 }
 
 // LogScoreChange logs score creation or update
