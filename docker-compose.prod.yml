@@ -18,13 +18,20 @@ services:
       dockerfile: Dockerfile
     container_name: pageant-backend
     restart: unless-stopped
+    # Reachable from this machine only; everyone else goes through nginx, so client addresses
+    # in X-Forwarded-For can be trusted (TRUST_PROXY) for sign-in limits and the audit trail.
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     environment:
       MONGO_URI: mongodb://mongodb:27017
       DB_NAME: pageant_tabulation
       PORT: 8080
-      ADMIN_KEY: admin-secret-key
+      # Put a long random key in a .env file next to this file: ADMIN_KEY=...
+      ADMIN_KEY: ${ADMIN_KEY:?Set ADMIN_KEY in a .env file next to docker-compose.yml}
+      TRUST_PROXY: "true"
+      BACKUP_DIR: /backups
+    volumes:
+      - backups:/backups
     depends_on:
       - mongodb
     networks:
@@ -46,6 +53,7 @@ services:
 
 volumes:
   mongodb_data:
+  backups:
 
 networks:
   pageant-network:

@@ -1,0 +1,20 @@
+# Render Blueprint for the free online demo of the API (see DEPLOY_FREE.md).
+services:
+  - type: web
+    name: arihu-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health/live
+    envVars:
+      - key: MONGO_URI
+        sync: false # paste the MongoDB Atlas connection string in the Render dashboard
+      - key: DB_NAME
+        value: arihu_demo
+      - key: ADMIN_KEY
+        generateValue: true
+      - key: ALLOWED_ORIGINS
+        sync: false # the Vercel address, e.g. https://arihu.vercel.app
+      - key: TRUST_PROXY
+        value: "true"

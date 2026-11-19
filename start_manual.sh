@@ -1,5 +1,14 @@
 #!/bin/bash
 
+# The admin key: from the environment, or the one start_local.sh keeps in .admin-key.
+if [ -z "$ADMIN_KEY" ] && [ -s .admin-key ]; then
+  ADMIN_KEY="$(cat .admin-key)"
+fi
+if [ -z "$ADMIN_KEY" ]; then
+  echo "Set ADMIN_KEY first, for example: ADMIN_KEY=\"$(head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24)\" ./start_manual.sh"
+  exit 1
+fi
+
 # Stop existing containers
 echo "Stopping existing containers..."
 docker rm -f pageant-mongodb pageant-backend pageant-nginx 2>/dev/null
@@ -31,11 +40,12 @@ docker run -d \
   --name pageant-backend \
   --network pageant-network \
   --restart unless-stopped \
-  -p 8080:8080 \
+  -p 127.0.0.1:8080:8080 \
   -e MONGO_URI=mongodb://pageant-mongodb:27017 \
   -e DB_NAME=pageant_tabulation \
   -e PORT=8080 \
-  -e ADMIN_KEY=admin-secret-key \
+  -e ADMIN_KEY="$ADMIN_KEY" \
+  -e TRUST_PROXY=true \
   pageant-backend
 
 # Build Nginx (Frontend + Nginx)
