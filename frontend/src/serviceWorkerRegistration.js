@@ -1,5 +1,5 @@
 /**
- * Service Worker Registration for Tabulation Management System PWA
+ * Service Worker Registration for ARIHU Tabulation Solutions PWA
  */
 
 const isLocalhost = Boolean(

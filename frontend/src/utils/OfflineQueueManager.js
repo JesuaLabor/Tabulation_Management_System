@@ -113,14 +113,12 @@ class OfflineQueueManager {
         }
     }
 
-    // Handle online event
+    // Handle online event. The page that owns the queue uploads it (it has the API calls and the
+    // judge's key); this only records the state.
     handleOnline() {
         console.log('Network connection restored');
         this.isOnline = true;
         this.updateSyncStatus();
-
-        // Attempt to sync queue
-        this.syncQueue();
     }
 
     // Handle offline event
@@ -132,6 +130,11 @@ class OfflineQueueManager {
 
     // Sync all pending items
     async syncQueue(apiFunction) {
+        // Without an upload function nothing can be sent, so nothing may leave the queue.
+        if (typeof apiFunction !== 'function') {
+            return { success: false, synced: 0, failed: 0, message: 'No upload function' };
+        }
+
         if (this.syncInProgress) {
             console.log('Sync already in progress');
             return { success: false, message: 'Sync in progress' };
@@ -156,10 +159,7 @@ class OfflineQueueManager {
 
         for (const item of pendingItems) {
             try {
-                // Call the provided API function
-                if (apiFunction) {
-                    await apiFunction(item.data);
-                }
+                await apiFunction(item.data);
 
                 // Success - remove from queue
                 this.removeFromQueue(item.id);

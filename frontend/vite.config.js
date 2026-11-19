@@ -14,11 +14,16 @@ export default defineConfig({
     },
   },
   server: {
+    // Listen on the LAN so judges' phones can reach the dev server.
+    host: true,
     port: 3000,
     proxy: {
       '/api': {
-        target: 'http://localhost:8080',
+        target: process.env.API_PROXY_TARGET || 'http://localhost:8081',
         changeOrigin: true,
+        // Pass each device's address on, so sign-in limits and the audit trail see the phone,
+        // not this proxy.
+        xfwd: true,
       },
     },
   },

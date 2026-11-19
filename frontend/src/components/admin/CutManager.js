@@ -1,350 +1,391 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link2, Pencil, Plus, Scale, Scissors, Trash2, Unlink } from 'lucide-react';
 import { adminAPI } from '../../services/api';
-import './AdminStyles.css';
+import { errorMessage } from '../../utils/download';
+import {
+  Badge,
+  Button,
+  Card,
+  CardHeader,
+  Drawer,
+  EmptyState,
+  ErrorState,
+  Field,
+  IconButton,
+  Input,
+  Meter,
+  PageHeader,
+  Select,
+  SkeletonList,
+  Textarea,
+  useConfirm,
+  useToast,
+} from '../ui';
+import { useAdmin } from './AdminContext';
+import { isFullWeight, sumWeights } from './nav';
+import { evenWeights, roundTone, normalizeRoundStatus, toRoundPayload } from './status';
+import { WeightInput } from './WeightInput';
+import './admin.css';
 
-function CutManager({ showConfirm }) {
+const EMPTY_FORM = { name: '', count: 10, description: '' };
+
+function Funnel({ total, cuts }) {
+  const rows = [{ id: 'all', label: 'All contestants', value: total }, ...cuts.map((c) => ({ id: c.id, label: c.name, value: c.count }))];
+  const max = Math.max(1, ...rows.map((r) => r.value || 0));
+  return (
+    <Card>
+      <CardHeader title="Advancement funnel" description="How the field narrows from one cut to the next." />
+      <ol className="adm-funnel">
+        {rows.map((row) => (
+          <li key={row.id} className="adm-funnel__row">
+            <span className="adm-funnel__label" title={row.label}>{row.label}</span>
+            <span className="adm-funnel__track" aria-hidden="true">
+              <span className="adm-funnel__bar" style={{ width: `${Math.max(2, ((row.value || 0) / max) * 100)}%` }} />
+            </span>
+            <span className="adm-funnel__value">{row.id === 'all' ? row.value : `Top ${row.value}`}</span>
+          </li>
+        ))}
+      </ol>
+      {cuts.some((c) => c.count > total) && total > 0 && (
+        <p className="adm-form__note adm-form__note--warning">
+          A cut advances more contestants than are registered ({total}).
+        </p>
+      )}
+    </Card>
+  );
+}
+
+function CutManager() {
+  const { setup, refreshSetup } = useAdmin();
+  const toast = useToast();
+  const confirm = useConfirm();
+
   const [cuts, setCuts] = useState([]);
   const [rounds, setRounds] = useState([]);
-  const [showForm, setShowForm] = useState(false);
-  const [editingId, setEditingId] = useState(null);
-  const [deleteConfirmationId, setDeleteConfirmationId] = useState(null);
-  const [error, setError] = useState('');
-  const [formData, setFormData] = useState({
-    name: '',
-    description: '',
-    count: 1
-  });
+  const [status, setStatus] = useState('loading');
+  const [busyCut, setBusyCut] = useState(null);
 
-  useEffect(() => {
-    fetchCuts();
-    fetchRounds();
-  }, []);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [initialForm, setInitialForm] = useState(EMPTY_FORM);
+  const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
 
-  const fetchCuts = async () => {
+  const load = useCallback(async () => {
     try {
-      const response = await adminAPI.getCuts();
-      setCuts(response.data || []);
+      const [cutsRes, roundsRes] = await Promise.all([adminAPI.getCuts(), adminAPI.getRounds()]);
+      setCuts(cutsRes.data || []);
+      setRounds((roundsRes.data || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0)));
+      setStatus('ready');
     } catch (error) {
       console.error('Error fetching cuts:', error);
+      setStatus('error');
     }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const orderedCuts = useMemo(
+    () => [...cuts].sort((a, b) => (b.count || 0) - (a.count || 0) || a.name.localeCompare(b.name)),
+    [cuts],
+  );
+
+  const cutIds = useMemo(() => new Set(cuts.map((c) => c.id)), [cuts]);
+  const unassignedRounds = rounds.filter((r) => !r.cut_id || !cutIds.has(r.cut_id));
+  const totalContestants = setup.contestants.length;
+
+  const afterChange = () => {
+    load();
+    refreshSetup();
   };
 
-  const fetchRounds = async () => {
+  const updateRound = (round, overrides) => adminAPI.updateRound(round.id, toRoundPayload(round, overrides));
+
+  const handleWeight = async (round, weight) => {
     try {
-      const response = await adminAPI.getRounds();
-      setRounds(response.data || []);
+      await updateRound(round, { weight });
+      afterChange();
     } catch (error) {
-      console.error('Error fetching rounds:', error);
+      toast.error(await errorMessage(error, `Could not update ${round.name}.`));
+      load();
     }
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
+  const handleLink = async (cut, roundId) => {
+    const round = rounds.find((r) => r.id === roundId);
+    if (!round) return;
+    setBusyCut(cut.id);
     try {
-      if (editingId) {
-        await adminAPI.updateCut(editingId, formData);
-      } else {
-        await adminAPI.createCut(formData);
-      }
-      resetForm();
-      fetchCuts();
+      await updateRound(round, { cut_id: cut.id });
+      toast.success(`Linked ${round.name} to ${cut.name}.`);
+      afterChange();
     } catch (error) {
-      const errorMessage = error.response?.data || error.message;
-      setError('Failed to save cut: ' + errorMessage);
+      toast.error(await errorMessage(error, 'Could not link the round.'));
+    } finally {
+      setBusyCut(null);
     }
   };
 
-  const handleEdit = (cut) => {
-    setFormData({
-      name: cut.name,
-      description: cut.description || '',
-      count: cut.count
+  const handleUnlink = async (cut, round) => {
+    const ok = await confirm({
+      title: `Unlink ${round.name}?`,
+      message: `It will no longer count toward ${cut.name}. The round and its scores are kept.`,
+      confirmLabel: 'Unlink round',
     });
-    setEditingId(cut.id);
-    setShowForm(true);
-  };
-
-  const handleRoundWeightUpdate = async (round, newWeight) => {
-    const weightVal = parseFloat(newWeight);
-    if (isNaN(weightVal) || round.weight === weightVal) return;
-
+    if (!ok) return;
     try {
-      await adminAPI.updateRound(round.id, { ...round, weight: weightVal });
-      fetchRounds();
+      await updateRound(round, { cut_id: null });
+      toast.success(`Unlinked ${round.name}.`);
+      afterChange();
     } catch (error) {
-      alert('Failed to update round weight: ' + error.message);
+      toast.error(await errorMessage(error, 'Could not unlink the round.'));
     }
   };
 
-  const handleUnlinkRound = async (round) => {
-    const unlinkAction = async () => {
-      try {
-        await adminAPI.updateRound(round.id, { ...round, cut_id: null });
-        fetchRounds();
-      } catch (error) {
-        alert('Failed to unlink round: ' + error.message);
+  const handleSplitEvenly = async (cut, linked) => {
+    const weights = evenWeights(linked.length);
+    setBusyCut(cut.id);
+    const results = await Promise.allSettled(linked.map((round, i) => updateRound(round, { weight: weights[i] })));
+    setBusyCut(null);
+    const failed = results.filter((r) => r.status === 'rejected').length;
+    if (failed) toast.error(`${failed} round weight${failed === 1 ? '' : 's'} could not be updated.`);
+    else toast.success(`Split ${cut.name} evenly across ${linked.length} round${linked.length === 1 ? '' : 's'}.`);
+    afterChange();
+  };
+
+  const handleDelete = async (cut) => {
+    const linked = rounds.filter((r) => r.cut_id === cut.id);
+    const ok = await confirm({
+      title: `Delete ${cut.name}?`,
+      message: linked.length
+        ? `Its ${linked.length} linked round${linked.length === 1 ? '' : 's'} will be unlinked first. The rounds and their scores are kept.`
+        : 'This cut has no linked rounds. This can’t be undone.',
+      confirmLabel: 'Delete cut',
+      tone: 'danger',
+      requireText: linked.length ? cut.name : undefined,
+    });
+    if (!ok) return;
+    setBusyCut(cut.id);
+    try {
+      const results = await Promise.allSettled(linked.map((round) => updateRound(round, { cut_id: null })));
+      if (results.some((r) => r.status === 'rejected')) {
+        toast.error('Some rounds could not be unlinked, so the cut was not deleted. Try again.');
+        afterChange();
+        return;
       }
-    };
-
-    if (showConfirm) {
-      showConfirm(
-        'Unlink Round',
-        `Are you sure you want to remove round "${round.name}" from this cut?`,
-        unlinkAction
-      );
-    } else if (window.confirm(`Are you sure you want to remove round "${round.name}" from this cut?`)) {
-      unlinkAction();
-    }
-  };
-
-  const confirmDelete = async () => {
-    if (!deleteConfirmationId) return;
-    try {
-      await adminAPI.deleteCut(deleteConfirmationId);
-      setDeleteConfirmationId(null);
-      fetchCuts();
+      await adminAPI.deleteCut(cut.id);
+      toast.success(`Deleted ${cut.name}.`);
+      if (editing?.id === cut.id) setDrawerOpen(false);
+      afterChange();
     } catch (error) {
-      alert('Error deleting cut: ' + error.message);
+      toast.error(await errorMessage(error, 'Could not delete the cut.'));
+    } finally {
+      setBusyCut(null);
     }
   };
 
-  const resetForm = () => {
-    setFormData({ name: '', description: '', count: 1 });
-    setEditingId(null);
-    setShowForm(false);
-    setError('');
+  const openCreate = () => {
+    setEditing(null);
+    setForm(EMPTY_FORM);
+    setInitialForm(EMPTY_FORM);
+    setErrors({});
+    setDrawerOpen(true);
+  };
+
+  const openEdit = (cut) => {
+    const values = { name: cut.name || '', count: cut.count ?? 1, description: cut.description || '' };
+    setEditing(cut);
+    setForm(values);
+    setInitialForm(values);
+    setErrors({});
+    setDrawerOpen(true);
+  };
+
+  const dirty = drawerOpen && JSON.stringify(form) !== JSON.stringify(initialForm);
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    const nextErrors = {};
+    if (!form.name.trim()) nextErrors.name = 'Give the cut a name, such as “Top 15”.';
+    const count = Number(form.count);
+    if (!Number.isInteger(count) || count < 1) nextErrors.count = 'Use a whole number of 1 or more.';
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
+
+    const payload = { name: form.name.trim(), count, description: form.description.trim() };
+    setSaving(true);
+    try {
+      if (editing) await adminAPI.updateCut(editing.id, payload);
+      else await adminAPI.createCut(payload);
+      toast.success(editing ? `Saved ${payload.name}.` : `Created ${payload.name}.`);
+      setDrawerOpen(false);
+      setEditing(null);
+      afterChange();
+    } catch (error) {
+      toast.error(await errorMessage(error, 'Could not save the cut.'));
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
-    <div className="contestant-manager-layout">
-      {/* Controls Header */}
-      <div className="controls-row">
-        <div>
-          <h2 style={{ color: 'white', margin: 0, fontSize: '1.8rem' }}>Cut Management</h2>
-          <p style={{ color: '#94a3b8', fontSize: '0.9rem', margin: '5px 0 0' }}>Manage contestant elimination and stage advancement.</p>
-        </div>
+    <div className="adm-section">
+      <PageHeader
+        title="Cuts"
+        description="Elimination stages. Each cut advances its top contestants, and the rounds linked to a cut must weigh 100% in total."
+        actions={<Button variant="primary" icon={Plus} onClick={openCreate}>New cut</Button>}
+      />
 
-        <button className="add-btn" onClick={() => { resetForm(); setShowForm(true); }}>
-          <span style={{ fontSize: '1.2rem' }}>✂️</span>
-          New Cut Rule
-        </button>
-      </div>
+      {status === 'loading' ? (
+        <SkeletonList rows={3} height={140} />
+      ) : status === 'error' ? (
+        <ErrorState onRetry={() => { setStatus('loading'); load(); }} />
+      ) : cuts.length === 0 ? (
+        <EmptyState
+          icon={Scissors}
+          title="No cuts yet"
+          description="A cut decides how many contestants advance, for example Top 15, then Top 5. Link rounds to it to decide how its ranking is calculated."
+          action={<Button variant="primary" icon={Plus} onClick={openCreate}>New cut</Button>}
+        />
+      ) : (
+        <div className="adm-stack">
+          <Funnel total={totalContestants} cuts={orderedCuts} />
 
-      {/* Grid of Cuts */}
-      <div className="contestants-grid">
-        {/* Add New Card */}
-        <div className="contestant-card-modern add-contestant-card" onClick={() => { resetForm(); setShowForm(true); }}>
-          <div className="plus-icon-circle">✂️</div>
-          <span>Define New Cut</span>
-        </div>
-
-        {cuts.map((cut) => {
-          const linkedRounds = rounds.filter(r => r.cut_id === cut.id);
-          const totalWeight = linkedRounds.reduce((sum, r) => sum + (r.weight || 0), 0);
-          const isWeightValid = Math.abs(totalWeight - 100) < 0.01;
-          const weightStatusColor = isWeightValid ? '#10b981' : (totalWeight > 0 ? '#f59e0b' : '#64748b');
-
-          return (
-            <div key={cut.id} className="cut-card-premium">
-              <div className="cut-header-row">
-                <div className="cut-title-group">
-                  <h3>{cut.name}</h3>
-                  <div className="cut-subtitle">{cut.description || 'Rules for stage advancement'}</div>
-                </div>
-                <div className="advance-pill">{cut.count} Advance</div>
-              </div>
-
-              <div className="weight-summary-section">
-                <div className="weight-label-row">
-                  <span className="weight-title">Combined Weighting</span>
-                  <span className="weight-percentage" style={{ color: weightStatusColor }}>
-                    {totalWeight.toFixed(1)}%
-                  </span>
-                </div>
-
-                <div className="weight-meter-track">
-                  <div
-                    className="weight-meter-fill"
-                    style={{
-                      width: `${Math.min(totalWeight, 100)}%`,
-                      backgroundColor: weightStatusColor,
-                      boxShadow: totalWeight > 0 ? `0 0 10px ${weightStatusColor}44` : 'none'
-                    }}
+          <div className="adm-card-grid">
+            {orderedCuts.map((cut) => {
+              const linked = rounds.filter((r) => r.cut_id === cut.id);
+              const total = sumWeights(linked);
+              const complete = isFullWeight(total);
+              return (
+                <Card key={cut.id} className="adm-cut-card" aria-labelledby={`cut-${cut.id}-title`}>
+                  <CardHeader
+                    id={`cut-${cut.id}-title`}
+                    as="h2"
+                    title={cut.name}
+                    description={cut.description || 'No description'}
+                    actions={<Badge tone="neutral">Top {cut.count}</Badge>}
                   />
-                </div>
 
-                <div className="rounds-stack">
-                  {linkedRounds.length === 0 ? (
-                    <div style={{ textAlign: 'center', padding: '10px', color: 'var(--text-secondary)', fontSize: '0.8rem', fontStyle: 'italic' }}>
-                      No rounds linked yet
-                    </div>
+                  <Meter
+                    label="Round weights"
+                    value={total}
+                    target={linked.length ? 100 : undefined}
+                    tone={linked.length ? undefined : 'accent'}
+                    valueText={`${Math.round(total * 100) / 100}% of 100%`}
+                  />
+
+                  {linked.length === 0 ? (
+                    <p className="adm-muted adm-cut-card__empty">No rounds linked. Link the rounds whose scores decide this cut.</p>
                   ) : (
-                    linkedRounds.map(r => (
-                      <div key={r.id} className="round-weight-row">
-                        <div className="round-info-cell">
-                          <button onClick={() => handleUnlinkRound(r)} className="unlink-btn-tiny" title="Unlink Round">✕</button>
-                          <span className="round-name-text">{r.name}</span>
-                        </div>
-                        <div className="weight-input-container">
-                          <input
-                            type="number"
-                            className="weight-tiny-input"
-                            defaultValue={r.weight || 0}
-                            onBlur={(e) => handleRoundWeightUpdate(r, e.target.value)}
+                    <ul className="adm-weight-list">
+                      {linked.map((round) => (
+                        <li key={round.id} className="adm-weight-list__row">
+                          <div className="adm-weight-list__name">
+                            <span>{round.name}</span>
+                            <Badge tone={roundTone(round.status)}>{normalizeRoundStatus(round.status)}</Badge>
+                          </div>
+                          <WeightInput
+                            value={round.weight || 0}
+                            label={`Weight of ${round.name} in ${cut.name}`}
+                            onCommit={(weight) => handleWeight(round, weight)}
+                            onInvalid={(message) => toast.warning(message)}
                           />
-                          <span className="weight-pct-sign">%</span>
-                        </div>
-                      </div>
-                    ))
+                          <IconButton icon={Unlink} label={`Unlink ${round.name}`} size="sm" onClick={() => handleUnlink(cut, round)} />
+                        </li>
+                      ))}
+                    </ul>
                   )}
-                </div>
 
-                {!isWeightValid && linkedRounds.length > 0 && (
-                  <div style={{ marginTop: '12px', fontSize: '0.75rem', color: '#ef4444', display: 'flex', alignItems: 'center', gap: '5px', fontWeight: 600 }}>
-                    <span>⚠️</span> Weights must total 100%
-                  </div>
-                )}
-              </div>
+                  {linked.length > 1 && !complete && (
+                    <Button size="sm" variant="ghost" icon={Scale} onClick={() => handleSplitEvenly(cut, linked)} disabled={busyCut === cut.id}>
+                      Split evenly
+                    </Button>
+                  )}
 
-              <div className="judge-actions-footer">
-                <button onClick={() => handleEdit(cut)} className="btn-premium-action secondary">
-                  ✏️ Edit Rules
-                </button>
-                <button onClick={() => setDeleteConfirmationId(cut.id)} className="btn-premium-action secondary" style={{ color: '#ef4444', flex: '0 0 50px' }}>
-                  🗑️
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Premium Modal */}
-      {showForm && (
-        <div className="premium-modal-overlay">
-          <div className="premium-modal-container" style={{ width: '800px' }}>
-            <button className="modal-close-btn" onClick={resetForm}>✕</button>
-
-            <div className="modal-image-sidebar" style={{ width: '280px' }}>
-              <div style={{ padding: '20px', textAlign: 'center', width: '100%' }}>
-                <div style={{ width: '100px', height: '100px', borderRadius: '30px', background: 'rgba(139, 92, 246, 0.1)', color: 'var(--accent-purple)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '3rem', margin: '0 auto 20px', border: '2px solid rgba(139, 92, 246, 0.2)' }}>
-                  ✂️
-                </div>
-                <h3 style={{ fontSize: '1.5rem', margin: '0' }}>{formData.name || 'New Cut'}</h3>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Advancement Logic</p>
-              </div>
-
-              <div style={{ marginTop: '30px', width: '100%', padding: '0 10px' }}>
-                <div className="info-item">
-                  <label>Rule Definition</label>
-                  <div style={{ background: 'var(--bg-card)', borderRadius: '16px', padding: '15px', border: '1px solid var(--border-color)', marginTop: '8px', boxShadow: '0 4px 12px rgba(0,0,0,0.03)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <span style={{ fontSize: '1.5rem' }}>🏆</span>
-                      <div>
-                        <div style={{ fontWeight: 800, fontSize: '1.1rem' }}>{formData.count}</div>
-                        <div style={{ fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase' }}>Qualifiers</div>
-                      </div>
+                  {unassignedRounds.length > 0 && (
+                    <div className="adm-link-row">
+                      <Link2 size={15} aria-hidden="true" className="adm-muted" />
+                      <label htmlFor={`link-round-${cut.id}`} className="ui-sr-only">Link a round to {cut.name}</label>
+                      <Select
+                        id={`link-round-${cut.id}`}
+                        value=""
+                        disabled={busyCut === cut.id}
+                        onChange={(event) => event.target.value && handleLink(cut, event.target.value)}
+                      >
+                        <option value="">Link a round…</option>
+                        {unassignedRounds.map((round) => (
+                          <option key={round.id} value={round.id}>
+                            {round.name} (Stage {round.order})
+                          </option>
+                        ))}
+                      </Select>
                     </div>
+                  )}
+
+                  <div className="adm-card-footer">
+                    <Button size="sm" icon={Pencil} onClick={() => openEdit(cut)}>Edit</Button>
+                    <Button size="sm" variant="danger-ghost" icon={Trash2} onClick={() => handleDelete(cut)} disabled={busyCut === cut.id}>
+                      Delete
+                    </Button>
                   </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="modal-fields-content">
-              <div className="modal-header-text">
-                <h2>{editingId ? 'Refine Cut Rules' : 'Define Advancement Cut'}</h2>
-                <p>Configure how many contestants move forward and the rules applied.</p>
-              </div>
-
-              <form onSubmit={handleSubmit} style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-                <div className="form-section-header">
-                  <span style={{ fontSize: '1rem' }}>🛡️</span> CORE PARAMETERS
-                </div>
-
-                <div className="premium-field">
-                  <label className="label">Cut Name</label>
-                  <input
-                    type="text"
-                    className="premium-input"
-                    value={formData.name}
-                    onChange={e => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="e.g. Top 15 Semifinalists"
-                    required
-                  />
-                </div>
-
-                <div className="premium-field" style={{ marginTop: '15px' }}>
-                  <label className="label">Number of Qualifiers</label>
-                  <div className="prefix-input-wrapper">
-                    <span className="input-prefix" style={{ fontSize: '1.2rem' }}>#</span>
-                    <input
-                      type="number"
-                      className="premium-input"
-                      value={formData.count}
-                      onChange={e => setFormData({ ...formData, count: parseInt(e.target.value) || 1 })}
-                      min="1"
-                      required
-                    />
-                  </div>
-                  <small style={{ color: '#94a3b8', fontSize: '0.75rem', marginTop: '6px', display: 'block' }}>
-                    The number of top-scoring contestants that will advance under this rule.
-                  </small>
-                </div>
-
-                <div className="form-section-header">
-                  <span style={{ fontSize: '1rem' }}>📝</span> DOCUMENTATION
-                </div>
-
-                <div className="premium-field">
-                  <label className="label">Description & Rules</label>
-                  <textarea
-                    className="premium-input textarea-premium"
-                    value={formData.description}
-                    onChange={e => setFormData({ ...formData, description: e.target.value })}
-                    placeholder="Describe relevant rules for this cut, e.g. 'Standard scores aggregated from preliminaries...'"
-                    rows="4"
-                  />
-                </div>
-
-                <div className="premium-modal-footer">
-                  <div />
-                  <div className="footer-actions-right">
-                    <button type="button" onClick={resetForm} className="btn-premium-cancel">Cancel</button>
-                    <button type="submit" className="btn-premium-save">
-                      {editingId ? '💾 Update Cut' : '✨ Create Cut'}
-                    </button>
-                  </div>
-                </div>
-              </form>
-            </div>
+                </Card>
+              );
+            })}
           </div>
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
-      {deleteConfirmationId && (
-        <div className="premium-modal-overlay">
-          <div className="premium-modal-container" style={{ width: '400px', flexDirection: 'column', padding: '30px', textAlign: 'center' }}>
-            <div style={{ fontSize: '3rem', marginBottom: '15px' }}>⚠️</div>
-            <h3 style={{ margin: '0 0 10px', fontSize: '1.4rem', color: 'var(--text-primary)' }}>Remove Cut Rule</h3>
-            <p style={{ color: 'var(--text-secondary)', marginBottom: '25px', fontSize: '0.95rem', lineHeight: '1.5' }}>
-              Are you sure you want to remove this cut? <br />
-              <span style={{ color: '#ef4444', fontWeight: 600 }}>Rounds linked to this cut will be unlinked.</span>
-            </p>
-            <div style={{ display: 'flex', gap: '15px', justifyContent: 'center' }}>
-              <button onClick={() => setDeleteConfirmationId(null)} className="btn-premium-cancel" style={{ flex: 1 }}>Cancel</button>
-              <button
-                onClick={confirmDelete}
-                className="btn-premium-save"
-                style={{ background: '#ef4444', flex: 1, boxShadow: '0 4px 12px rgba(239, 68, 68, 0.2)' }}
-              >
-                Remove
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <Drawer
+        open={drawerOpen}
+        onClose={() => {
+          setDrawerOpen(false);
+          setEditing(null);
+        }}
+        dirty={dirty}
+        title={editing ? `Edit ${editing.name}` : 'New cut'}
+        description="A cut ranks contestants using its linked rounds and advances the top ones."
+        footer={(requestClose) => (
+          <>
+            <Button onClick={requestClose}>Cancel</Button>
+            <Button type="submit" form="cut-form" variant="primary" loading={saving}>
+              {editing ? 'Save changes' : 'Create cut'}
+            </Button>
+          </>
+        )}
+      >
+        <form id="cut-form" className="adm-form" onSubmit={handleSubmit} noValidate>
+          <Field label="Name" required error={errors.name}>
+            <Input
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              placeholder="e.g. Top 15 semifinalists"
+              data-autofocus
+            />
+          </Field>
+          <Field
+            label="Contestants who advance"
+            required
+            error={errors.count}
+            hint={totalContestants ? `${totalContestants} contestants are registered.` : 'The number of top-ranked contestants who move on.'}
+          >
+            <Input
+              type="number"
+              min="1"
+              step="1"
+              inputMode="numeric"
+              prefix="Top"
+              value={form.count}
+              onChange={(e) => setForm({ ...form, count: e.target.value === '' ? '' : Number(e.target.value) })}
+            />
+          </Field>
+          <Field label="Description" hint="Optional notes, such as which rounds feed this cut.">
+            <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} />
+          </Field>
+        </form>
+      </Drawer>
     </div>
   );
 }

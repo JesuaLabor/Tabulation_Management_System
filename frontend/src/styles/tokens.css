@@ -1,0 +1,223 @@
+/*
+ * Admin design tokens. Scoped to <html data-admin-theme="…"> so the judge,
+ * projector and results views keep their own theming.
+ * Breakpoints (media queries cannot read custom properties):
+ *   sm 640px · md 768px · lg 1024px · xl 1280px
+ */
+
+[data-admin-theme] {
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.125rem;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-full: 999px;
+
+  --sidebar-width: 248px;
+  --sidebar-rail: 68px;
+  --topbar-height: 60px;
+  --content-max: 1360px;
+
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --duration-fast: 120ms;
+  --duration: 200ms;
+
+  /* Accent: overridden at runtime from the active branding's primary colour. */
+  --accent: #8b5cf6;
+  /* The event's own colour. Equal to the accent, except in the Soft theme, where the accent is
+     ink and the event colour is a highlight. Set at runtime too. */
+  --brand: var(--accent);
+  --accent-contrast: #ffffff;
+  --accent-hover: color-mix(in oklab, var(--accent) 88%, black);
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --accent-softer: color-mix(in srgb, var(--accent) 8%, transparent);
+  --focus-ring: 0 0 0 2px var(--surface-1), 0 0 0 4px var(--accent);
+
+  --status-good: #0ca30c;
+  --status-warning: #fab219;
+  --status-serious: #ec835a;
+  --status-critical: #d03b3b;
+
+  font-family: var(--font-sans);
+}
+
+[data-admin-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #0b0d12;
+  --surface-1: #12151c;
+  --surface-2: #181c25;
+  --surface-3: #212633;
+  --overlay: rgba(3, 5, 10, 0.64);
+
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+
+  --text: #eef0f4;
+  --text-2: #a9afbc;
+  --text-3: #858c9b;
+
+  --accent-text: color-mix(in oklab, var(--accent) 62%, white);
+
+  --success: #4ade80;
+  --success-soft: rgba(74, 222, 128, 0.12);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.12);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.12);
+  --danger-solid: #dc2626;
+  --info: #60a5fa;
+  --info-soft: rgba(96, 165, 250, 0.12);
+  --neutral-soft: rgba(255, 255, 255, 0.06);
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-3: 0 24px 64px rgba(0, 0, 0, 0.6);
+
+  --chart-1: #3987e5;
+  --chart-2: #d95926;
+  --chart-3: #199e70;
+  --chart-4: #c98500;
+  --chart-5: #d55181;
+  --chart-6: #008300;
+  --chart-7: #9085e9;
+  --chart-8: #e66767;
+  --chart-other: #5b6170;
+  --chart-grid: #262a33;
+  --chart-axis: #3a3f4b;
+  --chart-neutral: #383835;
+  --chart-track: rgba(255, 255, 255, 0.07);
+}
+
+[data-admin-theme='light'] {
+  color-scheme: light;
+
+  --bg: #f5f6f8;
+  --surface-1: #ffffff;
+  --surface-2: #f3f4f7;
+  --surface-3: #e8ebf0;
+  --overlay: rgba(15, 23, 42, 0.42);
+
+  --border: rgba(15, 23, 42, 0.1);
+  --border-strong: rgba(15, 23, 42, 0.18);
+
+  --text: #0f172a;
+  --text-2: #475569;
+  --text-3: #5f6b7d;
+
+  --accent-text: color-mix(in oklab, var(--accent) 72%, black);
+
+  --success: #15803d;
+  --success-soft: rgba(21, 128, 61, 0.1);
+  --warning: #a16207;
+  --warning-soft: rgba(202, 138, 4, 0.12);
+  --danger: #b91c1c;
+  --danger-soft: rgba(220, 38, 38, 0.09);
+  --danger-solid: #dc2626;
+  --info: #1d4ed8;
+  --info-soft: rgba(37, 99, 235, 0.09);
+  --neutral-soft: rgba(15, 23, 42, 0.05);
+
+  --shadow-1: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-2: 0 8px 24px rgba(15, 23, 42, 0.1);
+  --shadow-3: 0 24px 64px rgba(15, 23, 42, 0.2);
+
+  --chart-1: #2a78d6;
+  --chart-2: #eb6834;
+  --chart-3: #1baf7a;
+  --chart-4: #eda100;
+  --chart-5: #e87ba4;
+  --chart-6: #008300;
+  --chart-7: #6250d6;
+  --chart-8: #e34948;
+  --chart-other: #a3a9b6;
+  --chart-grid: #e6e8ec;
+  --chart-axis: #c3c7cf;
+  --chart-neutral: #f0efec;
+  --chart-track: rgba(15, 23, 42, 0.07);
+}
+
+/* Soft: a calm grey canvas, white rounded cards, near-black ("ink") actions and pill controls. */
+[data-admin-theme='soft'] {
+  color-scheme: light;
+
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 24px;
+
+  --bg: #e7e9ee;
+  --surface-1: #ffffff;
+  --surface-2: #f1f2f5;
+  --surface-3: #e2e5ea;
+  --overlay: rgba(27, 30, 37, 0.36);
+
+  --border: rgba(27, 30, 37, 0.07);
+  --border-strong: rgba(27, 30, 37, 0.14);
+
+  --text: #1b1e25;
+  --text-2: #4b515e;
+  --text-3: #5c6270;
+
+  --accent-text: #1f2229;
+
+  --success: #18703f;
+  --success-soft: rgba(24, 112, 63, 0.1);
+  --warning: #8f5c00;
+  --warning-soft: rgba(196, 132, 0, 0.13);
+  --danger: #b42318;
+  --danger-soft: rgba(180, 35, 24, 0.08);
+  --danger-solid: #d0371f;
+  --info: #2f62a8;
+  --info-soft: rgba(91, 134, 196, 0.15);
+  --neutral-soft: rgba(27, 30, 37, 0.05);
+
+  --shadow-1: 0 1px 2px rgba(27, 30, 37, 0.05);
+  --shadow-2: 0 12px 32px rgba(27, 30, 37, 0.07);
+  --shadow-3: 0 30px 80px rgba(27, 30, 37, 0.18);
+
+  --chart-1: #5b86c4;
+  --chart-2: #e0532a;
+  --chart-3: #1baf7a;
+  --chart-4: #eda100;
+  --chart-5: #e87ba4;
+  --chart-6: #008300;
+  --chart-7: #6250d6;
+  --chart-8: #e34948;
+  --chart-other: #a3a9b6;
+  --chart-grid: #e8eaee;
+  --chart-axis: #c6cad2;
+  --chart-neutral: #eef0f3;
+  --chart-track: rgba(27, 30, 37, 0.07);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-admin-theme] *,
+  [data-admin-theme] *::before,
+  [data-admin-theme] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

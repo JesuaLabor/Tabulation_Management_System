@@ -2,6 +2,8 @@ import axios from 'axios';
 
 const API_URL = import.meta.env?.VITE_API_URL ?? '/api';
 
+export const API_BASE_URL = API_URL;
+
 // Authenticated instance (for admin + judge calls)
 const api = axios.create({
   baseURL: API_URL,
@@ -14,10 +16,49 @@ const publicApi = axios.create({
   headers: { 'Content-Type': 'application/json' },
 });
 
+// The server only accepts signed tokens now; a raw admin key saved by older versions is useless.
+localStorage.removeItem('adminKey');
+
+const isJudgeRequest = (config) => Boolean(config?.headers?.['X-Access-Key']);
+
+// Admin tokens last 15 minutes. Renew one that has less than 5 minutes left, so an organizer is
+// never signed out in the middle of an event; an already expired token is left to fail.
+const RENEW_BEFORE_MS = 5 * 60 * 1000;
+let renewing = null;
+
+function tokenExpiry(token) {
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return payload.exp * 1000;
+  } catch {
+    return 0;
+  }
+}
+
+async function currentAdminToken() {
+  const token = localStorage.getItem('adminToken');
+  if (!token) return null;
+  const msLeft = tokenExpiry(token) - Date.now();
+  if (msLeft <= 0 || msLeft > RENEW_BEFORE_MS) return token;
+  if (!renewing) {
+    renewing = publicApi
+      .post('/admin/refresh', null, { headers: { Authorization: `Bearer ${token}` } })
+      .then((res) => {
+        localStorage.setItem('adminToken', res.data.token);
+        return res.data.token;
+      })
+      .catch(() => token)
+      .finally(() => {
+        renewing = null;
+      });
+  }
+  return renewing;
+}
+
 // ── Request interceptor: attach admin token to every request
-api.interceptors.request.use((config) => {
-  if (config.headers['X-Access-Key']) return config; // judge calls skip this
-  const token = localStorage.getItem('adminToken') || localStorage.getItem('adminKey');
+api.interceptors.request.use(async (config) => {
+  if (isJudgeRequest(config)) return config; // judge calls skip this
+  const token = await currentAdminToken();
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
@@ -26,7 +67,8 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401 && localStorage.getItem('adminToken')) {
+    // A judge's rejected key says nothing about the admin session open in the same browser.
+    if (error.response?.status === 401 && !isJudgeRequest(error.config) && localStorage.getItem('adminToken')) {
       localStorage.removeItem('adminToken');
       window.dispatchEvent(new Event('session-expired'));
     }
@@ -37,27 +79,16 @@ api.interceptors.response.use(
 // ── Admin auth helpers ────────────────────────────────────────────────────
 export const adminAuth = {
   login: async (key) => {
-    try {
-      const res = await publicApi.post('/admin/login', { admin_key: key });
-      if (res.data?.token) {
-        localStorage.setItem('adminToken', res.data.token);
-        return res;
-      }
-    } catch {
-      // JWT endpoint not available — fall back to static key
-    }
-    const res = await publicApi.get('/admin/verify', {
-      headers: { Authorization: `Bearer ${key}` },
-    });
-    localStorage.setItem('adminKey', key);
+    const res = await publicApi.post('/admin/login', { admin_key: key });
+    localStorage.setItem('adminToken', res.data.token);
     return res;
   },
   logout: () => {
     localStorage.removeItem('adminToken');
-    localStorage.removeItem('adminKey');
   },
-  isAuthenticated: () =>
-    !!(localStorage.getItem('adminToken') || localStorage.getItem('adminKey')),
+  isAuthenticated: () => !!localStorage.getItem('adminToken'),
+  // Called on a timer while the console is open, so a quiet page doesn't let the session lapse.
+  keepAlive: () => currentAdminToken(),
 };
 
 // ── Admin API (auth handled by interceptor) ───────────────────────────────
@@ -219,22 +250,44 @@ export const adminAPI = {
     api.get(`/admin/scoresheets/blank?${params}`, { responseType: 'blob' }),
   downloadFilledScoreSheet: (judgeId) =>
     api.get(`/admin/scoresheets/filled?judge_id=${judgeId}`, { responseType: 'blob' }),
+
+  // Tie-break rules
+  getTieBreak: () => api.get('/admin/settings/tiebreak'),
+  updateTieBreak: (rules) => api.put('/admin/settings/tiebreak', { rules }),
+
+  // Projector and public results
+  getProjector: () => api.get('/admin/projector'),
+  updateProjector: (state) => api.put('/admin/projector', state),
+
+  // Special awards
+  getAwards: () => api.get('/admin/awards'),
+  getAwardResults: () => api.get('/admin/awards/results'),
+  createAward: (data) => api.post('/admin/awards', data),
+  updateAward: (id, data) => api.put(`/admin/awards/${id}`, data),
+  deleteAward: (id) => api.delete(`/admin/awards/${id}`),
+
+  // Backup, restore and starting a new event
+  downloadBackup: () => api.get('/admin/backup', { responseType: 'blob', timeout: 5 * 60 * 1000 }),
+  restoreBackup: (file) =>
+    api.post('/admin/restore', file, { headers: { 'Content-Type': 'application/json' }, timeout: 5 * 60 * 1000 }),
+  resetEvent: (scope) => api.post('/admin/reset', { scope }),
 };
 
 // ── Public API (no auth needed) ───────────────────────────────────────────
 export const publicAPI = {
   getActiveBranding: () => publicApi.get('/branding/active'),
-  getResults: () => publicApi.get('/results'),
+  // Only what the organizer allows on the projector: nothing while hidden, revealed places in a reveal.
+  getResults: () => publicApi.get('/public/results'),
 };
 
 // ── Judge API ─────────────────────────────────────────────────────────────
+// Keys travel in a header, never in the URL, where they would end up in server and proxy logs.
 export const judgeAPI = {
-  verifyAccessKey: (accessKey) => api.get(`/judges/verify?access_key=${accessKey}`),
-  logout: (accessKey) => api.post(`/judges/logout?access_key=${accessKey}`),
+  verifyAccessKey: (accessKey) => api.get('/judges/verify', { headers: { 'X-Access-Key': accessKey } }),
+  logout: (accessKey) => api.post('/judges/logout', null, { headers: { 'X-Access-Key': accessKey } }),
 
-  getContestants: (accessKey, cutId = null, category = '') => {
+  getContestants: (accessKey, category = '') => {
     const params = new URLSearchParams();
-    if (cutId) params.append('cut_id', cutId);
     if (category && category !== 'All') params.append('category', category);
     const qs = params.toString();
     return api.get(`/judge/contestants${qs ? `?${qs}` : ''}`, {

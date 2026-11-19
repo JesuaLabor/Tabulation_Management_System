@@ -105,6 +105,26 @@ export function findDivision(idOrName, divisions = []) {
 }
 
 /**
+ * Whether a contestant category belongs to the selected division filter ('All' matches everything).
+ * Single-division events also include uncategorised contestants.
+ */
+export function matchesDivision(category, filter, divisions = []) {
+  const cat = (category || '').toLowerCase();
+  if (divisions.length === 1) {
+    const only = divisions[0];
+    return cat === (only.name || '').toLowerCase() || cat === (only.id || '').toLowerCase() || !category;
+  }
+  if (!filter || filter === 'All') return true;
+  const target = filter.toLowerCase();
+  if (cat === target) return true;
+  return divisions.some((d) => {
+    const id = (d.id || '').toLowerCase();
+    const name = (d.name || '').toLowerCase();
+    return (id === target || name === target) && (cat === id || cat === name);
+  });
+}
+
+/**
  * Get display info (icon, label, color) for any contestant's category
  */
 export function getCategoryBadge(category, divisions = []) {

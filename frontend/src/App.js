@@ -12,7 +12,7 @@ function App() {
       <div className="App">
         <Routes>
           <Route path="/" element={<Navigate to="/admin" replace />} />
-          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/admin/:section?" element={<AdminPage />} />
           <Route path="/judge" element={<JudgeScoring />} />
           <Route path="/projector" element={<ProjectorView />} />
           <Route path="/results" element={<ResultsPage />} />

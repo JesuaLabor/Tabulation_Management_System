@@ -1,0 +1,187 @@
+/* Soft theme: shapes and surfaces. Colours live in tokens.css; this file only changes how
+   components look under [data-admin-theme='soft'] (white cards on a grey canvas, pill-shaped
+   controls, light-weight page titles), so the other themes are untouched. */
+
+[data-admin-theme='soft'] {
+  --focus-ring: 0 0 0 2px var(--surface-1), 0 0 0 4px var(--accent);
+}
+
+/* Cards and stat tiles float on the canvas instead of sitting in outlines. */
+[data-admin-theme='soft'] .ui-card,
+[data-admin-theme='soft'] .ui-stat {
+  border-color: transparent;
+  box-shadow: var(--shadow-2);
+}
+
+[data-admin-theme='soft'] .ui-card--padded {
+  padding: var(--space-6);
+}
+
+/* Large, light page titles; slightly larger card titles. */
+[data-admin-theme='soft'] .ui-page-header__title {
+  font-family: var(--font-sans);
+  font-size: 2.375rem;
+  font-weight: 400;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+[data-admin-theme='soft'] .ui-card__title {
+  font-size: var(--text-lg);
+  font-weight: 550;
+  letter-spacing: -0.01em;
+}
+
+/* Pill buttons; secondary buttons are white pills. */
+[data-admin-theme='soft'] .ui-btn,
+[data-admin-theme='soft'] .ui-btn--sm,
+[data-admin-theme='soft'] .ui-icon-btn {
+  border-radius: var(--radius-full);
+}
+
+[data-admin-theme='soft'] .ui-btn--secondary {
+  background: var(--surface-1);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-1);
+}
+
+[data-admin-theme='soft'] .ui-btn--secondary:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+/* Fields: borderless grey pills that turn white with an ink outline when focused. */
+[data-admin-theme='soft'] .ui-input,
+[data-admin-theme='soft'] .ui-select select {
+  border-color: transparent;
+  background: var(--surface-2);
+  border-radius: var(--radius-full);
+}
+
+/* Rounder ends need a little more room; selects and search keep space for their icons. */
+[data-admin-theme='soft'] .ui-input,
+[data-admin-theme='soft'] .ui-select select {
+  padding-left: var(--space-4);
+}
+
+[data-admin-theme='soft'] .ui-input:not(.ui-search .ui-input):not(.ui-input-group .ui-input) {
+  padding-right: var(--space-4);
+}
+
+[data-admin-theme='soft'] .ui-select__chevron {
+  right: 14px;
+}
+
+[data-admin-theme='soft'] .ui-select select {
+  padding-right: 38px;
+}
+
+[data-admin-theme='soft'] .ui-search .ui-input {
+  padding-left: 38px;
+}
+
+[data-admin-theme='soft'] .ui-textarea {
+  border-radius: var(--radius-md);
+}
+
+[data-admin-theme='soft'] .ui-input:hover,
+[data-admin-theme='soft'] .ui-select select:hover {
+  border-color: var(--border-strong);
+}
+
+[data-admin-theme='soft'] .ui-input:focus,
+[data-admin-theme='soft'] .ui-select select:focus {
+  background: var(--surface-1);
+  border-color: var(--accent);
+}
+
+/* On the grey canvas (toolbars above a table) fields are white. */
+[data-admin-theme='soft'] .adm-content > * > .ui-toolbar .ui-input,
+[data-admin-theme='soft'] .adm-content > * > .ui-toolbar .ui-select select {
+  background: var(--surface-1);
+}
+
+[data-admin-theme='soft'] .ui-input-group__addon {
+  border-color: transparent;
+  background: var(--surface-3);
+}
+
+[data-admin-theme='soft'] .ui-input-group .ui-input:first-child,
+[data-admin-theme='soft'] .ui-input-group__addon:first-child {
+  border-radius: var(--radius-full) 0 0 var(--radius-full);
+}
+
+[data-admin-theme='soft'] .ui-input-group .ui-input:last-child,
+[data-admin-theme='soft'] .ui-input-group__addon:last-child {
+  border-radius: 0 var(--radius-full) var(--radius-full) 0;
+}
+
+[data-admin-theme='soft'] .ui-input-group .ui-input:not(:first-child):not(:last-child) {
+  border-radius: 0;
+}
+
+/* Segmented controls: a grey pill track with a white pill for the choice. */
+[data-admin-theme='soft'] .ui-segmented {
+  border-color: transparent;
+  background: var(--surface-3);
+  border-radius: var(--radius-full);
+}
+
+[data-admin-theme='soft'] .ui-segmented__item {
+  border-radius: var(--radius-full);
+}
+
+/* Tables: headers blend into the card. */
+[data-admin-theme='soft'] .ui-table th {
+  background: var(--surface-1);
+  color: var(--text-3);
+}
+
+/* ── Shell ─────────────────────────────────────────────────────────── */
+[data-admin-theme='soft'] .adm-sidebar {
+  background: var(--bg);
+  border-right-color: transparent;
+}
+
+[data-admin-theme='soft'] .adm-sidebar__brand,
+[data-admin-theme='soft'] .adm-sidebar__footer {
+  border-color: transparent;
+}
+
+[data-admin-theme='soft'] .adm-brandmark {
+  background: var(--brand);
+  color: #ffffff;
+}
+
+[data-admin-theme='soft'] .adm-nav__link {
+  border-radius: var(--radius-full);
+}
+
+[data-admin-theme='soft'] .adm-nav__link:hover {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+/* The current page is a white pill; the event colour marks it. */
+[data-admin-theme='soft'] .adm-nav__link.is-active {
+  background: var(--surface-1);
+  color: var(--text);
+  box-shadow: var(--shadow-1);
+}
+
+[data-admin-theme='soft'] .adm-nav__link.is-active::before {
+  background: var(--brand);
+}
+
+[data-admin-theme='soft'] .adm-topbar {
+  border-bottom-color: transparent;
+}
+
+[data-admin-theme='soft'] .adm-status,
+[data-admin-theme='soft'] .adm-profile {
+  border-color: transparent;
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-1);
+}
+
+[data-admin-theme='soft'] .ui-search__icon {
+  left: 14px;
+}

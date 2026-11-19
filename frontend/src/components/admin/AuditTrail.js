@@ -1,386 +1,497 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { FileDown, History, ShieldCheck, X } from 'lucide-react';
 import { adminAPI } from '../../services/api';
-import './AdminStyles.css';
+import { dateStamp, errorMessage, saveBlob } from '../../utils/download';
+import {
+  Badge,
+  Button,
+  Card,
+  CardHeader,
+  DataTable,
+  Dialog,
+  EmptyState,
+  ErrorState,
+  PageHeader,
+  SearchInput,
+  Segmented,
+  Select,
+  SkeletonList,
+  Toolbar,
+  useToast,
+} from '../ui';
+import { relativeTime } from './status';
+import './admin.css';
+
+const REFRESH_MS = 30000;
+const ENTITY_TYPES = ['score', 'criteria', 'contestant', 'judge', 'round', 'cut', 'branding', 'award', 'projector', 'tiebreak', 'system'];
+const ENTITY_LABELS = { criteria: 'Criterion', tiebreak: 'Tie-break rules', system: 'Event data' };
+const ACTION_LABELS = {
+  create: 'Create',
+  update: 'Update',
+  delete: 'Delete',
+  lock: 'Lock',
+  unlock: 'Unlock',
+  activate: 'Activate',
+  'regenerate-key': 'New key',
+  reveal: 'Reveal',
+  restore: 'Restore',
+  reset: 'Clear',
+};
+const ACTION_PAST = {
+  create: 'created',
+  update: 'updated',
+  delete: 'deleted',
+  lock: 'locked',
+  unlock: 'unlocked',
+  activate: 'activated',
+  'regenerate-key': 'given a new key',
+  reveal: 'place revealed',
+  restore: 'restored from a backup',
+  reset: 'cleared',
+};
+const ACTION_TONES = {
+  create: 'success',
+  update: 'info',
+  delete: 'danger',
+  lock: 'warning',
+  unlock: 'warning',
+  'regenerate-key': 'warning',
+  reveal: 'info',
+  restore: 'danger',
+  reset: 'danger',
+};
+const SEVERITY_TONES = { CRITICAL: 'danger', WARNING: 'warning', INFO: 'neutral' };
+const SEVERITY_LABELS = { CRITICAL: 'Critical', WARNING: 'Warning', INFO: 'Info' };
+
+const QUICK_FILTERS = [
+  { id: 'all', label: 'All activity' },
+  { id: 'critical', label: 'Deletions' },
+  { id: 'scores', label: 'Scoring' },
+  { id: 'judges', label: 'By judges' },
+];
+
+function severityOf(log) {
+  const action = log.action?.toLowerCase();
+  const entity = log.entity_type?.toLowerCase();
+  if (action === 'delete' || action === 'restore' || action === 'reset') return 'CRITICAL';
+  if (action === 'lock' || action === 'unlock' || action === 'regenerate-key' || entity === 'tiebreak') return 'WARNING';
+  if (action === 'update' && (entity === 'score' || entity === 'judge')) return 'WARNING';
+  if (entity === 'branding' || entity === 'criteria') return 'WARNING';
+  return 'INFO';
+}
+
+const capitalize = (value = '') => value.charAt(0).toUpperCase() + value.slice(1);
+const entityLabel = (type) => ENTITY_LABELS[type] || capitalize(type);
+const actionLabel = (action) => ACTION_LABELS[action] || capitalize(action);
+
+// Settings and whole-event actions have no single record; the server stores a zero id for them.
+const recordId = (log) => (log.entity_id && !/^0+$/.test(log.entity_id) ? log.entity_id : '');
+
+function actorName(log) {
+  if (log.user_name) return log.user_name;
+  if (log.user_type) return `${capitalize(log.user_type)} (name not recorded)`;
+  return 'System';
+}
+
+function displayValue(value) {
+  if (value === null || value === undefined || value === '') return '—';
+  if (typeof value === 'string') {
+    if (value.startsWith('data:')) return '[image data]';
+    return value.length > 160 ? `${value.slice(0, 157)}…` : value;
+  }
+  if (typeof value === 'object') {
+    const text = JSON.stringify(value);
+    return text.length > 160 ? `${text.slice(0, 157)}…` : text;
+  }
+  return String(value);
+}
+
+function diffRows(oldValue, newValue) {
+  const before = oldValue && typeof oldValue === 'object' ? oldValue : {};
+  const after = newValue && typeof newValue === 'object' ? newValue : {};
+  const keys = Array.from(new Set([...Object.keys(before), ...Object.keys(after)])).filter((k) => k !== '_id' && k !== 'id');
+  return keys
+    .map((key) => ({
+      key,
+      before: before[key],
+      after: after[key],
+      changed: JSON.stringify(before[key]) !== JSON.stringify(after[key]),
+    }))
+    .sort((a, b) => Number(b.changed) - Number(a.changed) || a.key.localeCompare(b.key));
+}
+
+function ActivityStrip({ logs }) {
+  const buckets = useMemo(() => {
+    const now = Date.now();
+    const hours = Array.from({ length: 24 }, () => 0);
+    logs.forEach((log) => {
+      const hoursAgo = Math.floor((now - new Date(log.timestamp).getTime()) / 3600000);
+      if (hoursAgo >= 0 && hoursAgo < 24) hours[23 - hoursAgo] += 1;
+    });
+    return hours;
+  }, [logs]);
+  const max = Math.max(1, ...buckets);
+  const total = buckets.reduce((a, b) => a + b, 0);
+
+  if (total === 0) {
+    return <p className="adm-muted adm-activity__empty">No activity in the last 24 hours.</p>;
+  }
+
+  return (
+    <div className="adm-activity">
+      <div className="adm-activity__bars" role="img" aria-label={`${total} events in the last 24 hours`}>
+        {buckets.map((count, i) => (
+          <span
+            key={i}
+            className="adm-activity__bar"
+            style={{ height: `${count ? Math.max(8, (count / max) * 100) : 3}%` }}
+            title={`${count} event${count === 1 ? '' : 's'} · ${23 - i === 0 ? 'this hour' : `${23 - i} h ago`}`}
+          />
+        ))}
+      </div>
+      <div className="adm-activity__axis" aria-hidden="true">
+        <span>24 h ago</span>
+        <span>12 h ago</span>
+        <span>Now</span>
+      </div>
+    </div>
+  );
+}
 
 function AuditTrail() {
-  const [auditLogs, setAuditLogs] = useState([]);
-  const [filteredLogs, setFilteredLogs] = useState([]);
-  const [filter, setFilter] = useState({
-    entityType: '',
-    action: '',
-    userType: '',
-    searchTerm: '',
-    severity: '',
-    focusedEntityID: ''
-  });
+  const toast = useToast();
+  const [logs, setLogs] = useState([]);
+  const [status, setStatus] = useState('loading');
+  const [quick, setQuick] = useState('all');
+  const [entity, setEntity] = useState('');
+  const [action, setAction] = useState('');
+  const [severity, setSeverity] = useState('');
+  const [search, setSearch] = useState('');
+  const [focusId, setFocusId] = useState('');
+  const [detail, setDetail] = useState(null);
+  const [exporting, setExporting] = useState(false);
 
-  useEffect(() => {
-    fetchAuditLogs();
-    const interval = setInterval(fetchAuditLogs, 30000);
-    return () => clearInterval(interval);
+  const load = useCallback(async () => {
+    try {
+      const response = await adminAPI.getAuditLogs();
+      setLogs(response.data || []);
+      setStatus('ready');
+    } catch (error) {
+      console.error('Error fetching audit logs:', error);
+      setStatus((current) => (current === 'ready' ? current : 'error'));
+    }
   }, []);
 
   useEffect(() => {
-    applyFilters();
-  }, [filter, auditLogs]);
+    load();
+    const interval = setInterval(load, REFRESH_MS);
+    return () => clearInterval(interval);
+  }, [load]);
 
-  const fetchAuditLogs = async () => {
-    try {
-      const response = await adminAPI.getAuditLogs();
-      setAuditLogs(response.data || []);
-    } catch (error) {
-      console.error('Error fetching audit logs:', error);
-    }
-  };
+  const counts = useMemo(
+    () => ({
+      critical: logs.filter((l) => severityOf(l) === 'CRITICAL').length,
+      warning: logs.filter((l) => severityOf(l) === 'WARNING').length,
+    }),
+    [logs],
+  );
 
-  const getSeverity = (log) => {
-    const action = log.action?.toLowerCase();
-    const entity = log.entity_type?.toLowerCase();
-
-    if (action === 'delete') return 'CRITICAL';
-    if (action === 'update' && (entity === 'score' || entity === 'judge')) return 'WARNING';
-    if (entity === 'branding' || entity === 'criteria') return 'WARNING';
-
-    return 'INFO';
-  };
-
-  const activityStats = useMemo(() => {
-    if (!auditLogs.length) return Array(24).fill(0);
-
-    // Group by hour for the pulse chart
-    const hours = Array(24).fill(0);
-    const now = new Date();
-
-    auditLogs.forEach(log => {
-      const logDate = new Date(log.timestamp);
-      // Only count logs from the last 24 hours
-      if (now - logDate < 24 * 60 * 60 * 1000) {
-        const hour = logDate.getHours();
-        hours[hour]++;
+  const filtered = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return logs.filter((log) => {
+      if (focusId && log.entity_id !== focusId) return false;
+      if (quick === 'critical' && severityOf(log) !== 'CRITICAL') return false;
+      if (quick === 'scores' && log.entity_type !== 'score') return false;
+      if (quick === 'judges' && log.user_type !== 'judge') return false;
+      if (entity && log.entity_type !== entity) return false;
+      if (action && log.action !== action) return false;
+      if (severity && severityOf(log) !== severity) return false;
+      if (term) {
+        const haystack = [log.entity_type, log.action, log.user_type, log.user_name, log.entity_id, log.ip_address]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(term)) return false;
       }
+      return true;
     });
+  }, [logs, focusId, quick, entity, action, severity, search]);
 
-    return hours;
-  }, [auditLogs]);
-
-  const applyFilters = () => {
-    let filtered = [...auditLogs];
-
-    if (filter.focusedEntityID) {
-      filtered = filtered.filter(log => log.entity_id === filter.focusedEntityID);
-    }
-
-    if (filter.entityType) {
-      filtered = filtered.filter(log => log.entity_type === filter.entityType);
-    }
-
-    if (filter.action) {
-      filtered = filtered.filter(log => log.action === filter.action);
-    }
-
-    if (filter.userType) {
-      filtered = filtered.filter(log => log.user_type === filter.userType);
-    }
-
-    if (filter.severity) {
-      filtered = filtered.filter(log => getSeverity(log) === filter.severity);
-    }
-
-    if (filter.searchTerm) {
-      const term = filter.searchTerm.toLowerCase();
-      filtered = filtered.filter(log =>
-        log.entity_type?.toLowerCase().includes(term) ||
-        log.action?.toLowerCase().includes(term) ||
-        log.user_type?.toLowerCase().includes(term) ||
-        log.user_name?.toLowerCase().includes(term) ||
-        log.entity_id?.toLowerCase().includes(term) ||
-        log.ip_address?.toLowerCase().includes(term)
-      );
-    }
-
-    setFilteredLogs(filtered);
+  const filtersActive = quick !== 'all' || entity || action || severity || search || focusId;
+  const clearFilters = () => {
+    setQuick('all');
+    setEntity('');
+    setAction('');
+    setSeverity('');
+    setSearch('');
+    setFocusId('');
   };
 
-  const handlePrint = async () => {
+  const exportPdf = async () => {
+    setExporting(true);
     try {
-      const response = await adminAPI.downloadAuditLogsPDF(filter.entityType, '');
-      const blob = new Blob([response.data], { type: 'application/pdf' });
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      const date = new Date().toISOString().split('T')[0];
-      const filename = `audit-trail-${date}.pdf`;
-      link.setAttribute('download', filename);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
+      const response = await adminAPI.downloadAuditLogsPDF(entity, focusId);
+      saveBlob(response.data, `audit-trail-${dateStamp()}.pdf`, 'application/pdf');
+      toast.success('Audit PDF downloaded.');
     } catch (error) {
-      alert('Error generating PDF: ' + error.message);
+      toast.error(`PDF export failed: ${await errorMessage(error)}`);
+    } finally {
+      setExporting(false);
     }
   };
 
-  const formatTimestamp = (timestamp) => {
-    const date = new Date(timestamp);
-    return date.toLocaleString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
-  };
+  const columns = [
+    {
+      key: 'timestamp',
+      header: 'When',
+      width: 130,
+      sortValue: (l) => new Date(l.timestamp).getTime(),
+      render: (l) => (
+        <time dateTime={l.timestamp} title={new Date(l.timestamp).toLocaleString()}>
+          {relativeTime(l.timestamp)}
+        </time>
+      ),
+    },
+    {
+      key: 'severity',
+      header: 'Severity',
+      sortValue: (l) => ['CRITICAL', 'WARNING', 'INFO'].indexOf(severityOf(l)),
+      render: (l) => {
+        const sev = severityOf(l);
+        return <Badge tone={SEVERITY_TONES[sev]} dot>{SEVERITY_LABELS[sev]}</Badge>;
+      },
+    },
+    {
+      key: 'event',
+      header: 'Event',
+      sortValue: (l) => `${l.entity_type} ${l.action}`,
+      render: (l) => (
+        <span className="adm-audit-event">
+          <Badge tone={ACTION_TONES[l.action] || 'neutral'}>{actionLabel(l.action)}</Badge>
+          <span>{entityLabel(l.entity_type)}</span>
+        </span>
+      ),
+    },
+    {
+      key: 'user',
+      header: 'By',
+      sortValue: (l) => l.user_name || '',
+      render: (l) => (
+        <div className="adm-stacked-text">
+          <span className="adm-stacked-text__title">{actorName(l)}</span>
+          {l.user_name && l.user_type && <span className="adm-stacked-text__sub">{capitalize(l.user_type)}</span>}
+        </div>
+      ),
+    },
+    {
+      key: 'entity_id',
+      header: 'Record',
+      sortable: false,
+      render: (l) =>
+        recordId(l) ? (
+          <button
+            type="button"
+            className="adm-link-button adm-mono"
+            onClick={() => setFocusId(l.entity_id)}
+            title="Show only this record’s history"
+          >
+            …{l.entity_id.slice(-8)}
+          </button>
+        ) : (
+          '—'
+        ),
+    },
+    {
+      key: 'changes',
+      header: 'Changes',
+      sortable: false,
+      hideOnMobile: true,
+      render: (l) => {
+        const changed = l.changes ? Object.keys(l.changes) : [];
+        if (changed.length === 0) return <span className="adm-muted">{l.old_value || l.new_value ? 'View details' : 'Not recorded'}</span>;
+        return (
+          <span className="adm-audit-changes" title={changed.join(', ')}>
+            {changed.slice(0, 3).join(', ')}
+            {changed.length > 3 && ` +${changed.length - 3}`}
+          </span>
+        );
+      },
+    },
+    { key: 'ip_address', header: 'IP address', hideOnMobile: true, render: (l) => <span className="adm-mono adm-muted">{l.ip_address || '—'}</span> },
+  ];
 
-  const formatChanges = (changes) => {
-    if (!changes || Object.keys(changes).length === 0) {
-      return <span style={{ color: '#64748b', fontStyle: 'italic' }}>No data captured</span>;
-    }
-    return Object.entries(changes).map(([key, value]) => (
-      <div key={key} className="change-item">
-        <span className="change-key">{key}:</span>
-        <span className="change-val">{String(value)}</span>
-      </div>
-    ));
-  };
-
-  const getActionBadgeClass = (action) => {
-    switch (action?.toLowerCase()) {
-      case 'create': return 'badge-success';
-      case 'update': return 'badge-warning';
-      case 'delete': return 'badge-danger';
-      default: return 'badge-info';
-    }
-  };
-
-  const focusOnEntity = (id) => {
-    setFilter(prev => ({ ...prev, focusedEntityID: id, searchTerm: '' }));
-  };
-
-  const clearFocus = () => {
-    setFilter(prev => ({ ...prev, focusedEntityID: '' }));
-  };
+  const detailDiff = detail ? diffRows(detail.old_value, detail.new_value) : [];
+  const detailChanges = detail?.changes ? Object.entries(detail.changes) : [];
 
   return (
-    <div className="contestant-manager-layout">
-      {/* Controls Header */}
-      <div className="controls-row no-print">
-        <div>
-          <h2 style={{ color: 'white', margin: 0, fontSize: '1.8rem' }}>System Integrity Logs</h2>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '5px' }}>
-            <span style={{ color: '#10b981', fontSize: '0.8rem' }}>●</span>
-            <p style={{ color: '#94a3b8', fontSize: '0.85rem', margin: 0 }}>
-              Live Activity Monitor • {filteredLogs.length} matching events
-            </p>
-          </div>
-        </div>
+    <div className="adm-section">
+      <PageHeader
+        title="Audit trail"
+        description="Every change made by admins and judges, newest first. Select an entry to see exactly what changed."
+        actions={<Button icon={FileDown} onClick={exportPdf} loading={exporting}>Export PDF</Button>}
+      />
 
-        <button onClick={handlePrint} className="add-btn" style={{ background: 'rgba(255, 255, 255, 0.05)', border: '1px solid rgba(255, 255, 255, 0.1)', boxShadow: 'none' }}>
-          <span>📄</span>
-          Export Audit PDF
-        </button>
-      </div>
-
-      {/* Activity Pulse Section */}
-      <div className="activity-pulse-container no-print">
-        <div className="pulse-chart-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ fontSize: '1.2rem' }}>📊</span>
-            <div>
-              <h4 style={{ margin: 0, color: 'white', fontSize: '0.9rem' }}>Activity Pulse</h4>
-              <p style={{ margin: 0, color: '#64748b', fontSize: '0.7rem' }}>Event volume over the last 24 hours</p>
-            </div>
-          </div>
-          <div style={{ display: 'flex', gap: '15px' }}>
-            <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#ef4444' }}>
-                {auditLogs.filter(l => getSeverity(l) === 'CRITICAL').length}
-              </div>
-              <div style={{ fontSize: '0.6rem', color: '#64748b', textTransform: 'uppercase' }}>Critical</div>
-            </div>
-            <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#f59e0b' }}>
-                {auditLogs.filter(l => getSeverity(l) === 'WARNING').length}
-              </div>
-              <div style={{ fontSize: '0.6rem', color: '#64748b', textTransform: 'uppercase' }}>Warnings</div>
-            </div>
-          </div>
-        </div>
-        <div className="pulse-bars">
-          {activityStats.map((count, i) => {
-            const max = Math.max(...activityStats, 1);
-            const height = (count / max) * 100;
-            return (
-              <div
-                key={i}
-                className="pulse-bar"
-                style={{ height: `${Math.max(height, 5)}%` }}
-                title={`${count} activities at hour ${i}`}
-              />
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Filter Section - Premium Style */}
-      <div className="filter-section no-print" style={{ background: 'rgba(15, 23, 42, 0.4)', padding: '20px', borderRadius: '16px', border: '1px solid rgba(255, 255, 255, 0.05)' }}>
-        <div className="quick-filters-row">
-          <div
-            className={`quick-tag ${!filter.entityType && !filter.action && !filter.severity ? 'active' : ''}`}
-            onClick={() => setFilter({ ...filter, entityType: '', action: '', severity: '', focusedEntityID: '' })}
-          >
-            All Events
-          </div>
-          <div
-            className={`quick-tag ${filter.severity === 'CRITICAL' ? 'active' : ''}`}
-            onClick={() => setFilter({ ...filter, severity: 'CRITICAL', entityType: '', action: '' })}
-          >
-            🔴 Critical Deletions
-          </div>
-          <div
-            className={`quick-tag ${filter.entityType === 'score' ? 'active' : ''}`}
-            onClick={() => setFilter({ ...filter, entityType: 'score', severity: '', action: '' })}
-          >
-            ⚖️ Scoring Activity
-          </div>
-          <div
-            className={`quick-tag ${filter.userType === 'judge' ? 'active' : ''}`}
-            onClick={() => setFilter({ ...filter, userType: 'judge', severity: '', entityType: '' })}
-          >
-            👥 Judge Tasks
-          </div>
-          {filter.focusedEntityID && (
-            <div className="quick-tag active" onClick={clearFocus}>
-              🔎 Focused: {filter.focusedEntityID.substring(filter.focusedEntityID.length - 8)} [X]
-            </div>
-          )}
-        </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '15px', marginTop: '15px' }}>
-          <div className="premium-field" style={{ marginBottom: 0 }}>
-            <label className="label" style={{ fontSize: '0.65rem' }}>Entity Type</label>
-            <select
-              className="premium-input"
-              value={filter.entityType}
-              onChange={(e) => setFilter({ ...filter, entityType: e.target.value })}
-              style={{ padding: '8px 12px', fontSize: '0.85rem' }}
-            >
-              <option value="">All Entities</option>
-              <option value="score">Scores</option>
-              <option value="criteria">Criteria</option>
-              <option value="contestant">Contestants</option>
-              <option value="judge">Judges</option>
-              <option value="round">Rounds</option>
-            </select>
-          </div>
-
-          <div className="premium-field" style={{ marginBottom: 0 }}>
-            <label className="label" style={{ fontSize: '0.65rem' }}>Severity</label>
-            <select
-              className="premium-input"
-              value={filter.severity}
-              onChange={(e) => setFilter({ ...filter, severity: e.target.value })}
-              style={{ padding: '8px 12px', fontSize: '0.85rem' }}
-            >
-              <option value="">All Levels</option>
-              <option value="CRITICAL">Critical</option>
-              <option value="WARNING">Warning</option>
-              <option value="INFO">Information</option>
-            </select>
-          </div>
-
-          <div className="premium-field" style={{ marginBottom: 0 }}>
-            <label className="label" style={{ fontSize: '0.65rem' }}>Action</label>
-            <select
-              className="premium-input"
-              value={filter.action}
-              onChange={(e) => setFilter({ ...filter, action: e.target.value })}
-              style={{ padding: '8px 12px', fontSize: '0.85rem' }}
-            >
-              <option value="">All Actions</option>
-              <option value="create">Created</option>
-              <option value="update">Updated</option>
-              <option value="delete">Deleted</option>
-            </select>
-          </div>
-
-          <div className="premium-field" style={{ marginBottom: 0 }}>
-            <label className="label" style={{ fontSize: '0.65rem' }}>Search Logs</label>
-            <input
-              type="text"
-              className="premium-input"
-              value={filter.searchTerm}
-              onChange={(e) => setFilter({ ...filter, searchTerm: e.target.value })}
-              placeholder="IP, Name, or ID..."
-              style={{ padding: '8px 12px', fontSize: '0.85rem' }}
+      {status === 'loading' ? (
+        <SkeletonList rows={6} height={48} />
+      ) : status === 'error' ? (
+        <ErrorState onRetry={() => { setStatus('loading'); load(); }} />
+      ) : (
+        <>
+          <Card className="adm-audit-summary">
+            <CardHeader
+              icon={History}
+              title="Activity in the last 24 hours"
+              description={`${logs.length.toLocaleString()} events recorded in total. Refreshes every 30 seconds.`}
+              actions={
+                <>
+                  <Badge tone="danger" dot>{counts.critical} critical</Badge>
+                  <Badge tone="warning" dot>{counts.warning} warnings</Badge>
+                </>
+              }
             />
-          </div>
-        </div>
-      </div>
+            <ActivityStrip logs={logs} />
+          </Card>
 
-      {/* Modern Table Wrapper */}
-      <div className="table-container" style={{ marginTop: '5px' }}>
-        <table className="modern-table audit-table">
-          <thead>
-            <tr>
-              <th className="timestamp-col">Last Active</th>
-              <th className="severity-col">Severity</th>
-              <th className="type-col">Entity</th>
-              <th className="action-col">Action</th>
-              <th className="user-col">Modifier</th>
-              <th className="ip-col">Terminal IP</th>
-              <th className="id-col">Record ID</th>
-              <th className="changes-col">Modification Details</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredLogs.length === 0 ? (
-              <tr>
-                <td colSpan="8" className="empty-state">No system activities matched your security parameters</td>
-              </tr>
-            ) : (
-              filteredLogs.map((log) => {
-                const severity = getSeverity(log);
-                return (
-                  <tr key={log.id}>
-                    <td className="timestamp-col">{formatTimestamp(log.timestamp)}</td>
-                    <td className="severity-col">
-                      <span className={`severity-pill ${severity.toLowerCase()}`}>
-                        {severity}
-                      </span>
-                    </td>
-                    <td className="type-col">
-                      <span className="badge badge-info" style={{ background: 'rgba(139, 92, 246, 0.1)', border: 'none' }}>
-                        {log.entity_type}
-                      </span>
-                    </td>
-                    <td className="action-col">
-                      <span className={`badge ${getActionBadgeClass(log.action)}`}>
-                        {log.action}
-                      </span>
-                    </td>
-                    <td className="user-col">
-                      <div style={{ fontWeight: 600 }}>{log.user_name || 'System Auto'}</div>
-                      <div style={{ fontSize: '0.7rem', color: '#64748b', textTransform: 'uppercase' }}>{log.user_type}</div>
-                    </td>
-                    <td className="ip-col">
-                      {log.ip_address || '127.0.0.1'}
-                    </td>
-                    <td
-                      className="id-col"
-                      onClick={() => focusOnEntity(log.entity_id)}
-                      title="Click to view history of this specific entity"
-                    >
-                      {log.entity_id ? `...${log.entity_id.substring(log.entity_id.length - 8)}` : '-'}
-                    </td>
-                    <td className="changes-col">
-                      {formatChanges(log.changes)}
-                    </td>
-                  </tr>
-                );
-              })
+          <Toolbar>
+            <Segmented label="Quick filter" value={quick} onChange={setQuick} items={QUICK_FILTERS} />
+            <SearchInput value={search} onChange={setSearch} placeholder="Search name, record or IP" label="Search audit log" />
+          </Toolbar>
+          <Toolbar>
+            <div className="adm-inline-field">
+              <label htmlFor="audit-entity" className="ui-sr-only">Entity</label>
+              <Select id="audit-entity" value={entity} onChange={(e) => setEntity(e.target.value)}>
+                <option value="">All records</option>
+                {ENTITY_TYPES.map((t) => <option key={t} value={t}>{entityLabel(t)}</option>)}
+              </Select>
+            </div>
+            <div className="adm-inline-field">
+              <label htmlFor="audit-action" className="ui-sr-only">Action</label>
+              <Select id="audit-action" value={action} onChange={(e) => setAction(e.target.value)}>
+                <option value="">All actions</option>
+                <option value="create">Created</option>
+                <option value="update">Updated</option>
+                <option value="delete">Deleted</option>
+                <option value="lock">Locked</option>
+                <option value="unlock">Unlocked</option>
+                <option value="regenerate-key">New judge key</option>
+                <option value="reveal">Winner reveal</option>
+                <option value="restore">Restored</option>
+                <option value="reset">Cleared</option>
+              </Select>
+            </div>
+            <div className="adm-inline-field">
+              <label htmlFor="audit-severity" className="ui-sr-only">Severity</label>
+              <Select id="audit-severity" value={severity} onChange={(e) => setSeverity(e.target.value)}>
+                <option value="">All severities</option>
+                <option value="CRITICAL">Critical</option>
+                <option value="WARNING">Warning</option>
+                <option value="INFO">Info</option>
+              </Select>
+            </div>
+            {focusId && (
+              <Button size="sm" variant="secondary" iconRight={X} onClick={() => setFocusId('')} title="Show all records again">
+                Record …{focusId.slice(-8)}
+                <span className="ui-sr-only">, clear record filter</span>
+              </Button>
             )}
-          </tbody>
-        </table>
-      </div>
+            {filtersActive && (
+              <Button size="sm" variant="ghost" onClick={clearFilters}>Clear filters</Button>
+            )}
+            <span className="adm-muted adm-toolbar-count">{filtered.length.toLocaleString()} shown</span>
+          </Toolbar>
+
+          <DataTable
+            columns={columns}
+            rows={filtered}
+            caption="Audit log entries"
+            defaultSort={{ key: 'timestamp', dir: 'desc' }}
+            onRowClick={setDetail}
+            pageSize={50}
+            dense
+            rowClassName={(l) => (severityOf(l) === 'CRITICAL' ? 'adm-row--critical' : undefined)}
+            empty={
+              <EmptyState
+                icon={ShieldCheck}
+                title={logs.length ? 'No entries match these filters' : 'No activity recorded yet'}
+                description={logs.length ? 'Try clearing a filter.' : 'Every score and every change made in the admin console appears here.'}
+                action={filtersActive && <Button size="sm" onClick={clearFilters}>Clear filters</Button>}
+              />
+            }
+          />
+        </>
+      )}
+
+      <Dialog
+        open={Boolean(detail)}
+        onClose={() => setDetail(null)}
+        size="lg"
+        title={detail ? `${entityLabel(detail.entity_type)} ${ACTION_PAST[detail.action] || detail.action}` : ''}
+        description={
+          detail
+            ? `${new Date(detail.timestamp).toLocaleString()} · ${actorName(detail)}${detail.ip_address ? ` · ${detail.ip_address}` : ''}`
+            : ''
+        }
+        footer={
+          <>
+            {detail && recordId(detail) && (
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setFocusId(detail.entity_id);
+                  setDetail(null);
+                }}
+              >
+                Show this record’s history
+              </Button>
+            )}
+            <Button onClick={() => setDetail(null)}>Close</Button>
+          </>
+        }
+      >
+        {detail && (
+          <div className="adm-stack adm-stack--tight">
+            <p className="adm-dialog-meta">
+              <Badge tone={SEVERITY_TONES[severityOf(detail)]} dot>{SEVERITY_LABELS[severityOf(detail)]}</Badge>
+              {recordId(detail) && <span className="adm-mono adm-muted">Record {detail.entity_id}</span>}
+            </p>
+
+            {detailDiff.length > 0 ? (
+              <div className="adm-simple-table-wrap">
+                <table className="adm-simple-table adm-diff">
+                  <caption className="ui-sr-only">Before and after values</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Field</th>
+                      <th scope="col">Before</th>
+                      <th scope="col">After</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {detailDiff.map((row) => (
+                      <tr key={row.key} className={row.changed ? 'is-changed' : undefined}>
+                        <th scope="row">{row.key}</th>
+                        <td className="adm-diff__before">{displayValue(row.before)}</td>
+                        <td className="adm-diff__after">{displayValue(row.after)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : detailChanges.length > 0 ? (
+              <dl className="adm-change-list">
+                {detailChanges.map(([key, value]) => (
+                  <div key={key}>
+                    <dt>{key}</dt>
+                    <dd>{displayValue(value)}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className="adm-muted">No field-level details were recorded for this event.</p>
+            )}
+          </div>
+        )}
+      </Dialog>
     </div>
   );
 }
