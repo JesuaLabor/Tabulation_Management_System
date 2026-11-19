@@ -1,10 +1,28 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { judgeAPI, adminAPI } from '../../services/api';
+import { judgeAPI, adminAPI, API_BASE_URL } from '../../services/api';
 import OfflineQueueManager from '../../utils/OfflineQueueManager';
 import { getEffectiveDivisions, getCategoryBadge } from '../../utils/divisionPresets';
 import './JudgeStyles.css';
 
 // Intelligent Criteria Icon Mapping
+// The server explains refusals in plain text ("Scoring is locked for Q&A."); prefer that over the
+// HTTP library's generic "Request failed with status code 409".
+const serverMessage = (error, fallback) => {
+  const data = error?.response?.data;
+  if (typeof data === 'string' && data.trim()) return data.trim();
+  return fallback || error?.message || 'Something went wrong.';
+};
+
+// What the poller compares between checks: a round's status and whether scoring is locked.
+const roundSnapshot = (rounds) => {
+  const snapshot = {};
+  rounds.forEach((r) => { snapshot[r.id] = { name: r.name, status: r.status, locked: !!r.is_locked }; });
+  return snapshot;
+};
+
+// Submission is tracked per round: a contestant fully scored in one round still needs scores in the next.
+const submittedKey = (roundId, contestantId) => `${roundId}:${contestantId}`;
+
 const getCriteriaIcon = (name = '', index = 0) => {
   const n = name.toLowerCase();
   if (n.includes('beauty') || n.includes('face') || n.includes('appearance')) return { icon: '✨', color: '#fbbf24' };
@@ -32,6 +50,23 @@ const getCriteriaIcon = (name = '', index = 0) => {
   return fallbacks[index % fallbacks.length];
 };
 
+
+const TOUR = [
+  { title: 'Pick the round', text: 'The cards at the top are your rounds. A red dot means the round is live and open for scoring.' },
+  { title: 'Score each contestant', text: 'Choose a contestant on the left and give a score for every criterion. Decimals like 8.5 are fine.' },
+  { title: 'Submit', text: 'Press Submit score. You can still change it while the round is live; it becomes final when the organizer completes the round.' },
+];
+
+// Whether a contestant is scored in a round; mirrors the server's Round.Accepts. A contestant
+// entered in chosen rounds is in those only. Otherwise a contest round (singing, dance) takes
+// only its division, and other rounds leave the contests' entrants out.
+function acceptsContestant(round, contestant, contests) {
+  if (contestant.round_ids?.length) return contestant.round_ids.includes(round.id);
+  const cat = (contestant.category || '').toLowerCase();
+  const only = (round.division || '').toLowerCase();
+  return only ? cat === only : !contests.includes(cat);
+}
+
 function JudgeScoring() {
   const [authenticated, setAuthenticated] = useState(false);
   const [accessKey, setAccessKey] = useState('');
@@ -45,6 +80,8 @@ function JudgeScoring() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [confirmModal, setConfirmModal] = useState(null);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [tourStep, setTourStep] = useState(null);
 
   // NEW: Selected contestant for single-view scoring
   const [selectedContestantId, setSelectedContestantId] = useState(null);
@@ -136,7 +173,7 @@ function JudgeScoring() {
   const autoSaveTimerRef = useRef(null);
 
   // Real-time round status polling
-  const roundStatusRef = useRef({}); // { [roundId]: status } — tracks last known statuses
+  const roundStatusRef = useRef({}); // { [roundId]: { status, locked } } — last known round states
   const pollIntervalRef = useRef(null);
   const accessKeyRef = useRef('');  // stable ref so polling closure always has the latest key
 
@@ -215,10 +252,14 @@ function JudgeScoring() {
       localStorage.setItem('judgeAccessKey', accessKey);
       fetchData(accessKey);
     } catch (err) {
-      if (err.response && err.response.status === 401) {
+      const status = err.response?.status;
+      if (status === 401) {
         setError('Invalid access key. Please check your key and try again.');
-      } else if (err.response && err.response.status === 400) {
+      } else if (status === 400) {
         setError('Access key is required.');
+      } else if (status === 403 || status === 429) {
+        // Pending or declined accounts, and too many wrong keys: the server says which.
+        setError(serverMessage(err));
       } else {
         setError('Unable to connect to server. Please try again later.');
       }
@@ -240,9 +281,13 @@ function JudgeScoring() {
       setRounds(roundsData);
 
       if (roundsData.length > 0) {
-        const firstRound = roundsData[0];
-        setSelectedRound(firstRound.id);
-        await fetchContestantsForRound(key, firstRound);
+        // Stay on the judge's round across refreshes; otherwise open on the first Live round.
+        setSelectedRound((current) =>
+          roundsData.some((r) => r.id === current)
+            ? current
+            : (roundsData.find((r) => r.status === 'Live') || roundsData[0]).id,
+        );
+        await fetchContestantsForRound(key);
       } else {
         const contestantsRes = await judgeAPI.getContestants(key);
         setContestants(contestantsRes.data || []);
@@ -267,19 +312,17 @@ function JudgeScoring() {
         }
       });
 
-      // Initialize submittedIds based on which contestants have scores for ALL current criteria
-      const roundCriteria = roundsData[0] ? (criteriaRes.data || []).filter(c => c.round_id === roundsData[0].id) : (criteriaRes.data || []);
-      const contestantsRes = await judgeAPI.getContestants(key, roundsData[0]?.required_cut);
-      const allContestants = contestantsRes.data || [];
-
-      allContestants.forEach(contestant => {
-        const contestantScores = roundCriteria.filter(c => {
-          const key = `${contestant.id}-${c.id}`;
-          return scoresMap[key]?.score !== undefined && scoresMap[key]?.score !== '';
+      // A contestant is submitted in a round once every criterion of that round has a saved score.
+      const allCriteria = criteriaRes.data || [];
+      const scoredContestantIds = new Set((scoresRes.data || []).map((s) => s.contestant_id));
+      roundsData.forEach((round) => {
+        const roundCriteria = allCriteria.filter((c) => c.round_id === round.id);
+        if (roundCriteria.length === 0) return;
+        scoredContestantIds.forEach((contestantId) => {
+          if (roundCriteria.every((c) => scoresMap[`${contestantId}-${c.id}`]?.score !== undefined)) {
+            alreadySubmitted.add(submittedKey(round.id, contestantId));
+          }
         });
-        if (contestantScores.length > 0 && contestantScores.length === roundCriteria.length) {
-          alreadySubmitted.add(contestant.id);
-        }
       });
 
       setScores(scoresMap);
@@ -287,22 +330,17 @@ function JudgeScoring() {
       setSubmittedIds(alreadySubmitted);
 
       // Seed the round status ref so the first poll doesn't fire false positives
-      const statusSnapshot = {};
-      roundsData.forEach(r => { statusSnapshot[r.id] = r.status; });
-      roundStatusRef.current = statusSnapshot;
+      roundStatusRef.current = roundSnapshot(roundsData);
     } catch (error) {
       showToast('Error fetching data: ' + error.message, 'error');
     }
   };
 
-  const fetchContestantsForRound = async (key, round) => {
+  // Judges get every Active contestant; a cut takes effect when the organizer sets the others to
+  // Eliminated or Withdrawn.
+  const fetchContestantsForRound = async (key) => {
     try {
-      let contestantsRes;
-      if (round.required_cut) {
-        contestantsRes = await judgeAPI.getContestants(key, round.required_cut);
-      } else {
-        contestantsRes = await judgeAPI.getContestants(key);
-      }
+      const contestantsRes = await judgeAPI.getContestants(key);
       const data = contestantsRes.data || [];
       setContestants(data);
       // Auto-select first contestant if none selected
@@ -314,56 +352,89 @@ function JudgeScoring() {
     }
   };
 
+  // Signs the judge out when the server no longer accepts their key (the organizer issued a new
+  // one, or declined them). Polling with a rejected key would also count as failed sign-ins.
+  const endSession = useCallback((message) => {
+    if (pollIntervalRef.current) {
+      clearInterval(pollIntervalRef.current);
+      pollIntervalRef.current = null;
+    }
+    accessKeyRef.current = '';
+    setAuthenticated(false);
+    setAccessKey('');
+    setJudge(null);
+    localStorage.removeItem('judgeAccessKey');
+    setError(message);
+  }, []);
+
   // ─── Real-time round status poller (every 3 s after login) ─────────────────
-  //  Handles ALL status transitions: Upcoming → Live → Completed
+  //  Handles ALL status transitions: Upcoming → Live → Completed, rounds that open or close for
+  //  this judge, and scoring being locked or unlocked.
   const pollRoundStatus = useCallback(async () => {
     const key = accessKeyRef.current;
     if (!key) return;
+    // Scores saved while the server was unreachable are retried here too: the browser only fires
+    // `online` when the device itself reconnects, not when the server comes back.
+    if (navigator.onLine && offlineQueueRef.current?.getQueueSize() > 0) {
+      syncOfflineQueue();
+    }
     try {
       const res = await judgeAPI.getRounds(key);
       const freshRounds = res.data || [];
 
       const prev = roundStatusRef.current;
-      const next = {};
-      const changes = []; // { name, from, to }
+      const next = roundSnapshot(freshRounds);
+      const messages = [];
 
-      freshRounds.forEach(r => {
-        next[r.id] = r.status;
-        if (prev[r.id] !== undefined && prev[r.id] !== r.status) {
-          changes.push({ name: r.name, from: prev[r.id], to: r.status });
+      Object.entries(next).forEach(([id, round]) => {
+        const before = prev[id];
+        if (!before) {
+          // Upcoming rounds aren't sent to judges, so a round that just opened shows up as new.
+          if (round.status === 'Live') messages.push([`🔴 LIVE — Round "${round.name}" is now open for scoring.`, 'success']);
+          else messages.push([`Round "${round.name}" is now available.`, 'success']);
+          return;
         }
+        if (before.status !== round.status) {
+          switch (round.status) {
+            case 'Live':
+              messages.push([`🔴 LIVE — Round "${round.name}" is now in progress!`, 'success']);
+              break;
+            case 'Completed':
+              messages.push([`🏁 COMPLETED — Round "${round.name}" has ended. Scores are locked.`, 'warning']);
+              break;
+            default:
+              messages.push([`🔄 Round "${round.name}" status changed to ${round.status}.`, 'success']);
+          }
+        } else if (before.locked !== round.locked) {
+          messages.push(round.locked
+            ? [`🔒 Scoring for "${round.name}" has been locked by the organizer.`, 'warning']
+            : [`🔓 Scoring for "${round.name}" is open again.`, 'success']);
+        }
+      });
+      Object.entries(prev).forEach(([id, round]) => {
+        if (!next[id]) messages.push([`Round "${round.name}" is no longer available.`, 'warning']);
       });
 
       roundStatusRef.current = next;
 
-      if (changes.length === 0) return; // nothing changed — bail out silently
+      if (messages.length === 0) return; // nothing changed — bail out silently
 
       // Always update the timeline cards immediately so the UI reflects new statuses
       setRounds(freshRounds);
-
-      // Show a toast for every changed round
-      changes.forEach(({ name, to }) => {
-        switch (to) {
-          case 'Live':
-            showToast(`🔴 LIVE — Round "${name}" is now in progress!`, 'success');
-            break;
-          case 'Completed':
-            showToast(`🏁 COMPLETED — Round "${name}" has ended. Scores are locked.`, 'warning');
-            break;
-          case 'Upcoming':
-            showToast(`⏳ UPCOMING — Round "${name}" has been reset to Upcoming.`, 'warning');
-            break;
-          default:
-            showToast(`🔄 Round "${name}" status changed to ${to}.`, 'success');
-        }
-      });
+      messages.forEach(([text, type]) => showToast(text, type));
 
       // Full data refresh so criteria, contestants, and scores stay in sync
       await fetchData(key);
-    } catch {
-      // Silently ignore poll errors — a network blip should not disrupt the judge
+    } catch (error) {
+      const status = error?.response?.status;
+      if (status === 401) {
+        endSession('Your access key was changed by the organizer. Sign in with your new key.');
+      } else if (status === 403) {
+        endSession(serverMessage(error, 'Your access has been removed by the organizer.'));
+      }
+      // Anything else is a network blip, which should not disrupt the judge.
     }
-  }, [showToast]); // fetchData is defined in outer scope and stable via closure
+  }, [showToast, endSession]); // fetchData is defined in outer scope and stable via closure
 
   useEffect(() => {
     const applyBranding = (branding) => {
@@ -406,6 +477,20 @@ function JudgeScoring() {
       };
     }
 
+    // Live updates from the server: branding changes on every device, and round changes arrive
+    // without waiting for the next poll. The browser reconnects on its own after a drop.
+    let liveEvents;
+    if (window.EventSource) {
+      liveEvents = new EventSource(`${API_BASE_URL}/sse/stream`);
+      liveEvents.addEventListener('branding_updated', fetchBranding);
+      liveEvents.addEventListener('round_status_changed', () => pollRef.current());
+      liveEvents.addEventListener('data_replaced', () => {
+        fetchBranding();
+        if (accessKeyRef.current) fetchData(accessKeyRef.current);
+        pollRef.current();
+      });
+    }
+
     offlineQueueRef.current = new OfflineQueueManager();
     setQueueStatus(offlineQueueRef.current.getSyncStatus());
 
@@ -424,12 +509,20 @@ function JudgeScoring() {
     window.addEventListener('online', handleOnlineStatus);
     window.addEventListener('offline', handleOnlineStatus);
 
-    const savedKey = localStorage.getItem('judgeAccessKey');
+    // QR sign-in links carry ?key=…; strip it from the address bar so the key doesn't linger in history.
+    const urlKey = new URLSearchParams(window.location.search).get('key');
+    if (urlKey) {
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete('key');
+      window.history.replaceState(window.history.state, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+    }
+    const savedKey = urlKey || localStorage.getItem('judgeAccessKey');
     if (savedKey) {
       setAccessKey(savedKey);
       accessKeyRef.current = savedKey;
       judgeAPI.verifyAccessKey(savedKey)
         .then((response) => {
+          if (urlKey) localStorage.setItem('judgeAccessKey', urlKey);
           setJudge(response.data);
           setAuthenticated(true);
           fetchData(savedKey);
@@ -447,8 +540,15 @@ function JudgeScoring() {
       window.removeEventListener('online', handleOnlineStatus);
       window.removeEventListener('offline', handleOnlineStatus);
       if (bc) bc.close();
+      if (liveEvents) liveEvents.close();
     };
   }, []);
+
+  // The live-update listener is set up once, so it calls the poller through a ref.
+  const pollRef = useRef(pollRoundStatus);
+  useEffect(() => {
+    pollRef.current = pollRoundStatus;
+  }, [pollRoundStatus]);
 
   // ─── Start/stop the round-status poller whenever auth state changes ─────────
   useEffect(() => {
@@ -505,7 +605,7 @@ function JudgeScoring() {
     // Remove from submitted when edited
     setSubmittedIds(prev => {
       const newSet = new Set(prev);
-      newSet.delete(contestantId);
+      newSet.delete(submittedKey(selectedRound, contestantId));
       return newSet;
     });
     setLastAutoSave(new Date());
@@ -545,9 +645,9 @@ function JudgeScoring() {
       };
     });
 
-    const hasScores = contestantScores.some(s => s.score !== undefined && s.score !== '');
-    if (!hasScores) {
-      showToast('Please enter at least one score for this contestant', 'warning');
+    const missing = contestantScores.filter(s => s.score === undefined || s.score === '').map(s => s.criteriaName);
+    if (missing.length > 0) {
+      showToast(`Score every criterion before submitting. Missing: ${missing.join(', ')}.`, 'warning');
       return;
     }
 
@@ -559,22 +659,28 @@ function JudgeScoring() {
     });
   };
 
+  // Also runs from listeners and the poller set up on mount, so it reads the key from the ref:
+  // the `accessKey` state in those closures is the empty value from the first render.
   const syncOfflineQueue = async () => {
-    if (!offlineQueueRef.current || !accessKey) return;
+    const key = accessKeyRef.current;
+    if (!offlineQueueRef.current || !key) return;
 
     const syncFunction = async (scoreData) => {
+      // Each saved score goes up under the judge who entered it, even if someone else is signed in now.
+      const scoreKey = scoreData.accessKey || key;
       if (scoreData.scoreId) {
-        await judgeAPI.updateScore(accessKey, scoreData.scoreId, scoreData.payload);
+        await judgeAPI.updateScore(scoreKey, scoreData.scoreId, scoreData.payload);
       } else {
-        await judgeAPI.submitScore(accessKey, scoreData.payload);
+        await judgeAPI.submitScore(scoreKey, scoreData.payload);
       }
     };
 
     const result = await offlineQueueRef.current.syncQueue(syncFunction);
 
     if (result.synced > 0) {
+      showToast(`${result.synced} saved score${result.synced === 1 ? '' : 's'} uploaded.`, 'success', 'Back Online');
       try {
-        const scoresRes = await judgeAPI.getScores(accessKey);
+        const scoresRes = await judgeAPI.getScores(key);
         setExistingScores(scoresRes.data || []);
         const scoresMap = {};
         const feedbackMap = {};
@@ -637,7 +743,8 @@ function JudgeScoring() {
               scoreId: scoreInfo.scoreId,
               payload,
               contestantId,
-              criteriaId: scoreInfo.criteriaId
+              criteriaId: scoreInfo.criteriaId,
+              accessKey
             });
             const scoreKey = `${contestantId}-${scoreInfo.criteriaId}`;
             setScores((prev) => ({
@@ -662,14 +769,14 @@ function JudgeScoring() {
       }
 
       // Mark as submitted
-      setSubmittedIds(prev => new Set(prev).add(contestantId));
+      setSubmittedIds(prev => new Set(prev).add(submittedKey(selectedRound, contestantId)));
 
       setConfirmModal(null);
 
       // Move to next contestant
       moveToNextContestant();
     } catch (error) {
-      showToast('Error submitting scores: ' + error.message, 'error');
+      showToast('Scores not saved: ' + serverMessage(error), 'error');
     }
   };
 
@@ -704,7 +811,8 @@ function JudgeScoring() {
     : criteria;
 
   const currentRound = rounds.find(r => r.id === selectedRound);
-  const isReadOnly = currentRound && currentRound.status === 'Completed';
+  const isRoundLocked = Boolean(currentRound?.is_locked);
+  const isReadOnly = Boolean(currentRound && (currentRound.status === 'Completed' || isRoundLocked));
 
   const getValidationState = useCallback((value, max) => {
     if (value === '' || value === undefined) return null;
@@ -736,10 +844,10 @@ function JudgeScoring() {
   const getContestantStatus = useCallback((contestantId) => {
     const progress = getContestantProgress(contestantId);
     // If progress is complete AND (it was submitted OR the whole round is completed), show as Scored
-    if (progress.percent === 100 && (submittedIds.has(contestantId) || isReadOnly)) return 'scored';
+    if (progress.percent === 100 && (submittedIds.has(submittedKey(selectedRound, contestantId)) || isReadOnly)) return 'scored';
     if (progress.percent > 0) return 'judging';
     return 'pending';
-  }, [getContestantProgress, submittedIds, isReadOnly]);
+  }, [getContestantProgress, submittedIds, selectedRound, isReadOnly]);
 
   const getContestantTotalScore = useCallback((contestantId) => {
     const relevantCriteria = selectedRound
@@ -757,11 +865,18 @@ function JudgeScoring() {
     return { total, maxPossible };
   }, [selectedRound, criteria, scores]);
 
+  const contests = useMemo(() => rounds.map((r) => (r.division || '').toLowerCase()).filter(Boolean), [rounds]);
+  const roundContestants = useMemo(
+    () => (currentRound ? contestants.filter((c) => acceptsContestant(currentRound, c, contests)) : contestants),
+    [contestants, currentRound, contests],
+  );
+
   // Filter contestants by division, search & status
   const filteredContestants = useMemo(() => {
-    let list = contestants;
-
-    if (effectiveDivisions.length === 1) {
+    let list = roundContestants;
+    if (currentRound?.division) {
+      // A contest round has already picked its division.
+    } else if (effectiveDivisions.length === 1) {
       const singleDiv = effectiveDivisions[0];
       const sName = singleDiv.name.toLowerCase();
       const sId = (singleDiv.id || '').toLowerCase();
@@ -799,7 +914,7 @@ function JudgeScoring() {
     }
 
     return list;
-  }, [contestants, searchQuery, statusFilter, divisionFilter, effectiveDivisions, getContestantStatus]);
+  }, [roundContestants, currentRound, searchQuery, statusFilter, divisionFilter, effectiveDivisions, getContestantStatus]);
 
   // Keep selected contestant in sync with filtered list
   useEffect(() => {
@@ -815,6 +930,77 @@ function JudgeScoring() {
 
   // Selected contestant
   const selectedContestant = contestants.find(c => c.id === selectedContestantId);
+
+  // The round bar shows only the selected contestant's rounds, unless the judge asks for all.
+  const [showAllRounds, setShowAllRounds] = useState(false);
+  useEffect(() => setShowAllRounds(false), [selectedContestantId]);
+
+  // First sign-in on this device: a three-step walkthrough.
+  useEffect(() => {
+    if (!authenticated) return;
+    try {
+      if (!localStorage.getItem('judgeTourSeen')) setTourStep(0);
+    } catch {
+      // storage blocked: skip the walkthrough
+    }
+  }, [authenticated]);
+  const finishTour = () => {
+    setTourStep(null);
+    try {
+      localStorage.setItem('judgeTourSeen', '1');
+    } catch {
+      // storage blocked: it shows again next time
+    }
+  };
+
+  // Keep the screen on while signed in; the browser drops the lock when the tab is hidden.
+  useEffect(() => {
+    if (!authenticated || !navigator.wakeLock) return undefined;
+    let lock = null;
+    let released = false;
+    const request = async () => {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        lock = await navigator.wakeLock.request('screen');
+        if (released) lock.release();
+      } catch {
+        // not allowed (battery saver, no HTTPS): the screen just follows the device setting
+      }
+    };
+    request();
+    document.addEventListener('visibilitychange', request);
+    return () => {
+      released = true;
+      document.removeEventListener('visibilitychange', request);
+      lock?.release().catch(() => {});
+    };
+  }, [authenticated]);
+  const contestantRounds = useMemo(() => {
+    if (!selectedContestant) return rounds;
+    const own = rounds.filter((r) => acceptsContestant(r, selectedContestant, contests));
+    return own.length ? own : rounds;
+  }, [rounds, selectedContestant, contests]);
+  const roundsHidden = contestantRounds.length < rounds.length;
+
+  // Saved scores per round: a contestant counts once every criterion of the round has been sent.
+  const roundProgress = useMemo(() => {
+    const out = {};
+    rounds.forEach((round) => {
+      const crit = criteria.filter((c) => c.round_id === round.id);
+      const entrants = contestants.filter((c) => acceptsContestant(round, c, contests));
+      const done = crit.length
+        ? entrants.filter((c) => crit.every((k) => scores[`${c.id}-${k.id}`]?.id)).length
+        : 0;
+      out[round.id] = { done, total: crit.length ? entrants.length : 0 };
+    });
+    return out;
+  }, [rounds, criteria, contestants, contests, scores]);
+  const roundProgressCurrent = roundProgress[selectedRound];
+  const roundFinished = Boolean(roundProgressCurrent?.total) && roundProgressCurrent.done === roundProgressCurrent.total;
+  const nextLiveRound = rounds.find(
+    (r) => r.id !== selectedRound && r.status === 'Live' && roundProgress[r.id]?.done < roundProgress[r.id]?.total,
+  );
+  const visibleRounds = showAllRounds ? rounds : contestantRounds;
 
   // Contestant navigation computations
   const currentIdx = filteredContestants.findIndex(c => c.id === selectedContestantId);
@@ -836,7 +1022,7 @@ function JudgeScoring() {
 
     if (selectedContestantId) {
       const progress = getContestantProgress(selectedContestantId);
-      const isSubmitted = submittedIds.has(selectedContestantId);
+      const isSubmitted = submittedIds.has(submittedKey(selectedRound, selectedContestantId));
 
       if (progress.percent > 0 && !isSubmitted && !isReadOnly) {
         const nextContestant = contestants.find(c => c.id === nextId);
@@ -865,8 +1051,10 @@ function JudgeScoring() {
 
   // Overall judging progress (scoped to active category mode)
   const overallProgress = useMemo(() => {
-    let pool = contestants;
-    if (effectiveDivisions.length === 1) {
+    let pool = roundContestants;
+    if (currentRound?.division) {
+      // A contest round has already picked its division.
+    } else if (effectiveDivisions.length === 1) {
       const singleDiv = effectiveDivisions[0];
       const sName = singleDiv.name.toLowerCase();
       const sId = (singleDiv.id || '').toLowerCase();
@@ -881,12 +1069,14 @@ function JudgeScoring() {
       if (getContestantProgress(c.id).percent === 100) scored++;
     });
     return { scored, total: pool.length };
-  }, [contestants, effectiveDivisions, getContestantProgress]);
+  }, [roundContestants, currentRound, effectiveDivisions, getContestantProgress]);
 
   // Live counts for status tabs (respecting active division & mode)
   const statusCounts = useMemo(() => {
-    let pool = contestants;
-    if (effectiveDivisions.length === 1) {
+    let pool = roundContestants;
+    if (currentRound?.division) {
+      // A contest round has already picked its division.
+    } else if (effectiveDivisions.length === 1) {
       const singleDiv = effectiveDivisions[0];
       const sName = singleDiv.name.toLowerCase();
       const sId = (singleDiv.id || '').toLowerCase();
@@ -910,7 +1100,7 @@ function JudgeScoring() {
       scored,
       pending: pool.length - scored
     };
-  }, [contestants, divisionFilter, effectiveDivisions, getContestantStatus]);
+  }, [roundContestants, currentRound, divisionFilter, effectiveDivisions, getContestantStatus]);
 
   // Current contestant score
   const currentScoreData = useMemo(() => {
@@ -983,9 +1173,14 @@ function JudgeScoring() {
           </form>
 
           <div className="login-footer">
-            <span className="secure-badge">🔒 AES-256 Encrypted Connection</span>
-            <br />
-            Powered by <strong>Tabulation Management System</strong>
+            {/* Only claim what is true: encryption depends on how the event is served. */}
+            {window.location.protocol === 'https:' && (
+              <>
+                <span className="secure-badge">🔒 Encrypted connection</span>
+                <br />
+              </>
+            )}
+            Powered by <strong>ARIHU Tabulation Solutions</strong>
           </div>
         </div>
       </div>
@@ -1057,6 +1252,9 @@ function JudgeScoring() {
                 {overallProgress.scored} / {overallProgress.total} Scored
               </span>
             </div>
+            <button type="button" className="my-scores-btn" onClick={() => setReviewOpen(true)} disabled={!currentRound}>
+              My scores for this round
+            </button>
 
             <div className="contestant-search">
               <span className="search-icon">⚲</span>
@@ -1069,7 +1267,7 @@ function JudgeScoring() {
             </div>
 
             {/* GENDER / DIVISION FILTER TABS */}
-            {effectiveDivisions.length > 1 && (
+            {effectiveDivisions.length > 1 && !currentRound?.division && (
               <div className="division-filter-tabs">
                 <button
                   className={`division-filter-tab ${divisionFilter === 'All' ? 'active' : ''}`}
@@ -1224,7 +1422,7 @@ function JudgeScoring() {
                   <div className={`sync-live ${isOnline ? 'online' : 'offline'}`}>
                     <span className="sync-dot"></span>
                     {isOnline ? 'Live' : 'Offline'}
-                    {queueStatus.pendingCount > 0 && <span className="queue-count">({queueStatus.pendingCount})</span>}
+                    {queueStatus.totalCount > 0 && <span className="queue-count">({queueStatus.totalCount})</span>}
                   </div>
                 </div>
               </div>
@@ -1323,14 +1521,14 @@ function JudgeScoring() {
               ref={timelineCardsRef}
               className={`timeline-cards ${isDraggingRounds ? 'is-dragging' : ''}`}
             >
-              {rounds.map((round) => (
+              {visibleRounds.map((round) => (
                 <div
                   key={round.id}
                   className={`timeline-card ${selectedRound === round.id ? 'active' : ''} ${round.status === 'Completed' && selectedRound !== round.id ? 'completed' : ''}`}
                   onClick={() => {
                     if (hasDraggedRoundsRef.current) return;
                     setSelectedRound(round.id);
-                    fetchContestantsForRound(accessKey, round);
+                    fetchContestantsForRound(accessKey);
                   }}
                 >
                   {selectedRound === round.id ? (
@@ -1340,11 +1538,24 @@ function JudgeScoring() {
                   ) : (
                     round.status === 'Completed' && <div className="t-completed-badge">COMPLETED</div>
                   )}
-                  <div className="t-card-name">{round.name}</div>
+                  <div className="t-card-name">
+                    {round.status === 'Live' && <span className="t-live-dot" aria-label="Live now" />}
+                    {round.name}
+                  </div>
                   {round.description && <div className="t-card-desc">{round.description}</div>}
+                  {roundProgress[round.id]?.total > 0 && (
+                    <div className="t-card-progress">
+                      {roundProgress[round.id].done} / {roundProgress[round.id].total} scored
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
+            {roundsHidden && (
+              <button type="button" className="timeline-rounds-toggle" onClick={() => setShowAllRounds((v) => !v)}>
+                {showAllRounds ? `Show only ${selectedContestant.name}'s rounds` : 'Show all rounds ›'}
+              </button>
+            )}
           </div>
 
           {/* CONTENT AREA */}
@@ -1352,10 +1563,32 @@ function JudgeScoring() {
             {/* CENTER COLUMN: Scoring */}
             <div className="score-center">
 
+              {roundFinished && !isReadOnly && (
+                <div className="round-done-banner" role="status">
+                  <span>All done for {currentRound?.name}. You can still change scores while it is Live.</span>
+                  {nextLiveRound && (
+                    <button
+                      type="button"
+                      className="round-done-next"
+                      onClick={() => {
+                        setSelectedRound(nextLiveRound.id);
+                        fetchContestantsForRound(accessKey);
+                      }}
+                    >
+                      Go to {nextLiveRound.name} ›
+                    </button>
+                  )}
+                </div>
+              )}
+
               {isReadOnly && (
                 <div className="round-locked-banner">
                   <span className="rl-icon">🔒</span>
-                  <span className="rl-text">This round has ended. All scores are locked and read-only.</span>
+                  <span className="rl-text">
+                    {currentRound?.status === 'Completed'
+                      ? 'This round has ended. All scores are locked and read-only.'
+                      : 'The organizer has locked scoring for this round. Scores are read-only.'}
+                  </span>
                 </div>
               )}
 
@@ -1419,6 +1652,11 @@ function JudgeScoring() {
                             <span>{selectedContestant.location}</span>
                           </div>
                         )}
+                        {selectedContestant.round_ids?.length > 0 && (
+                          <div className="cpb-meta-item cpb-entered">
+                            <span>Entered in: {contestantRounds.map((r) => r.name).join(', ')}</span>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1448,8 +1686,10 @@ function JudgeScoring() {
                                   value={scoreData.score ?? ''}
                                   onChange={(e) => handleScoreChange(selectedContestant.id, criterion.id, 'score', e.target.value)}
                                   disabled={isReadOnly}
-                                  min="0" max={criterion.max_score}
-                                  placeholder="0"
+                                  min="0" max={criterion.max_score} step="0.1"
+                                  inputMode="decimal"
+                                  placeholder="–"
+                                  aria-label={`${criterion.name} score, 0 to ${criterion.max_score}`}
                                 />
                               </div>
                             </div>
@@ -1458,12 +1698,13 @@ function JudgeScoring() {
                               <div className="slider-wrapper">
                                 <input
                                   type="range"
-                                  min="0" max={criterion.max_score} step="1"
+                                  min="0" max={criterion.max_score} step="0.1"
+                                  aria-label={`${criterion.name} slider`}
                                   value={currentValue}
                                   onChange={(e) => handleSliderChange(selectedContestant.id, criterion.id, e.target.value)}
                                   disabled={isReadOnly}
                                   style={{
-                                    background: `linear-gradient(to right, #2563eb 0%, #2563eb ${(currentValue / criterion.max_score) * 100}%, #333 ${(currentValue / criterion.max_score) * 100}%, #333 100%)`
+                                    background: `linear-gradient(to right, var(--brand-primary) 0%, var(--brand-primary) ${(currentValue / criterion.max_score) * 100}%, var(--bg-card) ${(currentValue / criterion.max_score) * 100}%, var(--bg-card) 100%)`
                                   }}
                                 />
                               </div>
@@ -1518,8 +1759,8 @@ function JudgeScoring() {
                 <div className="ts-sub">WEIGHTED TOTAL / {currentScoreData.maxPossible || 100}</div>
 
                 <div className="ts-status">
-                  <span className={`ts-status-pill ${(submittedIds.has(selectedContestantId) || isReadOnly) ? 'done' : 'pending'}`}>
-                    STATUS: {(submittedIds.has(selectedContestantId) || isReadOnly) ? 'COMPLETED' : (currentProgress.percent > 0 ? 'DRAFT' : 'PENDING')}
+                  <span className={`ts-status-pill ${(submittedIds.has(submittedKey(selectedRound, selectedContestantId)) || isReadOnly) ? 'done' : 'pending'}`}>
+                    STATUS: {(submittedIds.has(submittedKey(selectedRound, selectedContestantId)) || isReadOnly) ? 'COMPLETED' : (currentProgress.percent > 0 ? 'DRAFT' : 'PENDING')}
                   </span>
                 </div>
 
@@ -1546,7 +1787,7 @@ function JudgeScoring() {
                 onClick={() => selectedContestant && handleSubmitContestantScores(selectedContestant)}
                 disabled={!selectedContestant || currentProgress.percent === 0 || isReadOnly}
               >
-                <span className="s-icon">🛡️</span> SUBMIT & LOCK SCORE
+                <span className="s-icon">✓</span> SUBMIT SCORE
               </button>
               <button
                 className="btn-save-draft-new"
@@ -1562,17 +1803,27 @@ function JudgeScoring() {
                   <span className="sh-icon">+</span> System Health
                 </div>
                 <div className="sh-row">
-                  <div className="sh-lbl"><span className={`sh-dot ${isOnline ? 'green' : 'red'}`}></span> Server Connection</div>
-                  <div className={`sh-val ${isOnline ? 'green' : 'red'}`}>{isOnline ? 'Excellent' : 'Offline'}</div>
+                  <div className="sh-lbl"><span className={`sh-dot ${isOnline ? 'green' : 'red'}`}></span> Network</div>
+                  <div className={`sh-val ${isOnline ? 'green' : 'red'}`}>{isOnline ? 'Connected' : 'Offline'}</div>
                 </div>
                 <div className="sh-row">
                   <div className="sh-lbl"><span className="sh-dot green"></span> Last Auto-Save</div>
                   <div className="sh-val">{getAutoSaveText()}</div>
                 </div>
 
+                {/* Only claim what is true: encryption depends on how the event is served. */}
                 <div className="sh-encrypt">
-                  <div className="sh-enc-title"><span className="sh-enc-icon">☑</span> Encryption Enabled</div>
-                  <div className="sh-enc-desc">All tabulation data is verified against the security protocol.</div>
+                  {window.location.protocol === 'https:' ? (
+                    <>
+                      <div className="sh-enc-title"><span className="sh-enc-icon">☑</span> Encrypted connection</div>
+                      <div className="sh-enc-desc">Scores travel to the server over HTTPS.</div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="sh-enc-title"><span className="sh-enc-icon">☑</span> Offline-safe scoring</div>
+                      <div className="sh-enc-desc">If the Wi‑Fi drops, your scores stay on this device and upload when it reconnects.</div>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
@@ -1587,6 +1838,9 @@ function JudgeScoring() {
               <p className="modal-subtitle">
                 You are about to submit scores for <strong>{confirmModal.contestantName}</strong>
               </p>
+              <p className="modal-note">
+                You can still change them while this round is Live. They become final when the organizer completes the round.
+              </p>
               <div className="modal-buttons">
                 <button onClick={() => setConfirmModal(null)} className="btn-secondary">Cancel</button>
                 <button onClick={confirmSubmitScores} className="btn-submit">Confirm Submit</button>
@@ -1594,6 +1848,73 @@ function JudgeScoring() {
             </div>
           </div>
         )}
+        {/* ───── MY SCORES: the judge's own scores for the round, to compare before submitting ───── */}
+        {reviewOpen && currentRound && (
+          <div className="modal-overlay" onClick={() => setReviewOpen(false)}>
+            <div className="modal-content review-modal" role="dialog" aria-label={`My scores for ${currentRound.name}`} onClick={(e) => e.stopPropagation()}>
+              <h2>My scores · {currentRound.name}</h2>
+              <p className="modal-subtitle">Only you can see these. Tap a contestant to open them.</p>
+              <div className="review-table-wrap">
+                <table className="review-table">
+                  <thead>
+                    <tr>
+                      <th>Contestant</th>
+                      {filteredCriteria.map((c) => <th key={c.id}>{c.name} <span className="review-max">/ {c.max_score}</span></th>)}
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[...roundContestants]
+                      .sort((a, b) => (Number(a.pageant_number) || 0) - (Number(b.pageant_number) || 0))
+                      .map((c) => {
+                        const status = getContestantStatus(c.id);
+                        return (
+                          <tr
+                            key={c.id}
+                            onClick={() => {
+                              setReviewOpen(false);
+                              changeContestantSafely(c.id);
+                            }}
+                          >
+                            <td>#{c.pageant_number} {c.name}</td>
+                            {filteredCriteria.map((k) => {
+                              const v = scores[`${c.id}-${k.id}`]?.score;
+                              return <td key={k.id}>{v === undefined || v === '' ? '–' : v}</td>;
+                            })}
+                            <td>{status === 'scored' ? 'Scored' : status === 'judging' ? 'Draft' : 'Pending'}</td>
+                          </tr>
+                        );
+                      })}
+                  </tbody>
+                </table>
+              </div>
+              <div className="modal-buttons">
+                <button onClick={() => setReviewOpen(false)} className="btn-secondary">Close</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ───── FIRST SIGN-IN WALKTHROUGH ───── */}
+        {tourStep !== null && (
+          <div className="modal-overlay">
+            <div className="modal-content" role="dialog" aria-label="How judging works">
+              <p className="tour-step">Step {tourStep + 1} of {TOUR.length}</p>
+              <h2>{TOUR[tourStep].title}</h2>
+              <p className="modal-subtitle">{TOUR[tourStep].text}</p>
+              <div className="modal-buttons">
+                <button onClick={finishTour} className="btn-secondary">Skip</button>
+                <button
+                  onClick={() => (tourStep + 1 < TOUR.length ? setTourStep(tourStep + 1) : finishTour())}
+                  className="btn-submit"
+                >
+                  {tourStep + 1 < TOUR.length ? 'Next' : 'Start judging'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* ───── SWITCH CONFIRMATION MODAL ───── */}
         {switchConfirmModal && (
           <div className="modal-overlay">
