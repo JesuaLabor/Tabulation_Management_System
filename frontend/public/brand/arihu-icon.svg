@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="100%" height="100%">
+  <defs>
+    <linearGradient id="icon-left" x1="0%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#38F9D7" />
+      <stop offset="50%" stop-color="#00D2FF" />
+      <stop offset="100%" stop-color="#0052D4" />
+    </linearGradient>
+    <linearGradient id="icon-right" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#172554" />
+    </linearGradient>
+    <linearGradient id="icon-cross" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#22D3EE" />
+      <stop offset="60%" stop-color="#0284C7" />
+      <stop offset="100%" stop-color="#1D4ED8" />
+    </linearGradient>
+  </defs>
+  <rect width="180" height="180" rx="38" fill="#131720" />
+  <g transform="translate(8, 12)">
+    <polygon points="88,12 126,95 95,110 68,52" fill="url(#icon-right)" />
+    <polygon points="154,84 128,146 105,102" fill="#1E3A8A" />
+    <polygon points="56,12 88,12 42,112 10,112" fill="url(#icon-left)" />
+    <polygon points="10,112 42,112 28,142" fill="#00E5FF" />
+    <polygon points="42,112 134,66 154,84 28,142" fill="url(#icon-cross)" />
+  </g>
+</svg>

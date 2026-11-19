@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 320" width="100%" height="100%">
+  <defs>
+    <!-- Left Main Ribbon (Calibrated for white background contrast) -->
+    <linearGradient id="stack-light-left" x1="0%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#06B6D4" />
+      <stop offset="45%" stop-color="#0284C7" />
+      <stop offset="100%" stop-color="#1D4ED8" />
+    </linearGradient>
+
+    <!-- Right Inner Leg -->
+    <linearGradient id="stack-light-right" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1D4ED8" />
+      <stop offset="100%" stop-color="#1E3A8A" />
+    </linearGradient>
+
+    <!-- Bottom Right Under-Fold -->
+    <linearGradient id="stack-light-tip" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#0F172A" />
+    </linearGradient>
+
+    <!-- Sweeping Crossbar -->
+    <linearGradient id="stack-light-cross" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#00D2FF" />
+      <stop offset="55%" stop-color="#0284C7" />
+      <stop offset="100%" stop-color="#1E40AF" />
+    </linearGradient>
+  </defs>
+
+  <!-- Crisp Light Background (Remove this line for transparent background) -->
+  <rect id="bg" width="360" height="320" fill="#F8FAFC" rx="16" />
+
+  <!-- CENTERED DIMENSIONAL FOLDED 'A' MARK -->
+  <g transform="translate(98, 22)">
+    <polygon points="88,12 126,95 95,110 68,52" fill="url(#stack-light-right)" />
+    <polygon points="154,84 128,146 105,102" fill="url(#stack-light-tip)" />
+    <polygon points="56,12 88,12 42,112 10,112" fill="url(#stack-light-left)" />
+    <polygon points="10,112 42,112 28,142" fill="#00B4D8" />
+    <polygon points="42,112 134,66 154,84 28,142" fill="url(#stack-light-cross)" />
+  </g>
+
+  <!-- CENTERED STACKED TYPOGRAPHY LOCKUP (Deep Slate & Muted Navy) -->
+  <text x="180" y="242" text-anchor="middle" fill="#0F172A" font-family="&#39;Montserrat&#39;, &#39;Plus Jakarta Sans&#39;, &#39;Inter&#39;, sans-serif" font-size="60" font-weight="800" letter-spacing="3">ARIHU</text>
+  <text x="180" y="272" text-anchor="middle" fill="#475569" font-family="&#39;Montserrat&#39;, &#39;Plus Jakarta Sans&#39;, &#39;Inter&#39;, sans-serif" font-size="13.5" font-weight="600" letter-spacing="4.2">TABULATION SOLUTIONS</text>
+</svg>

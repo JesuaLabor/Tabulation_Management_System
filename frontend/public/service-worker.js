@@ -1,6 +1,6 @@
 /* eslint-disable no-restricted-globals */
 /**
- * Tabulation Management System - Progressive Web App (PWA) Service Worker
+ * ARIHU Tabulation Solutions - Progressive Web App (PWA) Service Worker
  *
  * Design & Caching Strategy:
  * 1. App Shell Pre-caching:
@@ -14,8 +14,8 @@
  *    to guarantee live scores, round states, and judging calculations are never stale.
  */
 
-const CACHE_NAME = 'tabulation-pwa-v1';
-const STATIC_CACHE_NAME = 'tabulation-static-v1';
+const CACHE_NAME = 'tabulation-pwa-v2';
+const STATIC_CACHE_NAME = 'tabulation-static-v2';
 
 const APP_SHELL = [
   '/',
@@ -26,6 +26,7 @@ const APP_SHELL = [
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/apple-touch-icon.png',
+  '/brand/arihu-icon.svg',
 ];
 
 // Install Event: Pre-cache App Shell resiliently

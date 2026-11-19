@@ -1,19 +1,31 @@
 {
-  "short_name": "Tabulation",
-  "name": "Tabulation Management System",
-  "description": "Real-time pageant judging, scoring and tabulation system",
+  "short_name": "ARIHU",
+  "name": "ARIHU Tabulation Solutions",
+  "description": "ARIHU Tabulation Solutions: real-time pageant judging, scoring and tabulation",
   "lang": "en",
   "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "any",
-  "theme_color": "#0d1527",
-  "background_color": "#0d1527",
-  "categories": ["productivity", "utilities"],
+  "theme_color": "#131720",
+  "background_color": "#131720",
+  "categories": [
+    "productivity",
+    "utilities"
+  ],
   "prefer_related_applications": false,
   "icons": [
+    {
+      "src": "brand/arihu-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
     {
       "src": "favicon.ico",
       "sizes": "64x64 32x32 24x24 16x16",

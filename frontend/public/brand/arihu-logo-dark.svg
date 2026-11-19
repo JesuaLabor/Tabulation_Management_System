@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 180" width="100%" height="100%">
+  <defs>
+    <!-- Left Main Ribbon: Electric Cyan to Ocean Blue -->
+    <linearGradient id="dark-left-leg" x1="0%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#38F9D7" />
+      <stop offset="45%" stop-color="#00D2FF" />
+      <stop offset="100%" stop-color="#0052D4" />
+    </linearGradient>
+
+    <!-- Right Inner Leg: Deep Royal to Cobalt -->
+    <linearGradient id="dark-right-leg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#1E3A8A" />
+    </linearGradient>
+
+    <!-- Bottom Right Under-Fold: Deepest Navy Shadow -->
+    <linearGradient id="dark-right-tip" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3B82F6" />
+      <stop offset="100%" stop-color="#172554" />
+    </linearGradient>
+
+    <!-- Sweeping Crossbar: Bright Cyan to Royal Blue -->
+    <linearGradient id="dark-crossbar" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#22D3EE" />
+      <stop offset="55%" stop-color="#0284C7" />
+      <stop offset="100%" stop-color="#1D4ED8" />
+    </linearGradient>
+  </defs>
+
+  <!-- Dark Slate Background (Remove this line for transparent background) -->
+  <rect id="bg" width="680" height="180" fill="#131720" rx="12" />
+
+  <!-- DIMENSIONAL FOLDED 'A' MARK -->
+  <g transform="translate(30, 12)">
+    <!-- 1. Right Back Leg (Upper Segment) -->
+    <polygon points="88,12 126,95 95,110 68,52" fill="url(#dark-right-leg)" />
+
+    <!-- 2. Right Leg Bottom Point (Tucked behind crossbar) -->
+    <polygon points="154,84 128,146 105,102" fill="url(#dark-right-tip)" />
+
+    <!-- 3. Left Main Slanted Pillar -->
+    <polygon points="56,12 88,12 42,112 10,112" fill="url(#dark-left-leg)" />
+
+    <!-- 4. Bottom-Left Anchor Facet (Bright Cyan Triangle) -->
+    <polygon points="10,112 42,112 28,142" fill="#00E5FF" />
+
+    <!-- 5. Front Sweeping Crossbar Ribbon -->
+    <polygon points="42,112 134,66 154,84 28,142" fill="url(#dark-crossbar)" />
+
+    <!-- 6. Subtle Ambient Shadow under Crossbar Overlap -->
+    <polygon points="42,112 65,100 58,116 28,142" fill="#0284C7" opacity="0.35" />
+  </g>
+
+  <!-- TYPOGRAPHY LOCKUP -->
+  <text x="220" y="102" fill="#FFFFFF" font-family="&#39;Montserrat&#39;, &#39;Plus Jakarta Sans&#39;, &#39;Inter&#39;, sans-serif" font-size="72" font-weight="800" letter-spacing="2.5">ARIHU</text>
+  <text x="223" y="136" fill="#E2E8F0" font-family="&#39;Montserrat&#39;, &#39;Plus Jakarta Sans&#39;, &#39;Inter&#39;, sans-serif" font-size="18.5" font-weight="600" letter-spacing="4.8">TABULATION SOLUTIONS</text>
+</svg>
