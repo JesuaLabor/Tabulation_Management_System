@@ -51,6 +51,13 @@ const getCriteriaIcon = (name = '', index = 0) => {
 };
 
 
+// Whether a contestant belongs to a division tab, matched by the division's name or id.
+function inDivision(contestant, division, divisions) {
+  const cat = (contestant.category || '').toLowerCase();
+  const target = division.toLowerCase();
+  return cat === target || divisions.some((d) => (d.id?.toLowerCase() === target || d.name?.toLowerCase() === target) && (cat === d.id?.toLowerCase() || cat === d.name?.toLowerCase()));
+}
+
 const TOUR = [
   { title: 'Pick the round', text: 'The cards at the top are your rounds. A red dot means the round is live and open for scoring.' },
   { title: 'Score each contestant', text: 'Choose a contestant on the left and give a score for every criterion. Decimals like 8.5 are fine.' },
@@ -874,9 +881,7 @@ function JudgeScoring() {
   // Filter contestants by division, search & status
   const filteredContestants = useMemo(() => {
     let list = roundContestants;
-    if (currentRound?.division) {
-      // A contest round has already picked its division.
-    } else if (effectiveDivisions.length === 1) {
+    if (effectiveDivisions.length === 1) {
       const singleDiv = effectiveDivisions[0];
       const sName = singleDiv.name.toLowerCase();
       const sId = (singleDiv.id || '').toLowerCase();
@@ -931,10 +936,6 @@ function JudgeScoring() {
   // Selected contestant
   const selectedContestant = contestants.find(c => c.id === selectedContestantId);
 
-  // The round bar shows only the selected contestant's rounds, unless the judge asks for all.
-  const [showAllRounds, setShowAllRounds] = useState(false);
-  useEffect(() => setShowAllRounds(false), [selectedContestantId]);
-
   // First sign-in on this device: a three-step walkthrough.
   useEffect(() => {
     if (!authenticated) return;
@@ -975,32 +976,64 @@ function JudgeScoring() {
       lock?.release().catch(() => {});
     };
   }, [authenticated]);
-  const contestantRounds = useMemo(() => {
-    if (!selectedContestant) return rounds;
-    const own = rounds.filter((r) => acceptsContestant(r, selectedContestant, contests));
-    return own.length ? own : rounds;
-  }, [rounds, selectedContestant, contests]);
-  const roundsHidden = contestantRounds.length < rounds.length;
+  // The round bar follows the division tab: "All" shows every round, a division shows the rounds
+  // that have at least one contestant of that division entered.
+  const roundsForDivision = useCallback(
+    (division) => {
+      if (division === 'All' || effectiveDivisions.length <= 1) return rounds;
+      const members = contestants.filter((c) => inDivision(c, division, effectiveDivisions));
+      const own = rounds.filter((r) => members.some((c) => acceptsContestant(r, c, contests)));
+      return own.length ? own : rounds;
+    },
+    [rounds, contestants, contests, effectiveDivisions],
+  );
+  const visibleRounds = useMemo(() => roundsForDivision(divisionFilter), [roundsForDivision, divisionFilter]);
+
+  // Contestants per division chip in the current round, so the chips match the list below them.
+  const divisionCounts = useMemo(() => {
+    const out = { All: roundContestants.length };
+    effectiveDivisions.forEach((d) => {
+      out[d.name] = roundContestants.filter((c) => inDivision(c, d.name, effectiveDivisions)).length;
+    });
+    return out;
+  }, [roundContestants, effectiveDivisions]);
+
+  // "My scores" rows: the tab's division only, or on "All" one group per division, since
+  // contestant numbers restart in each division.
+  const reviewGroups = useMemo(() => {
+    const byNumber = (list) => [...list].sort((a, b) => (Number(a.pageant_number) || 0) - (Number(b.pageant_number) || 0));
+    if (effectiveDivisions.length <= 1) return [{ name: 'All', rows: byNumber(roundContestants) }];
+    if (divisionFilter !== 'All') {
+      return [{ name: divisionFilter, rows: byNumber(roundContestants.filter((c) => inDivision(c, divisionFilter, effectiveDivisions))) }];
+    }
+    const groups = effectiveDivisions.map((d) => ({
+      name: d.name,
+      heading: true,
+      rows: byNumber(roundContestants.filter((c) => inDivision(c, d.name, effectiveDivisions))),
+    }));
+    const other = roundContestants.filter((c) => !effectiveDivisions.some((d) => inDivision(c, d.name, effectiveDivisions)));
+    groups.push({ name: 'Other', heading: true, rows: byNumber(other) });
+    return groups.filter((g) => g.rows.length > 0);
+  }, [roundContestants, divisionFilter, effectiveDivisions]);
 
   // Saved scores per round: a contestant counts once every criterion of the round has been sent.
   const roundProgress = useMemo(() => {
     const out = {};
     rounds.forEach((round) => {
       const crit = criteria.filter((c) => c.round_id === round.id);
-      const entrants = contestants.filter((c) => acceptsContestant(round, c, contests));
+      // Counted within the division tab, so the card matches the list beside it.
+      const entrants = contestants.filter(
+        (c) =>
+          acceptsContestant(round, c, contests) &&
+          (divisionFilter === 'All' || effectiveDivisions.length <= 1 || inDivision(c, divisionFilter, effectiveDivisions)),
+      );
       const done = crit.length
         ? entrants.filter((c) => crit.every((k) => scores[`${c.id}-${k.id}`]?.id)).length
         : 0;
       out[round.id] = { done, total: crit.length ? entrants.length : 0 };
     });
     return out;
-  }, [rounds, criteria, contestants, contests, scores]);
-  const roundProgressCurrent = roundProgress[selectedRound];
-  const roundFinished = Boolean(roundProgressCurrent?.total) && roundProgressCurrent.done === roundProgressCurrent.total;
-  const nextLiveRound = rounds.find(
-    (r) => r.id !== selectedRound && r.status === 'Live' && roundProgress[r.id]?.done < roundProgress[r.id]?.total,
-  );
-  const visibleRounds = showAllRounds ? rounds : contestantRounds;
+  }, [rounds, criteria, contestants, contests, scores, divisionFilter, effectiveDivisions]);
 
   // Contestant navigation computations
   const currentIdx = filteredContestants.findIndex(c => c.id === selectedContestantId);
@@ -1009,11 +1042,10 @@ function JudgeScoring() {
 
   const handleDivisionChange = (newDivision) => {
     setDivisionFilter(newDivision);
-    if (newDivision !== 'All') {
-      const matching = contestants.filter(c => (c.category || '').toLowerCase() === newDivision.toLowerCase());
-      if (matching.length > 0 && (!selectedContestantId || !matching.some(c => c.id === selectedContestantId))) {
-        changeContestantSafely(matching[0].id);
-      }
+    const shown = roundsForDivision(newDivision);
+    if (shown.length && !shown.some((r) => r.id === selectedRound)) {
+      setSelectedRound((shown.find((r) => r.status === 'Live') || shown[0]).id);
+      fetchContestantsForRound(accessKey);
     }
   };
 
@@ -1052,9 +1084,7 @@ function JudgeScoring() {
   // Overall judging progress (scoped to active category mode)
   const overallProgress = useMemo(() => {
     let pool = roundContestants;
-    if (currentRound?.division) {
-      // A contest round has already picked its division.
-    } else if (effectiveDivisions.length === 1) {
+    if (effectiveDivisions.length === 1) {
       const singleDiv = effectiveDivisions[0];
       const sName = singleDiv.name.toLowerCase();
       const sId = (singleDiv.id || '').toLowerCase();
@@ -1074,9 +1104,7 @@ function JudgeScoring() {
   // Live counts for status tabs (respecting active division & mode)
   const statusCounts = useMemo(() => {
     let pool = roundContestants;
-    if (currentRound?.division) {
-      // A contest round has already picked its division.
-    } else if (effectiveDivisions.length === 1) {
+    if (effectiveDivisions.length === 1) {
       const singleDiv = effectiveDivisions[0];
       const sName = singleDiv.name.toLowerCase();
       const sId = (singleDiv.id || '').toLowerCase();
@@ -1266,31 +1294,37 @@ function JudgeScoring() {
               />
             </div>
 
-            {/* GENDER / DIVISION FILTER TABS */}
-            {effectiveDivisions.length > 1 && !currentRound?.division && (
-              <div className="division-filter-tabs">
-                <button
-                  className={`division-filter-tab ${divisionFilter === 'All' ? 'active' : ''}`}
-                  onClick={() => handleDivisionChange('All')}
-                >
-                  All
-                </button>
-                {effectiveDivisions.map(div => {
-                  const divNameLower = div.name.toLowerCase();
-                  const divIdLower = (div.id || '').toLowerCase();
-                  const isActive = divisionFilter.toLowerCase() === divNameLower || divisionFilter.toLowerCase() === divIdLower;
-                  return (
-                    <button
-                      key={div.id || div.name}
-                      className={`division-filter-tab ${isActive ? 'active' : ''}`}
-                      onClick={() => handleDivisionChange(div.name)}
-                      style={isActive && div.color ? { borderColor: div.color, color: div.color, boxShadow: `0 2px 10px ${div.color}40` } : {}}
-                    >
-                      <span className="gender-tab-icon" style={{ fontSize: '0.85rem' }}>{div.icon || '🏆'}</span>
-                      <span>{div.name}</span>
-                    </button>
-                  );
-                })}
+            {/* DIVISION CHIPS: wrap to as many lines as there are divisions */}
+            {effectiveDivisions.length > 1 && (
+              <div className="division-filter">
+                <span className="division-filter-label" id="division-filter-label">Division</span>
+                <div className="division-filter-tabs" role="radiogroup" aria-labelledby="division-filter-label">
+                  {[{ name: 'All', key: 'All', all: true }, ...effectiveDivisions].map((div) => {
+                    const isActive = div.all
+                      ? divisionFilter === 'All'
+                      : divisionFilter.toLowerCase() === div.name.toLowerCase() || divisionFilter.toLowerCase() === (div.id || '').toLowerCase();
+                    const count = divisionCounts[div.all ? 'All' : div.name] || 0;
+                    return (
+                      <button
+                        key={div.key || div.id || div.name}
+                        type="button"
+                        role="radio"
+                        aria-checked={isActive}
+                        title={div.name}
+                        className={`division-filter-tab ${isActive ? 'active' : ''} ${count === 0 ? 'is-empty' : ''}`}
+                        onClick={() => handleDivisionChange(div.name)}
+                      >
+                        {!div.all && (
+                          <span className="division-chip-icon" aria-hidden="true" style={div.color ? { '--chip-color': div.color } : undefined}>
+                            {div.icon || '●'}
+                          </span>
+                        )}
+                        <span className="division-chip-label">{div.name}</span>
+                        <span className="status-tab-count">{count}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
 
@@ -1551,35 +1585,12 @@ function JudgeScoring() {
                 </div>
               ))}
             </div>
-            {roundsHidden && (
-              <button type="button" className="timeline-rounds-toggle" onClick={() => setShowAllRounds((v) => !v)}>
-                {showAllRounds ? `Show only ${selectedContestant.name}'s rounds` : 'Show all rounds ›'}
-              </button>
-            )}
           </div>
 
           {/* CONTENT AREA */}
           <div className="content-area">
             {/* CENTER COLUMN: Scoring */}
             <div className="score-center">
-
-              {roundFinished && !isReadOnly && (
-                <div className="round-done-banner" role="status">
-                  <span>All done for {currentRound?.name}. You can still change scores while it is Live.</span>
-                  {nextLiveRound && (
-                    <button
-                      type="button"
-                      className="round-done-next"
-                      onClick={() => {
-                        setSelectedRound(nextLiveRound.id);
-                        fetchContestantsForRound(accessKey);
-                      }}
-                    >
-                      Go to {nextLiveRound.name} ›
-                    </button>
-                  )}
-                </div>
-              )}
 
               {isReadOnly && (
                 <div className="round-locked-banner">
@@ -1654,7 +1665,7 @@ function JudgeScoring() {
                         )}
                         {selectedContestant.round_ids?.length > 0 && (
                           <div className="cpb-meta-item cpb-entered">
-                            <span>Entered in: {contestantRounds.map((r) => r.name).join(', ')}</span>
+                            <span>Entered in: {rounds.filter((r) => acceptsContestant(r, selectedContestant, contests)).map((r) => r.name).join(', ')}</span>
                           </div>
                         )}
                       </div>
@@ -1852,7 +1863,10 @@ function JudgeScoring() {
         {reviewOpen && currentRound && (
           <div className="modal-overlay" onClick={() => setReviewOpen(false)}>
             <div className="modal-content review-modal" role="dialog" aria-label={`My scores for ${currentRound.name}`} onClick={(e) => e.stopPropagation()}>
-              <h2>My scores · {currentRound.name}</h2>
+              <h2>
+                My scores · {currentRound.name}
+                {divisionFilter !== 'All' && effectiveDivisions.length > 1 && ` · ${divisionFilter}`}
+              </h2>
               <p className="modal-subtitle">Only you can see these. Tap a contestant to open them.</p>
               <div className="review-table-wrap">
                 <table className="review-table">
@@ -1863,10 +1877,16 @@ function JudgeScoring() {
                       <th>Status</th>
                     </tr>
                   </thead>
-                  <tbody>
-                    {[...roundContestants]
-                      .sort((a, b) => (Number(a.pageant_number) || 0) - (Number(b.pageant_number) || 0))
-                      .map((c) => {
+                  {reviewGroups.map((group) => (
+                    <tbody key={group.name}>
+                      {group.heading && (
+                        <tr className="review-group">
+                          <th colSpan={filteredCriteria.length + 2}>
+                            {group.name} · {group.rows.filter((c) => getContestantStatus(c.id) === 'scored').length} of {group.rows.length} scored
+                          </th>
+                        </tr>
+                      )}
+                      {group.rows.map((c) => {
                         const status = getContestantStatus(c.id);
                         return (
                           <tr
@@ -1885,7 +1905,8 @@ function JudgeScoring() {
                           </tr>
                         );
                       })}
-                  </tbody>
+                    </tbody>
+                  ))}
                 </table>
               </div>
               <div className="modal-buttons">

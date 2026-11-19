@@ -1405,22 +1405,6 @@ body {
   position: relative;
 }
 
-/* Shown when the selected contestant is entered in only some rounds. */
-.timeline-rounds-toggle {
-  display: block;
-  margin: 0 0 12px;
-  padding: 4px 0;
-  background: none;
-  border: none;
-  color: var(--brand-primary);
-  font: 600 0.85rem 'Inter', sans-serif;
-  cursor: pointer;
-}
-
-.timeline-rounds-toggle:hover {
-  text-decoration: underline;
-}
-
 .cpb-meta-item.cpb-entered {
   color: var(--brand-primary);
   font-weight: 600;
@@ -2697,18 +2681,7 @@ body {
     font-size: clamp(0.62rem, 0.75vw, 0.68rem);
   }
 
-  /* Division and Status filter tabs on tablet */
-  .division-filter-tabs {
-    gap: 6px;
-  }
-
-  .division-filter-tab {
-    padding: 7px 6px;
-    font-size: 0.8rem;
-    gap: 4px;
-    min-width: 0;
-  }
-
+  /* Status filter tabs on tablet */
   .status-filter-tabs {
     gap: 6px;
   }
@@ -4231,89 +4204,6 @@ body {
 }
 
 /* ───── JUDGE DIVISION FILTER & BADGE STYLES ───── */
-.division-filter-tabs {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 6px;
-  width: 100%;
-}
-
-.division-filter-tab {
-  flex: 1;
-  min-width: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  color: var(--text-grey);
-  font-size: 0.82rem;
-  font-weight: 600;
-  padding: 7px 6px;
-  border-radius: 10px;
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  white-space: nowrap;
-  box-sizing: border-box;
-}
-
-.division-filter-tab:hover {
-  background: var(--bg-card-hover);
-  color: var(--text-white);
-}
-
-.division-filter-tab.active {
-  background: var(--brand-primary);
-  color: #ffffff;
-  border-color: var(--brand-primary);
-  box-shadow: 0 4px 12px var(--brand-glow);
-}
-
-.division-filter-tab .gender-tab-icon.female-icon {
-  color: #ec4899;
-}
-
-.division-filter-tab .gender-tab-icon.male-icon {
-  color: #38bdf8;
-}
-
-.division-filter-tab.active .gender-tab-icon.female-icon,
-.division-filter-tab.active .gender-tab-icon.male-icon {
-  color: #ffffff;
-}
-
-[data-theme='light'] .division-filter-tab {
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
-  color: #475569;
-}
-
-[data-theme='light'] .division-filter-tab:hover {
-  background: #e2e8f0;
-  color: #0f172a;
-}
-
-[data-theme='light'] .division-filter-tab.active {
-  background: var(--brand-primary);
-  color: #ffffff;
-  border-color: var(--brand-primary);
-  box-shadow: 0 4px 12px var(--brand-glow);
-}
-
-[data-theme='light'] .division-filter-tab .gender-tab-icon.female-icon {
-  color: #db2777;
-}
-
-[data-theme='light'] .division-filter-tab .gender-tab-icon.male-icon {
-  color: #0284c7;
-}
-
-[data-theme='light'] .division-filter-tab.active .gender-tab-icon.female-icon,
-[data-theme='light'] .division-filter-tab.active .gender-tab-icon.male-icon {
-  color: #ffffff;
-}
-
 .c-name-row {
   display: flex;
   align-items: center;
@@ -4411,38 +4301,6 @@ body {
   color: var(--text-grey);
   font-size: 0.78rem;
   font-weight: 600;
-}
-
-/* Every contestant in the round has been scored. */
-.round-done-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 14px 20px;
-  margin-bottom: 16px;
-  background: rgba(16, 185, 129, 0.1);
-  border: 1px solid rgba(16, 185, 129, 0.3);
-  border-radius: 12px;
-  color: var(--accent-green);
-  font-size: 0.9rem;
-  font-weight: 600;
-  flex-shrink: 0;
-}
-
-[data-theme='light'] .round-done-banner {
-  color: #047857;
-}
-
-.round-done-next {
-  padding: 8px 14px;
-  border: none;
-  border-radius: 8px;
-  background: var(--accent-green);
-  color: #fff;
-  font: inherit;
-  cursor: pointer;
 }
 
 .modal-note {
@@ -4554,4 +4412,132 @@ body {
     opacity: 1;
     pointer-events: auto;
   }
+}
+
+.review-table .review-group th {
+  position: static;
+  padding-top: 16px;
+  background: none;
+  color: var(--brand-primary);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Division chips: natural width and wrapping, so any number of divisions fits the panel. */
+.division-filter {
+  margin-bottom: 8px;
+}
+
+.division-filter-label {
+  display: block;
+  margin: 0 0 6px 2px;
+  color: var(--text-darkgrey);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.division-filter-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.division-filter-tab {
+  flex: 0 0 auto;
+  max-width: 100%;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #141c2e;
+  color: #cbd5e1;
+  font: 600 0.8rem 'Inter', sans-serif;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.division-filter-tab:hover {
+  background: #1c273e;
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.division-filter-tab:focus-visible {
+  outline: 2px solid var(--brand-cyan);
+  outline-offset: 2px;
+}
+
+.division-filter-tab.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+}
+
+/* A division with no contestants for this judge: still selectable, but quiet. */
+.division-filter-tab.is-empty:not(.active) {
+  opacity: 0.55;
+}
+
+.division-chip-icon {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.85rem;
+  line-height: 1;
+  color: var(--chip-color, currentColor);
+}
+
+.division-chip-label {
+  min-width: 0;
+  max-width: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.division-filter-tab .status-tab-count {
+  margin-left: 2px;
+}
+
+.division-filter-tab.active .status-tab-count {
+  background: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+
+[data-theme='light'] .division-filter-label {
+  color: #64748b;
+}
+
+[data-theme='light'] .division-filter-tab {
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+  color: #475569;
+}
+
+[data-theme='light'] .division-filter-tab:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+[data-theme='light'] .division-filter-tab.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+}
+
+[data-theme='light'] .division-filter-tab .status-tab-count {
+  background: rgba(15, 23, 42, 0.08);
+  color: #475569;
+}
+
+[data-theme='light'] .division-filter-tab.active .status-tab-count {
+  background: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
 }
