@@ -1,0 +1,222 @@
+<template>
+  <style>
+    @font-face {
+      font-family: 'Caveat';
+      src: url('assets/fonts/caveat-600.woff2') format('woff2');
+      font-weight: 600;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    #vh-world {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      transform-origin: 50% 0%;
+    }
+    #vh-desk {
+      position: absolute;
+      left: -600px;
+      top: -400px;
+      width: 2280px;
+      height: 2900px;
+      background:
+        radial-gradient(ellipse 820px 900px at 1140px 1150px, rgba(255, 216, 168, 0.17), rgba(255, 216, 168, 0) 70%),
+        #2a2622;
+    }
+    .vh-sheet {
+      position: absolute;
+      background: #fbfaf6;
+      box-shadow: 0 26px 60px rgba(0, 0, 0, 0.45);
+      font-family: 'Inter', sans-serif;
+      color: #1f2937;
+    }
+    .vh-hand {
+      font-family: 'Caveat', cursive;
+      font-weight: 600;
+      color: #343a46;
+    }
+    .vh-title {
+      position: absolute;
+      left: 56px;
+      top: 48px;
+      font-weight: 800;
+      font-size: 28px;
+      letter-spacing: 0.14em;
+    }
+    .vh-sub {
+      position: absolute;
+      left: 56px;
+      top: 92px;
+      font-weight: 600;
+      font-size: 20px;
+      letter-spacing: 0.08em;
+      color: #6b7280;
+    }
+    .vh-table {
+      position: absolute;
+      left: 56px;
+      top: 200px;
+      width: 828px;
+      border-top: 2px solid #9ca3af;
+    }
+    .vh-row {
+      position: relative;
+      display: grid;
+      grid-template-columns: 74px 270px 120px 120px 120px 124px;
+      height: 92px;
+      border-bottom: 1.5px solid #d1d5db;
+      align-items: center;
+    }
+    .vh-row.vh-head {
+      height: 56px;
+      border-bottom: 2px solid #9ca3af;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.08em;
+      color: #4b5563;
+    }
+    .vh-row > div {
+      text-align: center;
+    }
+    .vh-row > div:nth-child(2) {
+      text-align: left;
+      padding-left: 14px;
+    }
+    .vh-num {
+      font-weight: 700;
+      font-size: 33px;
+      color: #374151;
+    }
+    .vh-name {
+      font-weight: 600;
+      font-size: 33px;
+    }
+    .vh-row .vh-hand {
+      font-size: 52px;
+      line-height: 1;
+    }
+    .vh-work {
+      position: absolute;
+      left: 72px;
+      font-size: 42px;
+      color: #4b5563;
+    }
+    #vh-pencil {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 600px;
+      height: 34px;
+      filter: drop-shadow(0 16px 14px rgba(0, 0, 0, 0.4));
+    }
+    #vh-pencil .p-wood {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 72px;
+      height: 34px;
+      background: #e9c9a1;
+      clip-path: polygon(0 50%, 100% 0, 100% 100%);
+    }
+    #vh-pencil .p-lead {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 72px;
+      height: 34px;
+      background: #2e2e33;
+      clip-path: polygon(0 50%, 30% 35%, 30% 65%);
+    }
+    #vh-pencil .p-body {
+      position: absolute;
+      left: 72px;
+      top: 0;
+      width: 470px;
+      height: 34px;
+      background: linear-gradient(180deg, #f7d04c 0 34%, #e8b62d 34% 67%, #d6a020 67% 100%);
+    }
+    #vh-pencil .p-ferrule {
+      position: absolute;
+      left: 542px;
+      top: -1px;
+      width: 32px;
+      height: 36px;
+      background: repeating-linear-gradient(90deg, #c4c9d1 0 6px, #9ea4ae 6px 8px);
+    }
+    #vh-pencil .p-eraser {
+      position: absolute;
+      left: 574px;
+      top: -1px;
+      width: 30px;
+      height: 36px;
+      border-radius: 0 9px 9px 0;
+      background: #e48a8a;
+    }
+  </style>
+
+  <div data-hf-id="hf-dgth" id="root" data-composition-id="v-hook" data-width="1080" data-height="1920">
+    <div data-hf-id="hf-iw8l" id="vh-world" data-layout-allow-overflow>
+      <div data-hf-id="hf-lvlz" id="vh-desk"></div>
+
+      <div data-hf-id="hf-0q7p" id="vh-sheet-a" class="vh-sheet" data-layout-ignore style="left: -560px; top: 330px; width: 900px; height: 1180px; transform: rotate(-9deg)">
+        <div data-hf-id="hf-j0s0" class="vh-title">MISS RIVERSIDE 2026</div>
+      </div>
+      <div data-hf-id="hf-bvdi" id="vh-sheet-b" class="vh-sheet" data-layout-ignore style="left: 700px; top: 150px; width: 900px; height: 1180px">
+        <div data-hf-id="hf-6w7c" class="vh-title">MISS RIVERSIDE 2026</div>
+        <div data-hf-id="hf-aqwz" class="vh-sub">OFFICIAL SCORE SHEET</div>
+      </div>
+
+      <div data-hf-id="hf-zkl9" id="vh-sheet-c" class="vh-sheet" style="left: 70px; top: 220px; width: 940px; height: 1220px; transform: rotate(-1.5deg)">
+        <div data-hf-id="hf-8vgj" class="vh-title" data-layout-ignore>MISS RIVERSIDE 2026</div>
+        <div data-hf-id="hf-sm2w" class="vh-sub" data-layout-ignore>OFFICIAL SCORE SHEET · EVENING GOWN · JUDGE 4</div>
+        <div data-hf-id="hf-azlt" class="vh-table">
+          <div data-hf-id="hf-ddqd" class="vh-row vh-head" data-layout-ignore><div data-hf-id="hf-7ner">NO.</div><div data-hf-id="hf-65ih">CONTESTANT</div><div data-hf-id="hf-85ql">ELEG. 50%</div><div data-hf-id="hf-3y2a">POISE 30%</div><div data-hf-id="hf-ub43">IMPACT 20%</div><div data-hf-id="hf-f3dm">TOTAL</div></div>
+          <div data-hf-id="hf-nlcd" class="vh-row"><div data-hf-id="hf-4jl2" class="vh-num">7</div><div data-hf-id="hf-chpg" class="vh-name">Grace Lim</div><div data-hf-id="hf-hdd5" class="vh-hand">9.0</div><div data-hf-id="hf-xe45" class="vh-hand" style="transform: rotate(-3deg)">8.5</div><div data-hf-id="hf-zavx" class="vh-hand">9.0</div><div data-hf-id="hf-xt31" class="vh-hand">8.85</div></div>
+          <div data-hf-id="hf-e0ht" class="vh-row"><div data-hf-id="hf-067r" class="vh-num">8</div><div data-hf-id="hf-a7ok" class="vh-name">Hannah Ortiz</div><div data-hf-id="hf-g6g2" class="vh-hand">9.5</div><div data-hf-id="hf-0ht0" class="vh-hand">9.0</div><div data-hf-id="hf-mbdq" class="vh-hand" style="transform: rotate(-2deg)">9.0</div><div data-hf-id="hf-0t36" class="vh-hand">9.25</div></div>
+          <div data-hf-id="hf-f7ew" class="vh-row"><div data-hf-id="hf-0kis" class="vh-num">9</div><div data-hf-id="hf-fekg" class="vh-name">Isla Navarro</div><div data-hf-id="hf-i5z7" class="vh-hand">9.2</div><div data-hf-id="hf-03hz" class="vh-hand">9.0</div><div data-hf-id="hf-hcc5" class="vh-hand" style="transform: rotate(3deg)">8.8</div>
+            <div data-hf-id="hf-8fbi" class="vh-hand" style="position: relative">8.96
+              <svg data-hf-id="hf-j5cy" viewBox="0 0 124 92" style="position: absolute; left: 0; top: 0; width: 124px; height: 92px; overflow: visible" aria-hidden="true">
+                <path data-hf-id="hf-dxxn" d="M10 50 C 40 44, 78 52, 114 38" fill="none" stroke="#2f3440" stroke-width="5" stroke-linecap="round" />
+              </svg>
+            </div>
+          </div>
+          <div data-hf-id="hf-et3v" class="vh-row"><div data-hf-id="hf-afck" class="vh-num">10</div><div data-hf-id="hf-kv4l" class="vh-name">Julia Santos</div><div data-hf-id="hf-yeow"></div><div data-hf-id="hf-y7yw"></div><div data-hf-id="hf-x11t"></div><div data-hf-id="hf-xfcu"></div></div>
+          <div data-hf-id="hf-ctkq" class="vh-row"><div data-hf-id="hf-a11j" class="vh-num">11</div><div data-hf-id="hf-te8z" class="vh-name">Kara Mendoza</div><div data-hf-id="hf-w8fr"></div><div data-hf-id="hf-wmqs"></div><div data-hf-id="hf-vftp"></div><div data-hf-id="hf-vu4q"></div></div>
+        </div>
+        <div data-hf-id="hf-0wfu" class="vh-hand" style="position: absolute; left: 790px; top: 424px; font-size: 44px; color: #1f2937">9.06</div>
+        <div data-hf-id="hf-yiro" class="vh-work vh-hand" style="top: 760px">9.2 × .5 = 4.6</div>
+        <div data-hf-id="hf-iu52" class="vh-work vh-hand" style="top: 760px; left: 410px">9.0 × .3 = 2.7</div>
+        <div data-hf-id="hf-52hc" class="vh-work vh-hand" style="top: 816px">8.8 × .2 = 1.76</div>
+        <div data-hf-id="hf-epss" class="vh-work vh-hand" style="top: 816px; left: 410px">4.6 + 2.7 + 1.76 = ?</div>
+      </div>
+
+      <div data-hf-id="hf-u7tf" id="vh-pencil">
+        <div data-hf-id="hf-viia" class="p-wood"></div>
+        <div data-hf-id="hf-mtbv" class="p-lead"></div>
+        <div data-hf-id="hf-ezrh" class="p-body"></div>
+        <div data-hf-id="hf-jpkq" class="p-ferrule"></div>
+        <div data-hf-id="hf-mfux" class="p-eraser"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    // Another judge's sheet lands on the pile.
+    tl.fromTo("#vh-sheet-b", { x: 520, rotation: 12 }, { x: 0, rotation: 6, duration: 0.5, ease: "power3.out" }, 0.15);
+    // The pencil corrects the total again, then is put down.
+    tl.fromTo("#vh-pencil", { x: 960, y: 640, rotation: 22, transformOrigin: "0% 50%" }, { x: 900, y: 662, duration: 0.5, ease: "power1.inOut" }, 0.3);
+    tl.to("#vh-pencil", { x: 1010, y: 760, rotation: 26, duration: 0.3, ease: "power2.out" }, 0.9);
+
+    // "without the paper": the whole desk is swept away.
+    tl.fromTo("#vh-world", { y: 0, rotation: 0 }, { y: -2400, rotation: -6, duration: 0.6, ease: "power3.in" }, 1.55);
+
+    window.__timelines["v-hook"] = tl;
+  </script>
+</template>

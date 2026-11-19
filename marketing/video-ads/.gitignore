@@ -1,0 +1,7 @@
+node_modules/
+.venv/
+renders/
+.thumbnails/
+snapshots/
+.hyperframes/preview/
+.waveform-cache/

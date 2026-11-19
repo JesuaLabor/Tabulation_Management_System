@@ -1,0 +1,82 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #131720;
+    }
+    #cr-light {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 980px 760px at 50% -12%, rgba(255, 238, 205, 0.13), rgba(255, 238, 205, 0) 70%);
+    }
+    #cr-name-box {
+      position: absolute;
+      left: 0;
+      top: 500px;
+      width: 1920px;
+      text-align: center;
+    }
+    #cr-name {
+      display: inline-block;
+      font-family: 'Playfair Display', serif;
+      font-weight: 700;
+      font-size: 168px;
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+      color: #ffffff;
+    }
+    #cr-label-box {
+      position: absolute;
+      left: 0;
+      top: 724px;
+      width: 1920px;
+      text-align: center;
+    }
+    #cr-label {
+      display: inline-block;
+      font-family: 'Inter', sans-serif;
+      font-weight: 700;
+      font-size: 30px;
+      letter-spacing: 0.22em;
+      color: #e3a92b;
+    }
+    #cr-crown {
+      position: absolute;
+      left: 720px;
+      top: 200px;
+      width: 480px;
+      height: 304px;
+      transform-origin: 50% 50%;
+    }
+  </style>
+
+  <div data-hf-id="hf-9lne" id="root" data-composition-id="crown" data-width="1920" data-height="1080">
+    <div data-hf-id="hf-x0np" id="cr-light"></div>
+    <div data-hf-id="hf-42vu" id="cr-name-box"><div data-hf-id="hf-2fwg" id="cr-name">Hannah Ortiz</div></div>
+    <div data-hf-id="hf-ws7v" id="cr-label-box"><div data-hf-id="hf-l0wg" id="cr-label">MISS RIVERSIDE 2026 · WINNER</div></div>
+    <img data-hf-id="hf-s36r" id="cr-crown" data-layout-allow-overflow src="assets/brand/crown.png" alt="The crown from the Tabulation Management System logo" />
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    // The name arrives from the zoom into the PDF row: large and blurred, then settles.
+    tl.fromTo("#cr-name", { scale: 1.12, filter: "blur(10px)" }, { scale: 1, filter: "blur(0px)", duration: 0.35, ease: "power3.out" }, 0);
+
+    // "crown": the logo's crown falls onto the name.
+    tl.fromTo("#cr-crown", { y: -720, x: 0, scale: 1 }, { y: 0, duration: 0.42, ease: "power3.in" }, 0.48);
+    tl.to("#cr-crown", { y: -18, duration: 0.12, ease: "power2.out" }, 0.9);
+    tl.to("#cr-crown", { y: 0, duration: 0.14, ease: "power2.in" }, 1.02);
+
+    tl.fromTo("#cr-label", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.45, ease: "power3.out" }, 1.25);
+
+    // Everything leaves; the crown is lifted out of frame.
+    tl.to(["#cr-name", "#cr-label"], { opacity: 0, filter: "blur(8px)", duration: 0.22, ease: "power2.in" }, 3.55);
+    tl.to("#cr-crown", { y: -760, duration: 0.45, ease: "power3.in" }, 3.6);
+    tl.to("#cr-light", { opacity: 0, duration: 0.5, ease: "power1.inOut" }, 3.6);
+
+    window.__timelines["crown"] = tl;
+  </script>
+</template>

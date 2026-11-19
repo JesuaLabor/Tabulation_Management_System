@@ -1,0 +1,163 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #131720;
+      font-family: 'Inter', sans-serif;
+    }
+
+    #ve-mark {
+      position: absolute;
+      left: 390px;
+      top: 330px;
+      width: 300px;
+      height: 289px;
+      overflow: visible;
+    }
+
+    .ve-center {
+      position: absolute;
+      left: 0;
+      width: 1080px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    #ve-wordmark {
+      top: 652px;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 800;
+      font-size: 150px;
+      line-height: 1;
+      letter-spacing: 0.035em;
+      color: #ffffff;
+    }
+
+    #ve-sub {
+      top: 818px;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 600;
+      font-size: 32px;
+      letter-spacing: 0.24em;
+      color: #e2e8f0;
+      opacity: 0;
+      filter: blur(6px);
+    }
+
+    #ve-tagline {
+      top: 900px;
+      font-weight: 500;
+      font-size: 44px;
+      color: #cbd5e1;
+    }
+
+    #ve-tagline .ve-accent {
+      color: #22d3ee;
+    }
+
+    #ve-cta-box {
+      top: 990px;
+    }
+
+    #ve-cta {
+      display: inline-block;
+      padding: 26px 50px;
+      border-radius: 18px;
+      background: #22d3ee;
+      color: #0b1220;
+      font-weight: 700;
+      font-size: 40px;
+    }
+
+    #ve-contact {
+      top: 1118px;
+      font-weight: 500;
+      font-size: 34px;
+      line-height: 1.35;
+      color: #e2e8f0;
+      white-space: pre-line;
+    }
+
+    #ve-fine {
+      top: 1236px;
+      font-weight: 500;
+      font-size: 28px;
+      color: rgba(255, 255, 255, 0.6);
+    }
+  </style>
+
+  <div id="root" data-composition-id="v-endcard" data-width="1080" data-height="1920" data-composition-variables='[
+      {"id":"cta","type":"string","label":"Call to action","default":"Contact us for a demo"},
+      {"id":"contact","type":"string","label":"Contact line","default":"0936 806 1993  |  robalausej10@gmail.com\nfacebook.com/JesuaLabor"}
+    ]'>
+    <!-- The ARIHU mark from frontend/public/brand/arihu-logo-stacked-dark.svg, one element per facet. -->
+    <svg id="ve-mark" viewBox="0 0 164 158" aria-label="ARIHU logo mark" data-layout-allow-overflow>
+      <defs>
+        <linearGradient id="ve-left-leg" x1="0%" y1="0%" x2="80%" y2="100%">
+          <stop offset="0%" stop-color="#38F9D7" />
+          <stop offset="45%" stop-color="#00D2FF" />
+          <stop offset="100%" stop-color="#0052D4" />
+        </linearGradient>
+        <linearGradient id="ve-right-leg" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#2563EB" />
+          <stop offset="100%" stop-color="#1E3A8A" />
+        </linearGradient>
+        <linearGradient id="ve-right-tip" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#3B82F6" />
+          <stop offset="100%" stop-color="#172554" />
+        </linearGradient>
+        <linearGradient id="ve-crossbar" x1="100%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#22D3EE" />
+          <stop offset="55%" stop-color="#0284C7" />
+          <stop offset="100%" stop-color="#1D4ED8" />
+        </linearGradient>
+      </defs>
+      <polygon id="ve-f-right" points="88,12 126,95 95,110 68,52" fill="url(#ve-right-leg)" />
+      <polygon id="ve-f-tip" points="154,84 128,146 105,102" fill="url(#ve-right-tip)" />
+      <polygon id="ve-f-left" points="56,12 88,12 42,112 10,112" fill="url(#ve-left-leg)" />
+      <polygon id="ve-f-anchor" points="10,112 42,112 28,142" fill="#00E5FF" />
+      <polygon id="ve-f-cross" points="42,112 134,66 154,84 28,142" fill="url(#ve-crossbar)" />
+      <polygon id="ve-f-shadow" points="42,112 65,100 58,116 28,142" fill="#0284C7" opacity="0.35" />
+    </svg>
+    <div id="ve-wordmark" class="ve-center">ARIHU</div>
+    <div id="ve-sub" class="ve-center">TABULATION SOLUTIONS</div>
+    <div id="ve-tagline" class="ve-center">Fair, fast, and <span class="ve-accent">final.</span></div>
+    <div id="ve-cta-box" class="ve-center">
+      <div id="ve-cta" data-var-text="cta">Contact us for a demo</div>
+    </div>
+    <div id="ve-contact" class="ve-center" data-var-text="contact">0936 806 1993 | robalausej10@gmail.com
+      facebook.com/JesuaLabor</div>
+    <div id="ve-fine" class="ve-center">Demo event: fictional contestants, AI-generated faces.</div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    // The folded A is built facet by facet, each from the direction it points.
+    const facets = [
+      ["#ve-f-left", { x: -60, y: -90 }, 0.0],
+      ["#ve-f-right", { x: 30, y: -90 }, 0.07],
+      ["#ve-f-cross", { x: 140, y: -40 }, 0.16],
+      ["#ve-f-tip", { x: 70, y: 60 }, 0.24],
+      ["#ve-f-anchor", { x: -40, y: 60 }, 0.28],
+    ];
+    for (const [sel, from, at] of facets) {
+      tl.fromTo(sel, { ...from, opacity: 0 }, { x: 0, y: 0, opacity: 1, duration: 0.45, ease: "power3.out" }, at);
+    }
+    tl.fromTo("#ve-f-shadow", { opacity: 0 }, { opacity: 0.35, duration: 0.2, ease: "none" }, 0.55);
+
+    // "Arihu" ... "Tabulation Solutions"
+    tl.fromTo("#ve-wordmark", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.5, ease: "power3.out" }, 0.3);
+    tl.to("#ve-sub", { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out" }, 0.74);
+    tl.fromTo("#ve-tagline", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.18, ease: "power2.out" }, 1.5);
+
+    // "Contact us for a demo"
+    tl.fromTo("#ve-cta", { scaleX: 0.3, opacity: 0, filter: "blur(12px)" }, { scaleX: 1, opacity: 1, filter: "blur(0px)", duration: 0.25, ease: "power3.out" }, 2.1);
+    tl.fromTo("#ve-contact", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.18, ease: "power2.out" }, 2.3);
+    tl.fromTo("#ve-fine", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power1.out" }, 2.4);
+
+    window.__timelines["v-endcard"] = tl;
+  </script>
+</template>

@@ -1,0 +1,191 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #131720;
+      font-family: 'Inter', sans-serif;
+    }
+
+    #ec-mark {
+      position: absolute;
+      left: 535px;
+      top: 300px;
+      width: 246px;
+      height: 237px;
+      overflow: visible;
+    }
+
+    #ec-wordmark {
+      position: absolute;
+      left: 825px;
+      top: 316px;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 800;
+      font-size: 156px;
+      line-height: 1;
+      letter-spacing: 0.035em;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+
+    #ec-sub {
+      position: absolute;
+      left: 830px;
+      top: 486px;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 600;
+      font-size: 32px;
+      letter-spacing: 0.24em;
+      color: #e2e8f0;
+      white-space: nowrap;
+      opacity: 0;
+      filter: blur(6px);
+    }
+
+    #ec-tagline {
+      position: absolute;
+      left: 0;
+      top: 616px;
+      width: 1920px;
+      text-align: center;
+      font-weight: 500;
+      font-size: 38px;
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+
+    #ec-tagline .ec-w {
+      display: inline-block;
+      opacity: 0;
+      filter: blur(6px);
+    }
+
+    #ec-tagline .ec-accent {
+      color: #22d3ee;
+    }
+
+    #ec-cta-box {
+      position: absolute;
+      left: 0;
+      top: 704px;
+      width: 1920px;
+      text-align: center;
+    }
+
+    #ec-cta {
+      display: inline-block;
+      padding: 22px 44px;
+      border-radius: 16px;
+      background: #22d3ee;
+      color: #0b1220;
+      font-weight: 700;
+      font-size: 34px;
+      transform-origin: 50% 50%;
+    }
+
+    #ec-contact {
+      position: absolute;
+      left: 0;
+      top: 830px;
+      width: 1920px;
+      text-align: center;
+      font-weight: 500;
+      font-size: 32px;
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+
+    #ec-fine {
+      position: absolute;
+      left: 0;
+      top: 968px;
+      width: 1920px;
+      text-align: center;
+      font-weight: 500;
+      font-size: 28px;
+      color: rgba(255, 255, 255, 0.6);
+    }
+  </style>
+
+  <div id="root" data-composition-id="endcard" data-width="1920" data-height="1080" data-composition-variables='[
+      {"id":"cta","type":"string","label":"Call to action","default":"Contact us for a demo"},
+      {"id":"contact","type":"string","label":"Contact line","default":"0936 806 1993  |  robalausej10@gmail.com  |  facebook.com/JesuaLabor"}
+    ]'>
+    <!-- The ARIHU mark from frontend/public/brand/arihu-logo-dark.svg, one element per facet. -->
+    <svg id="ec-mark" viewBox="0 0 164 158" aria-label="ARIHU logo mark" data-layout-allow-overflow>
+      <defs>
+        <linearGradient id="ec-left-leg" x1="0%" y1="0%" x2="80%" y2="100%">
+          <stop offset="0%" stop-color="#38F9D7" />
+          <stop offset="45%" stop-color="#00D2FF" />
+          <stop offset="100%" stop-color="#0052D4" />
+        </linearGradient>
+        <linearGradient id="ec-right-leg" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#2563EB" />
+          <stop offset="100%" stop-color="#1E3A8A" />
+        </linearGradient>
+        <linearGradient id="ec-right-tip" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#3B82F6" />
+          <stop offset="100%" stop-color="#172554" />
+        </linearGradient>
+        <linearGradient id="ec-crossbar" x1="100%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#22D3EE" />
+          <stop offset="55%" stop-color="#0284C7" />
+          <stop offset="100%" stop-color="#1D4ED8" />
+        </linearGradient>
+      </defs>
+      <polygon id="ec-f-right" points="88,12 126,95 95,110 68,52" fill="url(#ec-right-leg)" />
+      <polygon id="ec-f-tip" points="154,84 128,146 105,102" fill="url(#ec-right-tip)" />
+      <polygon id="ec-f-left" points="56,12 88,12 42,112 10,112" fill="url(#ec-left-leg)" />
+      <polygon id="ec-f-anchor" points="10,112 42,112 28,142" fill="#00E5FF" />
+      <polygon id="ec-f-cross" points="42,112 134,66 154,84 28,142" fill="url(#ec-crossbar)" />
+      <polygon id="ec-f-shadow" points="42,112 65,100 58,116 28,142" fill="#0284C7" opacity="0.35" />
+    </svg>
+    <div id="ec-wordmark">ARIHU</div>
+    <div id="ec-sub">TABULATION SOLUTIONS</div>
+    <div id="ec-tagline">
+      <span class="ec-w">Fair,</span> <span class="ec-w">fast,</span> <span class="ec-w">and</span> <span
+        class="ec-w ec-accent">final.</span>
+    </div>
+    <div id="ec-cta-box">
+      <div id="ec-cta" data-var-text="cta">Contact us for a demo</div>
+    </div>
+    <div id="ec-contact" data-var-text="contact">0936 806 1993 | robalausej10@gmail.com | facebook.com/JesuaLabor</div>
+    <div id="ec-fine">Screens show a demo event with fictional contestants and AI-generated faces.</div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    // The folded A is built facet by facet, each from the direction it points.
+    const facets = [
+      ["#ec-f-left", { x: -60, y: -90 }, 0.0],
+      ["#ec-f-right", { x: 30, y: -90 }, 0.07],
+      ["#ec-f-cross", { x: 140, y: -40 }, 0.16],
+      ["#ec-f-tip", { x: 70, y: 60 }, 0.24],
+      ["#ec-f-anchor", { x: -40, y: 60 }, 0.28],
+    ];
+    for (const [sel, from, at] of facets) {
+      tl.fromTo(sel, { ...from, opacity: 0 }, { x: 0, y: 0, opacity: 1, duration: 0.45, ease: "power3.out" }, at);
+    }
+    tl.fromTo("#ec-f-shadow", { opacity: 0 }, { opacity: 0.35, duration: 0.2, ease: "none" }, 0.55);
+
+    // "Arihu" ... "Tabulation Solutions"
+    tl.fromTo("#ec-wordmark", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.5, ease: "power3.out" }, 0.3);
+    tl.to("#ec-sub", { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out" }, 0.74);
+
+    // Each word of the tagline lands as it is spoken.
+    const words = gsap.utils.toArray("#ec-tagline .ec-w");
+    [2.02, 2.58, 2.9, 3.06].forEach((t, i) => {
+      tl.to(words[i], { opacity: 1, filter: "blur(0px)", duration: 0.13, ease: "power2.out" }, t);
+    });
+
+    // "Contact us for a demo"
+    tl.fromTo("#ec-cta", { scaleX: 0.3, opacity: 0, filter: "blur(12px)" }, { scaleX: 1, opacity: 1, filter: "blur(0px)", duration: 0.25, ease: "power3.out" }, 3.5);
+    tl.fromTo("#ec-contact", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.18, ease: "power2.out" }, 3.73);
+    tl.fromTo("#ec-fine", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power1.out" }, 3.6);
+
+    window.__timelines["endcard"] = tl;
+  </script>
+</template>

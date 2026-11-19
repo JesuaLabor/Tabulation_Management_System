@@ -1,0 +1,86 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #eef0f4;
+    }
+    #mn-cam {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      transform-origin: 0 0;
+      filter: blur(0px);
+    }
+    #mn-win {
+      position: absolute;
+      left: 160px;
+      top: 40px;
+      width: 1600px;
+      height: 1000px;
+      border-radius: 28px;
+      overflow: hidden;
+      background: #f4f5f7;
+      box-shadow: 0 30px 80px rgba(13, 21, 39, 0.22), 0 0 0 1px rgba(13, 21, 39, 0.06);
+    }
+    #mn-win img {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1600px;
+      height: 1000px;
+    }
+    #mn-after {
+      opacity: 0;
+    }
+    #mn-toast {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 345px;
+      height: 70px;
+      transform-origin: 50% 50%;
+    }
+  </style>
+
+  <div data-hf-id="hf-hdbv" id="root" data-composition-id="monitor" data-width="1920" data-height="1080">
+    <div data-hf-id="hf-g1j7" id="mn-cam" data-layout-allow-overflow>
+      <div data-hf-id="hf-nlkd" id="mn-win">
+        <img data-hf-id="hf-esod" id="mn-before" src="assets/screens/monitor-before.png" alt="Live monitor before James Okafor's scores for contestant 9" />
+        <img data-hf-id="hf-usp3" id="mn-after" src="assets/screens/monitor-after.png" alt="Live monitor after: James Okafor's scores for contestant 9 are in" />
+      </div>
+    </div>
+    <img data-hf-id="hf-ko7k" id="mn-toast" src="assets/screens/crop-toast-l.png" alt="" />
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const cam = (cx, cy, z) => ({ x: 960 - z * cx, y: 540 - z * cy, scale: z });
+
+
+    // The confirmation from the tablet lands on James Okafor's cell for #9.
+    tl.fromTo(
+      "#mn-toast",
+      { x: -432, y: 525, scale: 0.68, opacity: 1, filter: "blur(6px)" },
+      { x: 856, y: 597, scale: 0.14, duration: 0.46, ease: "power3.out" },
+      0,
+    );
+    tl.to("#mn-toast", { filter: "blur(0px)", duration: 0.2, ease: "power2.out" }, 0);
+    tl.to("#mn-toast", { opacity: 0, duration: 0.1, ease: "none" }, 0.38);
+    tl.to("#mn-after", { opacity: 1, duration: 0.1, ease: "none" }, 0.46);
+
+    // "weighted criteria": the projected ranking.
+    tl.fromTo("#mn-cam", cam(900, 800, 2.1), { ...cam(1160, 598, 1.6), duration: 0.65, ease: "power2.inOut" }, 1.8);
+    // "rounds and cuts": the whole live monitor.
+    tl.to("#mn-cam", { ...cam(960, 540, 1.0), duration: 0.7, ease: "power2.inOut" }, 3.55);
+
+    // Whip up into the audit trail.
+    tl.to("#mn-cam", { y: "-=1250", duration: 0.45, ease: "power3.in" }, 6.75);
+    tl.to("#mn-cam", { filter: "blur(18px)", duration: 0.45, ease: "power3.in" }, 6.75);
+
+    window.__timelines["monitor"] = tl;
+  </script>
+</template>

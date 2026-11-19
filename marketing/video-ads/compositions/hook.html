@@ -1,0 +1,284 @@
+<template>
+  <style>
+    @font-face {
+      font-family: 'Caveat';
+      src: url('assets/fonts/caveat-600.woff2') format('woff2');
+      font-weight: 600;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #2a2622;
+    }
+    #hk-cam {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      transform-origin: 0 0;
+      filter: blur(0px);
+    }
+    #hk-desk {
+      position: absolute;
+      left: -2400px;
+      top: -2400px;
+      width: 6720px;
+      height: 5880px;
+      background:
+        radial-gradient(ellipse 1100px 820px at 3360px 2960px, rgba(255, 216, 168, 0.17), rgba(255, 216, 168, 0) 70%),
+        #2a2622;
+    }
+    .hk-sheet {
+      position: absolute;
+      background: #fbfaf6;
+      box-shadow: 0 26px 60px rgba(0, 0, 0, 0.45), 0 2px 0 rgba(0, 0, 0, 0.08);
+      font-family: 'Inter', sans-serif;
+      color: #1f2937;
+    }
+    .hk-hand {
+      font-family: 'Caveat', cursive;
+      font-weight: 600;
+      color: #343a46;
+    }
+    .hk-title {
+      position: absolute;
+      left: 56px;
+      top: 48px;
+      font-weight: 800;
+      font-size: 26px;
+      letter-spacing: 0.14em;
+    }
+    .hk-sub {
+      position: absolute;
+      left: 56px;
+      top: 90px;
+      font-weight: 600;
+      font-size: 19px;
+      letter-spacing: 0.08em;
+      color: #6b7280;
+    }
+    .hk-meta {
+      position: absolute;
+      top: 150px;
+      font-weight: 600;
+      font-size: 19px;
+      color: #6b7280;
+    }
+    .hk-table {
+      position: absolute;
+      left: 56px;
+      top: 220px;
+      width: 828px;
+      border-top: 2px solid #9ca3af;
+    }
+    .hk-row {
+      position: relative;
+      display: grid;
+      grid-template-columns: 74px 270px 120px 120px 120px 124px;
+      height: 92px;
+      border-bottom: 1.5px solid #d1d5db;
+      align-items: center;
+    }
+    .hk-row.hk-head {
+      height: 56px;
+      border-bottom: 2px solid #9ca3af;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.08em;
+      color: #4b5563;
+    }
+    .hk-row > div {
+      text-align: center;
+    }
+    .hk-row > div:nth-child(2) {
+      text-align: left;
+      padding-left: 14px;
+    }
+    .hk-num {
+      font-weight: 700;
+      font-size: 33px;
+      color: #374151;
+    }
+    .hk-name {
+      font-weight: 600;
+      font-size: 33px;
+      color: #1f2937;
+    }
+    .hk-row .hk-hand {
+      font-size: 48px;
+      line-height: 1;
+    }
+    .hk-work {
+      position: absolute;
+      left: 72px;
+      font-size: 40px;
+      color: #4b5563;
+    }
+    #hk-strike {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 124px;
+      height: 92px;
+      overflow: visible;
+    }
+    #hk-fix {
+      clip-path: inset(0 100% 0 0);
+      position: absolute;
+      left: 790px;
+      top: 448px;
+      font-size: 42px;
+      color: #1f2937;
+    }
+    #hk-pencil {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 600px;
+      height: 34px;
+      filter: drop-shadow(0 16px 14px rgba(0, 0, 0, 0.4));
+    }
+    #hk-pencil .p-wood {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 72px;
+      height: 34px;
+      background: #e9c9a1;
+      clip-path: polygon(0 50%, 100% 0, 100% 100%);
+    }
+    #hk-pencil .p-lead {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 72px;
+      height: 34px;
+      background: #2e2e33;
+      clip-path: polygon(0 50%, 30% 35%, 30% 65%);
+    }
+    #hk-pencil .p-body {
+      position: absolute;
+      left: 72px;
+      top: 0;
+      width: 470px;
+      height: 34px;
+      background: linear-gradient(180deg, #f7d04c 0 34%, #e8b62d 34% 67%, #d6a020 67% 100%);
+    }
+    #hk-pencil .p-ferrule {
+      position: absolute;
+      left: 542px;
+      top: -1px;
+      width: 32px;
+      height: 36px;
+      background: repeating-linear-gradient(90deg, #c4c9d1 0 6px, #9ea4ae 6px 8px);
+    }
+    #hk-pencil .p-eraser {
+      position: absolute;
+      left: 574px;
+      top: -1px;
+      width: 30px;
+      height: 36px;
+      border-radius: 0 9px 9px 0;
+      background: #e48a8a;
+    }
+  </style>
+
+  <div data-hf-id="hf-ktv8" id="root" data-composition-id="hook" data-width="1920" data-height="1080">
+    <div data-hf-id="hf-jdv5" id="hk-cam" data-layout-allow-overflow>
+      <div data-hf-id="hf-72k0" id="hk-desk"></div>
+
+      <!-- Another judge's sheet, under the others -->
+      <div data-hf-id="hf-xfxg" id="hk-sheet-a" class="hk-sheet" data-layout-ignore style="left: 40px; top: 150px; width: 900px; height: 1180px; transform: rotate(-8deg)">
+        <div data-hf-id="hf-7qfn" class="hk-title">MISS RIVERSIDE 2026</div>
+        <div data-hf-id="hf-qhou" class="hk-sub">OFFICIAL SCORE SHEET · EVENING GOWN</div>
+        <div data-hf-id="hf-uyqf" class="hk-meta" style="left: 56px">Judge No. <span data-hf-id="hf-42k1" class="hk-hand" style="font-size: 40px; color: #343a46">2</span></div>
+        <div data-hf-id="hf-lbcw" class="hk-table">
+          <div data-hf-id="hf-vybe" class="hk-row hk-head"><div data-hf-id="hf-7ner">NO.</div><div data-hf-id="hf-65ih">CONTESTANT</div><div data-hf-id="hf-g79x">ELEG.</div><div data-hf-id="hf-vk9k">POISE</div><div data-hf-id="hf-doya">IMPACT</div><div data-hf-id="hf-f3dm">TOTAL</div></div>
+          <div data-hf-id="hf-pd28" class="hk-row"><div data-hf-id="hf-idav" class="hk-num">1</div><div data-hf-id="hf-9639" class="hk-name">Amelia Hart</div><div data-hf-id="hf-ijrw" class="hk-hand">8.5</div><div data-hf-id="hf-km7p" class="hk-hand">8</div><div data-hf-id="hf-wdqs" class="hk-hand">8.5</div><div data-hf-id="hf-bc6x" class="hk-hand">8.35</div></div>
+          <div data-hf-id="hf-n3h4" class="hk-row"><div data-hf-id="hf-hyzu" class="hk-num">2</div><div data-hf-id="hf-c1i3" class="hk-name">Bianca Moreno</div><div data-hf-id="hf-0ko9" class="hk-hand">8</div><div data-hf-id="hf-jr1h" class="hk-hand">7.5</div><div data-hf-id="hf-1rlc" class="hk-hand">8</div><div data-hf-id="hf-j52p" class="hk-hand">7.85</div></div>
+          <div data-hf-id="hf-lwk1" class="hk-row"><div data-hf-id="hf-hkot" class="hk-num">3</div><div data-hf-id="hf-yjve" class="hk-name">Chloe Bennett</div><div data-hf-id="hf-l0iq" class="hk-hand">9</div><div data-hf-id="hf-1o06" class="hk-hand">9</div><div data-hf-id="hf-v6tp" class="hk-hand">8.5</div><div data-hf-id="hf-gyjs" class="hk-hand">8.9</div></div>
+          <div data-hf-id="hf-mav2" class="hk-row"><div data-hf-id="hf-kcu0" class="hk-num">4</div><div data-hf-id="hf-hae1" class="hk-name">Daniela Cruz</div><div data-hf-id="hf-vl4q" class="hk-hand">8.5</div><div data-hf-id="hf-22b7" class="hk-hand">9</div><div data-hf-id="hf-xknv" class="hk-hand">8.5</div><div data-hf-id="hf-hcut" class="hk-hand">8.6</div></div>
+          <div data-hf-id="hf-l3xz" class="hk-row"><div data-hf-id="hf-jyiz" class="hk-num">5</div><div data-hf-id="hf-qi66" class="hk-name">Elena Park</div><div data-hf-id="hf-ucqh" class="hk-hand">7.5</div><div data-hf-id="hf-1dab" class="hk-hand">8</div><div data-hf-id="hf-vjnk" class="hk-hand">7.5</div><div data-hf-id="hf-zlp7" class="hk-hand">7.65</div></div>
+        </div>
+      </div>
+
+      <!-- A third sheet dropped on the pile as the film opens -->
+      <div data-hf-id="hf-9z3y" id="hk-sheet-b" class="hk-sheet" data-layout-ignore style="left: 1060px; top: -10px; width: 900px; height: 1180px">
+        <div data-hf-id="hf-yghf" class="hk-title">MISS RIVERSIDE 2026</div>
+        <div data-hf-id="hf-tes2" class="hk-sub">OFFICIAL SCORE SHEET · EVENING GOWN</div>
+        <div data-hf-id="hf-1h07" class="hk-meta" style="left: 56px">Judge No. <span data-hf-id="hf-3o90" class="hk-hand" style="font-size: 40px; color: #343a46">5</span></div>
+        <div data-hf-id="hf-b9vc" class="hk-table">
+          <div data-hf-id="hf-78ri" class="hk-row hk-head"><div data-hf-id="hf-nfsz">NO.</div><div data-hf-id="hf-s9ct">CONTESTANT</div><div data-hf-id="hf-39xl">ELEG.</div><div data-hf-id="hf-6bao">POISE</div><div data-hf-id="hf-opna">IMPACT</div><div data-hf-id="hf-spa6">TOTAL</div></div>
+          <div data-hf-id="hf-li90" class="hk-row"><div data-hf-id="hf-j5wx" class="hk-num">7</div><div data-hf-id="hf-7j39" class="hk-name">Grace Lim</div><div data-hf-id="hf-2gm8" class="hk-hand">9</div><div data-hf-id="hf-xyyw" class="hk-hand">8.5</div><div data-hf-id="hf-zoh1" class="hk-hand">9</div><div data-hf-id="hf-t9e2" class="hk-hand">8.85</div></div>
+          <div data-hf-id="hf-kbbx" class="hk-row"><div data-hf-id="hf-ly24" class="hk-num">8</div><div data-hf-id="hf-83nf" class="hk-name">Hannah Ortiz</div><div data-hf-id="hf-jmwz" class="hk-hand">9.5</div><div data-hf-id="hf-02s2" class="hk-hand">9</div><div data-hf-id="hf-6koz" class="hk-hand">9.5</div><div data-hf-id="hf-babk" class="hk-hand">9.35</div></div>
+          <div data-hf-id="hf-kpmy" class="hk-row"><div data-hf-id="hf-ljr3" class="hk-num">9</div><div data-hf-id="hf-e5hr" class="hk-name">Isla Navarro</div><div data-hf-id="hf-ws1t" class="hk-hand">8.5</div><div data-hf-id="hf-x6cu" class="hk-hand">8.5</div><div data-hf-id="hf-zdr6" class="hk-hand">8</div><div data-hf-id="hf-i5gv" class="hk-hand">8.4</div></div>
+        </div>
+      </div>
+
+      <!-- The sheet being tallied: judge 4, Evening Gown -->
+      <div data-hf-id="hf-s7vc" id="hk-sheet-c" class="hk-sheet" style="left: 520px; top: 70px; width: 940px; height: 1220px; transform: rotate(-1.5deg)">
+        <div data-hf-id="hf-g5sk" class="hk-title" data-layout-ignore>MISS RIVERSIDE 2026</div>
+        <div data-hf-id="hf-zm05" class="hk-sub" data-layout-ignore>OFFICIAL SCORE SHEET · EVENING GOWN</div>
+        <div data-hf-id="hf-hyua" class="hk-meta" data-layout-ignore style="left: 56px">Judge No. <span data-hf-id="hf-inx7" class="hk-hand" style="font-size: 44px; color: #343a46">4</span></div>
+        <div data-hf-id="hf-kml9" class="hk-meta" data-layout-ignore style="left: 640px">Page 2 of 2</div>
+        <div data-hf-id="hf-a2y9" class="hk-table">
+          <div data-hf-id="hf-7tvb" class="hk-row hk-head" data-layout-ignore><div data-hf-id="hf-n1hy">NO.</div><div data-hf-id="hf-tg9w">CONTESTANT</div><div data-hf-id="hf-85ql">ELEG. 50%</div><div data-hf-id="hf-3y2a">POISE 30%</div><div data-hf-id="hf-ub43">IMPACT 20%</div><div data-hf-id="hf-t3l7">TOTAL</div></div>
+          <div data-hf-id="hf-pvmb" class="hk-row"><div data-hf-id="hf-a9id" class="hk-num">7</div><div data-hf-id="hf-zv09" class="hk-name">Grace Lim</div><div data-hf-id="hf-ifzw" class="hk-hand">9.0</div><div data-hf-id="hf-ewuy" class="hk-hand" style="transform: rotate(-3deg)">8.5</div><div data-hf-id="hf-k0z8" class="hk-hand">9.0</div><div data-hf-id="hf-n3fu" class="hk-hand" style="transform: rotate(2deg)">8.85</div></div>
+          <div data-hf-id="hf-q9xc" class="hk-row"><div data-hf-id="hf-n1hg" class="hk-num">8</div><div data-hf-id="hf-5mwr" class="hk-name">Hannah Ortiz</div><div data-hf-id="hf-3p5v" class="hk-hand" style="transform: rotate(2deg)">9.5</div><div data-hf-id="hf-iu25" class="hk-hand">9.0</div><div data-hf-id="hf-zm6x" class="hk-hand" style="transform: rotate(-2deg)">9.0</div><div data-hf-id="hf-6jlh" class="hk-hand">9.25</div></div>
+          <div data-hf-id="hf-d514" class="hk-row"><div data-hf-id="hf-0vgf" class="hk-num">9</div><div data-hf-id="hf-zejz" class="hk-name">Isla Navarro</div><div data-hf-id="hf-hndu" class="hk-hand">9.2</div><div data-hf-id="hf-td65" class="hk-hand" style="transform: rotate(-2deg)">9.0</div><div data-hf-id="hf-pc8s" class="hk-hand" style="transform: rotate(3deg)">8.8</div>
+            <div data-hf-id="hf-2clf" class="hk-hand" style="position: relative">8.96
+              <svg data-hf-id="hf-pgry" id="hk-strike" viewBox="0 0 124 92" aria-hidden="true">
+                <path data-hf-id="hf-z2c5" id="hk-strike-path" stroke-dasharray="120" stroke-dashoffset="120" d="M10 50 C 40 44, 78 52, 114 38" fill="none" stroke="#2f3440" stroke-width="5" stroke-linecap="round" />
+              </svg>
+            </div>
+          </div>
+          <div data-hf-id="hf-cqq3" class="hk-row"><div data-hf-id="hf-ajz9" class="hk-num">10</div><div data-hf-id="hf-d7mi" class="hk-name">Julia Santos</div><div data-hf-id="hf-yeow"></div><div data-hf-id="hf-y7yw"></div><div data-hf-id="hf-x11t"></div><div data-hf-id="hf-xfcu"></div></div>
+          <div data-hf-id="hf-ccf2" class="hk-row"><div data-hf-id="hf-ayaa" class="hk-num">11</div><div data-hf-id="hf-ihyw" class="hk-name">Kara Mendoza</div><div data-hf-id="hf-w8fr"></div><div data-hf-id="hf-wmqs"></div><div data-hf-id="hf-vftp"></div><div data-hf-id="hf-vu4q"></div></div>
+          <div data-hf-id="hf-by41" class="hk-row"><div data-hf-id="hf-bclb" class="hk-num">12</div><div data-hf-id="hf-v350" class="hk-name">Lena Torres</div><div data-hf-id="hf-1043"></div><div data-hf-id="hf-1ef4"></div><div data-hf-id="hf-c4s8"></div><div data-hf-id="hf-bqh7"></div></div>
+        </div>
+        <div data-hf-id="hf-1x65" id="hk-fix" class="hk-hand">9.06</div>
+        <div data-hf-id="hf-hgr3" class="hk-work hk-hand" style="top: 846px">9.2 × .5 = 4.6</div>
+        <div data-hf-id="hf-kgbv" class="hk-work hk-hand" style="top: 846px; left: 410px">9.0 × .3 = 2.7</div>
+        <div data-hf-id="hf-n4tg" class="hk-work hk-hand" style="top: 900px">8.8 × .2 = 1.76</div>
+        <div data-hf-id="hf-3a3k" class="hk-work hk-hand" style="top: 900px; left: 410px">4.6 + 2.7 + 1.76 = ?</div>
+      </div>
+
+      <div data-hf-id="hf-9eh0" id="hk-pencil">
+        <div data-hf-id="hf-viia" class="p-wood"></div>
+        <div data-hf-id="hf-mtbv" class="p-lead"></div>
+        <div data-hf-id="hf-ezrh" class="p-body"></div>
+        <div data-hf-id="hf-jpkq" class="p-ferrule"></div>
+        <div data-hf-id="hf-mfux" class="p-eraser"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const cam = (cx, cy, z) => ({ x: 960 - z * cx, y: 540 - z * cy, scale: z });
+
+    tl.fromTo("#hk-cam", cam(990, 640, 0.86), { ...cam(1000, 700, 1.08), duration: 1.6, ease: "power1.inOut" }, 0);
+
+    tl.fromTo("#hk-sheet-b", { x: 560, rotation: 11 }, { x: 0, rotation: 5, duration: 0.5, ease: "power3.out" }, 0.12);
+
+    tl.fromTo(
+      "#hk-pencil",
+      { x: 1180, y: 800, rotation: 24, transformOrigin: "0% 50%" },
+      { x: 1288, y: 576, rotation: 20, duration: 0.24, ease: "power2.inOut" },
+      1.44,
+    );
+    tl.to("#hk-pencil", { x: 1394, y: 562, duration: 0.4, ease: "power1.inOut" }, 1.68);
+    tl.to("#hk-strike-path", { strokeDashoffset: 0, duration: 0.4, ease: "power1.inOut" }, 1.68);
+    tl.to("#hk-pencil", { x: 1314, y: 542, duration: 0.3, ease: "power2.inOut" }, 2.12);
+    tl.to("#hk-pencil", { x: 1392, y: 536, duration: 0.5, ease: "none" }, 2.46);
+    tl.to("#hk-fix", { clipPath: "inset(0 0% 0 0)", duration: 0.5, ease: "none" }, 2.46);
+    tl.to("#hk-pencil", { x: 1440, y: 700, rotation: 26, duration: 0.3, ease: "power2.out" }, 2.98);
+
+    tl.to("#hk-cam", { ...cam(610, 586, 6.5), duration: 0.63, ease: "power3.in" }, 3.15);
+    tl.to("#hk-cam", { filter: "blur(14px)", duration: 0.33, ease: "power3.in" }, 3.45);
+
+    window.__timelines["hook"] = tl;
+  </script>
+</template>

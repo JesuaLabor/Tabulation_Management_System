@@ -1,0 +1,50 @@
+[
+  {
+    "id": "w0",
+    "text": "So",
+    "start": 0,
+    "end": 0.24
+  },
+  {
+    "id": "w1",
+    "text": "you",
+    "start": 0.24,
+    "end": 0.32
+  },
+  {
+    "id": "w2",
+    "text": "can",
+    "start": 0.32,
+    "end": 0.48
+  },
+  {
+    "id": "w3",
+    "text": "crown",
+    "start": 0.48,
+    "end": 0.8
+  },
+  {
+    "id": "w4",
+    "text": "your",
+    "start": 0.8,
+    "end": 0.96
+  },
+  {
+    "id": "w5",
+    "text": "winner",
+    "start": 0.96,
+    "end": 1.28
+  },
+  {
+    "id": "w6",
+    "text": "with",
+    "start": 1.28,
+    "end": 1.44
+  },
+  {
+    "id": "w7",
+    "text": "confidence.",
+    "start": 1.44,
+    "end": 2
+  }
+]

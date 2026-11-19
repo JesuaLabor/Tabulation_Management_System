@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tabulation Video Ad</title>
+<meta name="viewport" content="width=1080">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+<script>
+  // ── Edit these, then run `npm run ad:render` ──────────────────────────────
+  // Any of them can also be overridden per render, e.g.
+  //   npm run ad:render -- --contact "0917 123 4567 · fb.com/yourpage"
+  window.AD_CONFIG = {
+    productLine1: 'Tabulation',
+    productLine2: 'Management System',
+    tagline: 'Real-time scoring for pageants',
+    cta: 'Book a free demo',
+    ctaSub: 'for your next pageant',
+    contact: '', // e.g. '0917 123 4567 · fb.com/yourpage' (button · line below)
+    audience: 'Schools · Communities · Event organizers',
+  };
+</script>
+<style>
+  :root {
+    --bg: #070910;
+    --ink: #f6f3ec;
+    --muted: #aab0bd;
+    --gold-1: #f7dc8a;
+    --gold-2: #e2b04f;
+    --gold-3: #b8862c;
+    --coral: #f07a6a;
+    --card-border: rgba(255, 255, 255, 0.09);
+    --serif: 'Playfair Display', Georgia, serif;
+    --sans: 'Inter', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
+  body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
+
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+
+  /* Background: deep navy with two slow gold glows (moved per frame in JS). */
+  .bg { position: absolute; inset: 0; background: radial-gradient(120% 80% at 50% 0%, #121a2e 0%, #0a0e19 45%, #06070c 100%); }
+  .glow { position: absolute; width: 1100px; height: 1100px; border-radius: 50%; filter: blur(40px); opacity: 0.55; }
+  .glow--a { background: radial-gradient(circle, rgba(226, 176, 79, 0.28) 0%, rgba(226, 176, 79, 0) 62%); }
+  .glow--b { background: radial-gradient(circle, rgba(88, 110, 214, 0.22) 0%, rgba(88, 110, 214, 0) 62%); }
+  .sparkle { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--gold-1); box-shadow: 0 0 12px 3px rgba(247, 220, 138, 0.6); }
+
+  .scene { position: absolute; inset: 0; opacity: 0; }
+  [data-in] { opacity: 0; will-change: transform, opacity; }
+
+  /* Type */
+  .kicker { font: 600 30px/1 var(--sans); letter-spacing: 0.24em; text-transform: uppercase; color: var(--gold-2); }
+  .headline { font: 700 96px/1.04 var(--serif); letter-spacing: -0.01em; }
+  .headline--xl { font-size: 118px; }
+  .headline em { font-style: italic; font-weight: 600; }
+  .gold { background: linear-gradient(180deg, var(--gold-1) 10%, var(--gold-2) 55%, var(--gold-3) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { font: 500 40px/1.35 var(--sans); color: var(--muted); }
+  .center { text-align: center; }
+  .block { position: absolute; left: 90px; right: 90px; }
+
+  /* UI cards cut from the app */
+  .shot { position: absolute; border-radius: 26px; overflow: hidden; border: 1px solid var(--card-border);
+    box-shadow: 0 40px 90px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.4); background: #12151c; }
+  .shot img { display: block; width: 100%; height: auto; }
+  .shot__inner { position: relative; }
+
+  /* Phone */
+  .phone { position: absolute; width: 410px; height: 887px; border-radius: 66px; padding: 16px; background: linear-gradient(160deg, #2a2f3b, #12141a 40%, #1d212b);
+    box-shadow: 0 50px 110px rgba(0, 0, 0, 0.65), inset 0 0 0 2px rgba(255, 255, 255, 0.08); }
+  .phone__screen { position: relative; width: 100%; height: 100%; border-radius: 52px; overflow: hidden; background: #000; }
+  .phone__screen img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 4%; }
+  .phone__island { position: absolute; top: 18px; left: 50%; width: 130px; height: 36px; margin-left: -65px; border-radius: 20px; background: #000; z-index: 2; }
+  /* Status-bar fade in the judge theme's background, covering the panel edge above the scroll position. */
+  .phone__screen::before { content: ''; position: absolute; inset: 0 0 auto; height: 80px; z-index: 1; background: linear-gradient(#12090c 60%, rgba(18, 9, 12, 0)); }
+
+  /* Laptop and big screen */
+  .laptop { position: absolute; width: 960px; }
+  .laptop__lid { border-radius: 30px 30px 8px 8px; padding: 22px 22px 26px; background: linear-gradient(180deg, #2b303c, #171a22); box-shadow: 0 50px 110px rgba(0, 0, 0, 0.6), inset 0 0 0 2px rgba(255, 255, 255, 0.07); }
+  .laptop__screen { border-radius: 8px; overflow: hidden; }
+  .laptop__screen img { display: block; width: 100%; }
+  .laptop__base { height: 30px; margin: 0 -50px; border-radius: 0 0 40px 40px; background: linear-gradient(180deg, #3a404d, #1b1e26); }
+  .tv { position: absolute; width: 1000px; }
+  .tv__frame { padding: 16px; border-radius: 18px; background: #0d0f14; box-shadow: 0 50px 120px rgba(0, 0, 0, 0.65), 0 0 0 2px rgba(255, 255, 255, 0.07), 0 0 160px rgba(226, 176, 79, 0.18); }
+  .tv__screen { border-radius: 6px; overflow: hidden; }
+  .tv__screen img { display: block; width: 100%; transform-origin: 50% 25%; }
+  .tv__stand { width: 260px; height: 70px; margin: 0 auto; background: linear-gradient(180deg, #1a1d25, #0d0f14); clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%); }
+
+  /* Hook: handwritten score sheets */
+  .sheet { position: absolute; width: 420px; padding: 34px 36px 40px; border-radius: 10px; background: #f4efe2; color: #2a2a2a;
+    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5); font-family: 'Caveat', cursive; }
+  .sheet h4 { font: 700 22px/1 var(--sans); letter-spacing: 0.18em; color: #6b6458; margin-bottom: 18px; }
+  .sheet__row { display: flex; justify-content: space-between; border-bottom: 2px solid #d9d0bd; padding: 8px 0; font-size: 40px; line-height: 1.1; }
+  .sheet__row span:last-child { color: #23395d; }
+  .sheet__total { margin-top: 14px; font-size: 52px; color: #c0392b; position: relative; display: inline-block; }
+  .sheet__total::after { content: ''; position: absolute; left: -8px; right: -8px; top: 52%; height: 5px; border-radius: 3px; background: #c0392b; transform: rotate(-8deg); }
+
+  /* Pain list */
+  .pain { display: flex; align-items: center; gap: 30px; padding: 30px 36px; border-radius: 28px; background: rgba(240, 122, 106, 0.08); border: 1px solid rgba(240, 122, 106, 0.28); }
+  .pain + .pain { margin-top: 26px; }
+  .pain__icon { flex: none; width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; background: rgba(240, 122, 106, 0.16); color: var(--coral); }
+  .pain__text { font: 600 46px/1.2 var(--sans); }
+
+  /* Feature checklist */
+  .check { display: flex; align-items: center; gap: 28px; padding: 22px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); font: 600 44px/1.25 var(--sans); }
+  .check:last-child { border-bottom: 0; }
+  .check__icon { flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; color: #1a1205; background: linear-gradient(180deg, var(--gold-1), var(--gold-2)); }
+
+  /* Overlays on screenshots */
+  .ripple { position: absolute; width: 90px; height: 90px; margin: -45px 0 0 -45px; border-radius: 50%; border: 5px solid rgba(255, 255, 255, 0.9); opacity: 0; }
+  .ring { position: absolute; border-radius: 16px; border: 4px solid var(--gold-1); box-shadow: 0 0 24px rgba(247, 220, 138, 0.7); opacity: 0; }
+  .live { position: absolute; display: inline-flex; align-items: center; gap: 14px; padding: 14px 26px; border-radius: 999px; background: rgba(12, 163, 12, 0.14); border: 1px solid rgba(68, 214, 68, 0.45); font: 700 30px/1 var(--sans); letter-spacing: 0.12em; color: #7ee57e; }
+  .live__dot { width: 18px; height: 18px; border-radius: 50%; background: #3fdc3f; box-shadow: 0 0 0 0 rgba(63, 220, 63, 0.6); }
+
+  /* CTA */
+  .crown { width: 150px; height: 150px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; color: #1a1205;
+    background: linear-gradient(180deg, var(--gold-1), var(--gold-2) 60%, var(--gold-3)); box-shadow: 0 0 80px rgba(226, 176, 79, 0.45); }
+  .pill { display: inline-block; padding: 26px 46px; border-radius: 999px; font: 700 44px/1.1 var(--sans); color: #1a1205; background: linear-gradient(180deg, var(--gold-1), var(--gold-2)); box-shadow: 0 20px 60px rgba(226, 176, 79, 0.35); }
+  .contact { font: 600 42px/1.3 var(--sans); color: var(--ink); }
+  .audience { font: 500 32px/1.3 var(--sans); color: var(--muted); letter-spacing: 0.04em; }
+  .rule { width: 160px; height: 3px; margin: 0 auto; background: linear-gradient(90deg, transparent, var(--gold-2), transparent); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="bg"></div>
+  <div class="glow glow--a" id="glowA"></div>
+  <div class="glow glow--b" id="glowB"></div>
+  <div id="sparkles"></div>
+
+  <!-- 1 · Hook -->
+  <section class="scene" data-start="0" data-end="3.2" data-first>
+    <div class="sheet" data-in="0" data-from="tilt-left" style="left: 40px; top: 1060px; --rot: -9deg;">
+      <h4>SCORE SHEET · JUDGE 2</h4>
+      <div class="sheet__row"><span>Beauty of face</span><span>8.5</span></div>
+      <div class="sheet__row"><span>Poise</span><span>9</span></div>
+      <div class="sheet__row"><span>Intelligence</span><span>7.5</span></div>
+      <div class="sheet__total">Total 24.5?</div>
+    </div>
+    <div class="sheet" data-in="0.25" data-from="tilt-right" style="left: 600px; top: 1180px; --rot: 8deg;">
+      <h4>SCORE SHEET · JUDGE 5</h4>
+      <div class="sheet__row"><span>Gown design</span><span>9.5</span></div>
+      <div class="sheet__row"><span>Stage presence</span><span>8</span></div>
+      <div class="sheet__row"><span>Q &amp; A</span><span>8.5</span></div>
+      <div class="sheet__total">Total 27?</div>
+    </div>
+    <div class="block center" style="top: 330px;">
+      <p class="headline headline--xl" data-in="0.1">Still tallying</p>
+      <p class="headline headline--xl" data-in="0.45">pageant scores</p>
+      <p class="headline headline--xl gold" data-in="0.8"><em>by hand?</em></p>
+    </div>
+  </section>
+
+  <!-- 2 · Pain -->
+  <section class="scene" data-start="2.8" data-end="6.0">
+    <div class="block" style="top: 560px;">
+      <div class="pain" data-in="0.25" data-from="left">
+        <div class="pain__icon"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+        <p class="pain__text">Hours of manual computing</p>
+      </div>
+      <div class="pain" data-in="0.6" data-from="left">
+        <div class="pain__icon"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></div>
+        <p class="pain__text">One typo can change the winner</p>
+      </div>
+      <div class="pain" data-in="0.95" data-from="left">
+        <div class="pain__icon"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg></div>
+        <p class="pain__text">Disputes after the coronation</p>
+      </div>
+    </div>
+    <p class="block center headline gold" data-in="1.5" style="top: 1140px; font-size: 80px;"><em>There’s a better way.</em></p>
+  </section>
+
+  <!-- 3 · Reveal -->
+  <section class="scene" data-start="5.6" data-end="9.2">
+    <div class="block center" style="top: 300px;">
+      <p class="kicker" data-in="0.1">Introducing</p>
+      <p class="headline headline--xl gold" data-in="0.3" data-from="scale" style="margin-top: 34px;" id="product1"></p>
+      <p class="headline gold" data-in="0.45" data-from="scale" style="font-size: 84px;" id="product2"></p>
+      <p class="sub" data-in="0.75" style="margin-top: 34px;" id="tagline"></p>
+    </div>
+    <div class="laptop" data-in="0.6" data-from="rise" style="left: 60px; top: 840px;">
+      <div class="laptop__lid"><div class="laptop__screen"><img src="assets/admin-monitor.png" alt=""></div></div>
+      <div class="laptop__base"></div>
+    </div>
+  </section>
+
+  <!-- 4 · Judges on phones -->
+  <section class="scene" data-start="8.8" data-end="12.8">
+    <div class="block center" style="top: 300px;">
+      <p class="kicker" data-in="0.05">For judges</p>
+      <p class="headline" data-in="0.15" style="margin-top: 26px;">Score on <span class="gold"><em>any phone</em></span></p>
+      <p class="sub" data-in="0.4" style="margin-top: 22px;">Scan a QR code. No app to install.</p>
+    </div>
+    <div class="shot" data-in="0.55" data-from="left" style="left: 50px; top: 700px; width: 560px; --rot: -4deg;"><img src="assets/card-qr.png" alt=""></div>
+    <div class="phone" data-in="0.85" data-from="rise" style="left: 610px; top: 690px; --rot: 3deg;">
+      <div class="phone__screen">
+        <div class="phone__island"></div>
+        <img src="assets/judge-phone.png" alt="">
+        <div class="ripple" data-ripple="2.2" style="left: 74.3%; top: 45%;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · Live monitor -->
+  <section class="scene" data-start="12.4" data-end="16.2">
+    <div class="block center" style="top: 300px;">
+      <p class="kicker" data-in="0.05">For organizers</p>
+      <p class="headline" data-in="0.15" style="margin-top: 26px;">Watch every score<br><span class="gold"><em>arrive live</em></span></p>
+      <p class="sub" data-in="0.4" style="margin-top: 22px;">See which judge is still scoring.</p>
+    </div>
+    <div class="shot" data-in="0.55" data-from="rise" style="left: 50px; top: 770px; width: 980px;">
+      <div class="shot__inner">
+        <img src="assets/card-matrix.png" alt="">
+        <div class="ring" data-pulse="1.6" style="left: 76.5%; top: 45.6%; width: 7%; height: 11.1%;"></div>
+        <div class="ring" data-pulse="1.9" style="left: 76.5%; top: 59.3%; width: 7%; height: 11.1%;"></div>
+      </div>
+    </div>
+    <div class="live" data-in="0.9" data-from="scale" style="left: 430px; top: 1320px;"><span class="live__dot" data-blink></span>LIVE</div>
+  </section>
+
+  <!-- 6 · Instant results -->
+  <section class="scene" data-start="15.8" data-end="19.4">
+    <div class="block center" style="top: 300px;">
+      <p class="headline" data-in="0.1">Rankings update<br><span class="gold"><em>with every score</em></span></p>
+      <p class="sub" data-in="0.35" style="margin-top: 22px;">Weighted criteria, rounds and cuts, computed for you. Ties flagged automatically.</p>
+    </div>
+    <div class="shot" data-in="0.55" data-from="rise" data-zoom="1,1.05" style="left: 170px; top: 740px; width: 740px;"><img src="assets/card-top5.png" alt=""></div>
+  </section>
+
+  <!-- 7 · Big screen -->
+  <section class="scene" data-start="19.0" data-end="22.8">
+    <div class="block center" style="top: 300px;">
+      <p class="headline" data-in="0.1">Winners on the<br><span class="gold"><em>big screen</em></span></p>
+      <p class="sub" data-in="0.35" style="margin-top: 22px;">A live leaderboard your audience can follow.</p>
+    </div>
+    <div class="tv" data-in="0.5" data-from="scale" style="left: 40px; top: 760px;">
+      <div class="tv__frame"><div class="tv__screen"><img src="assets/projector.png" alt="" data-zoom="1,1.18"></div></div>
+      <div class="tv__stand"></div>
+    </div>
+  </section>
+
+  <!-- 8 · Everything else -->
+  <section class="scene" data-start="22.4" data-end="26.4">
+    <div class="block center" style="top: 300px;">
+      <p class="headline" data-in="0.05">Everything your<br><span class="gold"><em>pageant needs</em></span></p>
+    </div>
+    <div class="block" style="top: 650px; left: 110px; right: 110px;">
+      <div class="check" data-in="0.35" data-from="left"><span class="check__icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Your logo, colours and fonts</div>
+      <div class="check" data-in="0.6" data-from="left"><span class="check__icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Male, Female or custom divisions</div>
+      <div class="check" data-in="0.85" data-from="left"><span class="check__icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Runs on the venue Wi‑Fi, no internet needed</div>
+      <div class="check" data-in="1.1" data-from="left"><span class="check__icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Scores kept safe if the Wi‑Fi drops</div>
+      <div class="check" data-in="1.35" data-from="left"><span class="check__icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Lock a round so no score can change</div>
+      <div class="check" data-in="1.6" data-from="left"><span class="check__icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>PDF reports and a full audit trail</div>
+    </div>
+  </section>
+
+  <!-- 9 · Call to action -->
+  <section class="scene" data-start="26.0" data-end="30.0" data-last>
+    <div class="block center" style="top: 430px;">
+      <div class="crown" data-in="0.1" data-from="scale"><svg width="84" height="84" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></svg></div>
+      <p class="headline gold" data-in="0.3" style="margin-top: 48px;" id="ctaProduct1"></p>
+      <p class="headline gold" data-in="0.4" style="font-size: 72px;" id="ctaProduct2"></p>
+      <div class="rule" data-in="0.6" style="margin-top: 44px;"></div>
+      <p class="headline" data-in="0.75" style="margin-top: 44px; font-size: 92px;" id="cta"></p>
+      <p class="sub" data-in="0.9" style="margin-top: 14px; color: var(--ink);" id="ctaSub"></p>
+      <div data-in="1.15" data-from="scale" style="margin-top: 60px;"><span class="pill" id="contact"></span></div>
+      <p class="contact" data-in="1.3" style="margin-top: 34px;" id="contactMore"></p>
+      <p class="audience" data-in="1.45" style="margin-top: 44px;" id="audience"></p>
+    </div>
+  </section>
+</div>
+
+<script>
+  const params = new URLSearchParams(location.search);
+  const config = { ...window.AD_CONFIG };
+  for (const key of Object.keys(config)) if (params.has(key)) config[key] = params.get(key);
+
+  const setText = (id, text) => { document.getElementById(id).textContent = text; };
+  setText('product1', config.productLine1);
+  setText('product2', config.productLine2);
+  setText('tagline', config.tagline);
+  setText('ctaProduct1', config.productLine1);
+  setText('ctaProduct2', config.productLine2);
+  setText('cta', config.cta);
+  setText('ctaSub', config.ctaSub);
+  // "0917 123 4567 · fb.com/yourpage": the first part goes in the gold button, the rest on the line below.
+  const contactParts = (config.contact || 'Message us today').split(/\s*[·|]\s*/).filter(Boolean);
+  setText('contact', contactParts[0]);
+  setText('contactMore', contactParts.slice(1).join('   ·   '));
+  if (contactParts.length < 2) document.getElementById('contactMore').style.display = 'none';
+  setText('audience', config.audience);
+
+  // ── Timeline ────────────────────────────────────────────────────────────────
+  // Everything on screen is a pure function of time t, so the renderer can step frame by frame.
+  const FADE = 0.4;
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const easeOut = (x) => 1 - Math.pow(1 - x, 3);
+  const easeInOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+  const easeBack = (x) => { const c = 1.6; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+
+  const scenes = [...document.querySelectorAll('.scene')].map((el) => ({
+    el,
+    start: Number(el.dataset.start),
+    end: Number(el.dataset.end),
+    first: el.hasAttribute('data-first'),
+    last: el.hasAttribute('data-last'),
+    items: [...el.querySelectorAll('[data-in]')],
+    zooms: [...el.querySelectorAll('[data-zoom]')],
+    ripples: [...el.querySelectorAll('[data-ripple]')],
+    pulses: [...el.querySelectorAll('[data-pulse]')],
+    blinks: [...el.querySelectorAll('[data-blink]')],
+  }));
+  const DURATION = Math.max(...scenes.map((s) => s.end));
+
+  const sparkles = Array.from({ length: 22 }, (_, i) => {
+    const el = document.createElement('div');
+    el.className = 'sparkle';
+    document.getElementById('sparkles').appendChild(el);
+    // Deterministic pseudo-random placement.
+    const r = (n) => { const x = Math.sin(i * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };
+    return { el, x: r(1) * 1080, y: r(2) * 1920, speed: 12 + r(3) * 22, phase: r(4) * Math.PI * 2, size: 0.4 + r(5) * 0.8 };
+  });
+
+  function enterTransform(from, p, rot) {
+    const r = rot || '0deg';
+    switch (from) {
+      case 'left': return `translateX(${(1 - p) * -90}px) rotate(${r})`;
+      case 'right': return `translateX(${(1 - p) * 90}px) rotate(${r})`;
+      case 'scale': return `scale(${0.82 + 0.18 * easeBack(p)}) rotate(${r})`;
+      case 'rise': return `translateY(${(1 - p) * 260}px) rotate(${r})`;
+      case 'tilt-left': return `translate(${(1 - p) * -160}px, ${(1 - p) * 120}px) rotate(calc(${r} - ${(1 - p) * 12}deg))`;
+      case 'tilt-right': return `translate(${(1 - p) * 160}px, ${(1 - p) * 120}px) rotate(calc(${r} + ${(1 - p) * 12}deg))`;
+      default: return `translateY(${(1 - p) * 50}px) rotate(${r})`;
+    }
+  }
+
+  function renderFrame(t) {
+    document.getElementById('glowA').style.transform = `translate(${-300 + Math.sin(t * 0.35) * 160}px, ${-260 + Math.cos(t * 0.27) * 120}px)`;
+    document.getElementById('glowB').style.transform = `translate(${380 + Math.cos(t * 0.3) * 140}px, ${1100 + Math.sin(t * 0.22) * 160}px)`;
+    for (const s of sparkles) {
+      const y = (s.y - t * s.speed + 1920) % 1920;
+      const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(t * 1.4 + s.phase));
+      s.el.style.transform = `translate(${s.x}px, ${y}px) scale(${s.size})`;
+      s.el.style.opacity = (twinkle * 0.7).toFixed(3);
+    }
+
+    for (const scene of scenes) {
+      const local = t - scene.start;
+      const fadeIn = scene.first ? 1 : clamp(local / FADE);
+      const fadeOut = scene.last ? 1 : clamp((scene.end - t) / FADE);
+      const visible = t >= scene.start - 0.001 && t <= scene.end + 0.001;
+      const opacity = visible ? Math.min(fadeIn, fadeOut) : 0;
+      scene.el.style.opacity = opacity.toFixed(3);
+      scene.el.style.visibility = opacity > 0 ? 'visible' : 'hidden';
+      if (!opacity) continue;
+      // A gentle push-in while leaving, so cuts feel like motion rather than dissolves.
+      scene.el.style.transform = `scale(${1 + (1 - fadeOut) * 0.04})`;
+
+      for (const el of scene.items) {
+        // Text waits for the previous scene to fade, so two headlines never overlap.
+        const delay = Number(el.dataset.in) + (scene.first ? 0 : FADE * 0.8);
+        const dur = Number(el.dataset.dur || 0.7);
+        const p = easeOut(clamp((local - delay) / dur));
+        el.style.opacity = clamp((local - delay) / (dur * 0.6)).toFixed(3);
+        el.style.transform = enterTransform(el.dataset.from, p, getComputedStyle(el).getPropertyValue('--rot').trim());
+      }
+      for (const el of scene.zooms) {
+        const [a, b] = el.dataset.zoom.split(',').map(Number);
+        const p = easeInOut(clamp(local / (scene.end - scene.start)));
+        const target = el.tagName === 'IMG' ? el : el.querySelector('.shot__inner') || el.querySelector('img');
+        target.style.transform = `scale(${a + (b - a) * p})`;
+        target.style.transformOrigin = target.style.transformOrigin || '50% 30%';
+      }
+      for (const el of scene.ripples) {
+        const p = clamp((local - Number(el.dataset.ripple)) / 0.7);
+        el.style.opacity = p > 0 && p < 1 ? (1 - p).toFixed(3) : '0';
+        el.style.transform = `scale(${0.4 + p * 1.4})`;
+      }
+      for (const el of scene.pulses) {
+        const p = clamp((local - Number(el.dataset.pulse)) / 0.5);
+        const glow = p > 0 ? 0.55 + 0.45 * Math.abs(Math.sin((local - Number(el.dataset.pulse)) * 3.2)) : 0;
+        el.style.opacity = (easeOut(p) * glow).toFixed(3);
+      }
+      for (const el of scene.blinks) {
+        const k = (local * 1.3) % 1;
+        el.style.boxShadow = `0 0 0 ${k * 22}px rgba(63, 220, 63, ${(0.6 * (1 - k)).toFixed(3)})`;
+      }
+    }
+  }
+
+  window.AD_DURATION = DURATION;
+  window.renderFrame = renderFrame;
+  window.adReady = Promise.all([
+    ...['700 100px "Playfair Display"', 'italic 600 100px "Playfair Display"', '500 40px Inter', '600 40px Inter', '700 40px Inter', '600 40px Caveat']
+      .map((font) => document.fonts.load(font)),
+    document.fonts.ready,
+    ...[...document.images].map((img) => img.decode().catch(() => {})),
+  ]);
+
+  // Opened directly in a browser: play it in real time. The renderer passes ?render=1 and drives frames itself.
+  if (!params.has('render')) {
+    window.adReady.then(() => {
+      const t0 = performance.now();
+      const tick = (now) => { renderFrame(((now - t0) / 1000) % (DURATION + 1)); requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    });
+  } else {
+    renderFrame(0);
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,2292 @@
+{
+  "ok": false,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 5,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Multiple audible <audio>/<video> elements on track 13 overlap (assets/sfx/click-soft.mp3 at 7.76-8.13s, assets/sfx/notification.mp3 at 8.04-10.5s). This causes layered audio playback.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Use non-overlapping time windows or different track indices."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "Track 0 has 14 timed elements in this HTML file. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/home/jesua/Documents/My Personal Project/Tabulation_Management_System/marketing/video-ads/compositions/captions.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "gsap_repeated_fromto_without_baseline",
+        "severity": "warning",
+        "message": "4 tl.fromTo() calls target \"#ec-tagline .ec-w\" with no stable baseline. The last-authored fromTo \"from\" values become the element's resting state for any seek before the first tween actually runs, because GSAP applies fromTo from-values at authoring time (immediateRender), not at tween position.",
+        "selector": "#ec-tagline .ec-w",
+        "dataAttributes": {},
+        "sourceFile": "/home/jesua/Documents/My Personal Project/Tabulation_Management_System/marketing/video-ads/compositions/endcard.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Add `immediateRender: false` to every fromTo except the earliest-positioned one (at 1.94s), so pre-first-tween seeks keep its \"from\" values. A hiding `tl.set(..., 0)` baseline trips gsap_timeline_set_initial_hide, and a `gsap.set` authored before the fromTo calls is overwritten by them."
+      },
+      {
+        "code": "gsap_timeline_set_initial_hide",
+        "severity": "warning",
+        "message": "Initial hidden state for \"#mn-after\" is set via tl.set(...) at position 0 inside the paused timeline. A zero-duration set at 0 does not render while the playhead sits exactly at 0, so frame 0 shows the un-hidden state.",
+        "selector": "#mn-after",
+        "dataAttributes": {},
+        "sourceFile": "/home/jesua/Documents/My Personal Project/Tabulation_Management_System/marketing/video-ads/compositions/monitor.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Use gsap.set(...) (immediate, outside the timeline) for initial states, or author the hidden state directly in CSS/attributes."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "Track 0 has 6 timed elements in this HTML file. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/home/jesua/Documents/My Personal Project/Tabulation_Management_System/marketing/video-ads/compositions/v-captions.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      }
+    ],
+    "filesScanned": 9
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": false,
+    "errorCount": 3,
+    "warningCount": 1,
+    "infoCount": 34,
+    "findings": [
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 1.889,
+        "selector": "#hk-sheet-a > div:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 0,
+          "top": 146.99,
+          "right": 262.72,
+          "bottom": 236.26,
+          "width": 262.72,
+          "height": 89.27
+        },
+        "containerSelector": "#hk-sheet-a > div:nth-of-type(2)",
+        "text": "MISS RIVERSIDE 2026",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 0,
+          "y": 146.99,
+          "width": 262.72,
+          "height": 89.27
+        },
+        "firstSeen": 0,
+        "lastSeen": 3.419,
+        "occurrences": 20,
+        "heldMs": 3419,
+        "times": [
+          0,
+          0.19,
+          0.38,
+          0.57,
+          0.76,
+          0.95,
+          1.14,
+          1.33,
+          1.52,
+          1.709,
+          1.889,
+          1.899,
+          2.089,
+          2.279,
+          2.469,
+          2.659,
+          2.849,
+          3.039,
+          3.229,
+          3.419
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 1.889,
+        "selector": "#hk-sheet-b > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(2)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 1205.4,
+          "top": 321.66,
+          "right": 1378.17,
+          "bottom": 368.88,
+          "width": 172.77,
+          "height": 47.22
+        },
+        "containerSelector": "#hk-sheet-c > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(5)",
+        "text": "Hannah Ortiz",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 1205.4,
+          "y": 321.66,
+          "width": 172.77,
+          "height": 47.22
+        },
+        "firstSeen": 0.38,
+        "lastSeen": 3.419,
+        "occurrences": 18,
+        "heldMs": 3039,
+        "times": [
+          0.38,
+          0.57,
+          0.76,
+          0.95,
+          1.14,
+          1.33,
+          1.52,
+          1.709,
+          1.889,
+          1.899,
+          2.089,
+          2.279,
+          2.469,
+          2.659,
+          2.849,
+          3.039,
+          3.229,
+          3.419
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 1.889,
+        "selector": "#hk-sheet-b > div:nth-of-type(4) > div:nth-of-type(4) > div:nth-of-type(2)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 1196.42,
+          "top": 424.3,
+          "right": 1353.9,
+          "bottom": 470.19,
+          "width": 157.48,
+          "height": 45.89
+        },
+        "containerSelector": "#hk-sheet-c > div:nth-of-type(5) > div:nth-of-type(3) > div:nth-of-type(5)",
+        "text": "Isla Navarro",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 1196.42,
+          "y": 424.3,
+          "width": 157.48,
+          "height": 45.89
+        },
+        "firstSeen": 0.38,
+        "lastSeen": 3.419,
+        "occurrences": 18,
+        "heldMs": 3039,
+        "times": [
+          0.38,
+          0.57,
+          0.76,
+          0.95,
+          1.14,
+          1.33,
+          1.52,
+          1.709,
+          1.889,
+          1.899,
+          2.089,
+          2.279,
+          2.469,
+          2.659,
+          2.849,
+          3.039,
+          3.229,
+          3.419
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "warning",
+        "time": 0,
+        "selector": "#hk-sheet-b > div:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 1640.04,
+          "top": 34.99,
+          "right": 1920,
+          "bottom": 118.95,
+          "width": 279.96,
+          "height": 83.96
+        },
+        "containerSelector": "#hk-sheet-b > div:nth-of-type(2)",
+        "text": "MISS RIVERSIDE 2026",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 1640.04,
+          "y": 34.99,
+          "width": 279.96,
+          "height": 83.96
+        },
+        "firstSeen": 0,
+        "lastSeen": 0.19,
+        "occurrences": 2,
+        "heldMs": 190,
+        "times": [
+          0,
+          0.19
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "info",
+        "time": 0.38,
+        "selector": "#hk-sheet-b > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 1144.04,
+          "top": 360.35,
+          "right": 1160.26,
+          "bottom": 387.27,
+          "width": 16.22,
+          "height": 26.92
+        },
+        "containerSelector": "#hk-sheet-c > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(5)",
+        "text": "8",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 1144.04,
+          "y": 360.35,
+          "width": 16.22,
+          "height": 26.92
+        },
+        "firstSeen": 0.38,
+        "lastSeen": 0.38,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          0.38
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "info",
+        "time": 0.38,
+        "selector": "#hk-sheet-b > div:nth-of-type(4) > div:nth-of-type(4) > div:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 1136.38,
+          "top": 441.62,
+          "right": 1152.57,
+          "bottom": 468.54,
+          "width": 16.19,
+          "height": 26.92
+        },
+        "containerSelector": "#hk-sheet-c > div:nth-of-type(5) > div:nth-of-type(3) > div:nth-of-type(5)",
+        "text": "9",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 1136.38,
+          "y": 441.62,
+          "width": 16.19,
+          "height": 26.92
+        },
+        "firstSeen": 0.38,
+        "lastSeen": 0.38,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          0.38
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(4)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 452.41,
+          "top": 330.04,
+          "right": 507.25,
+          "bottom": 356.23,
+          "width": 54.85,
+          "height": 26.19
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "POISE",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 452.41,
+          "y": 330.04,
+          "width": 54.85,
+          "height": 26.19
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(5)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 577.67,
+          "top": 310.23,
+          "right": 648.16,
+          "bottom": 338.62,
+          "width": 70.5,
+          "height": 28.39
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "IMPACT",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 577.67,
+          "y": 310.23,
+          "width": 70.5,
+          "height": 28.39
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(6)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 718.45,
+          "top": 291.99,
+          "right": 778.01,
+          "bottom": 318.84,
+          "width": 59.56,
+          "height": 26.85
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "TOTAL",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 718.45,
+          "y": 291.99,
+          "width": 59.56,
+          "height": 26.85
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(4)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 474.77,
+          "top": 390.81,
+          "right": 508.09,
+          "bottom": 460.72,
+          "width": 33.32,
+          "height": 69.91
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "8",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 474.77,
+          "y": 390.81,
+          "width": 33.32,
+          "height": 69.91
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(5)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 590.92,
+          "top": 369.72,
+          "right": 658.15,
+          "bottom": 444.4,
+          "width": 67.23,
+          "height": 74.68
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "8.5",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 590.92,
+          "y": 369.72,
+          "width": 67.23,
+          "height": 74.68
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(6)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 714.25,
+          "top": 349.02,
+          "right": 805.44,
+          "bottom": 427.06,
+          "width": 91.18,
+          "height": 78.05
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "8.35",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 714.25,
+          "y": 349.02,
+          "width": 91.18,
+          "height": 78.05
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(4)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 472.24,
+          "top": 490.47,
+          "right": 539.31,
+          "bottom": 565.13,
+          "width": 67.08,
+          "height": 74.66
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "7.5",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 472.24,
+          "y": 490.47,
+          "width": 67.08,
+          "height": 74.66
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(5)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 622.21,
+          "top": 474.14,
+          "right": 655.53,
+          "bottom": 544.05,
+          "width": 33.32,
+          "height": 69.91
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "8",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 622.21,
+          "y": 474.14,
+          "width": 33.32,
+          "height": 69.91
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(6)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 728.66,
+          "top": 451.07,
+          "right": 819.69,
+          "bottom": 529.09,
+          "width": 91.03,
+          "height": 78.02
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "7.85",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 728.66,
+          "y": 451.07,
+          "width": 91.03,
+          "height": 78.02
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(4) > div:nth-of-type(4)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 503.68,
+          "top": 594.91,
+          "right": 536.57,
+          "bottom": 664.76,
+          "width": 32.89,
+          "height": 69.85
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "9",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 503.68,
+          "y": 594.91,
+          "width": 32.89,
+          "height": 69.85
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(4) > div:nth-of-type(5)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 619.6,
+          "top": 573.79,
+          "right": 686.83,
+          "bottom": 648.47,
+          "width": 67.23,
+          "height": 74.68
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "8.5",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 619.6,
+          "y": 573.79,
+          "width": 67.23,
+          "height": 74.68
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(4) > div:nth-of-type(6)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 754.82,
+          "top": 554.76,
+          "right": 822.21,
+          "bottom": 629.47,
+          "width": 67.39,
+          "height": 74.7
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "8.9",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 754.82,
+          "y": 554.76,
+          "width": 67.39,
+          "height": 74.7
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(5) > div:nth-of-type(3)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 367.76,
+          "top": 713.24,
+          "right": 434.99,
+          "bottom": 787.92,
+          "width": 67.23,
+          "height": 74.68
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "8.5",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 0.22,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 367.76,
+          "y": 713.24,
+          "width": 67.23,
+          "height": 74.68
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(5) > div:nth-of-type(4)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 518.02,
+          "top": 696.95,
+          "right": 550.91,
+          "bottom": 766.8,
+          "width": 32.89,
+          "height": 69.85
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "9",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 518.02,
+          "y": 696.95,
+          "width": 32.89,
+          "height": 69.85
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(5) > div:nth-of-type(5)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 633.94,
+          "top": 675.83,
+          "right": 701.17,
+          "bottom": 750.51,
+          "width": 67.23,
+          "height": 74.68
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "8.5",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 633.94,
+          "y": 675.83,
+          "width": 67.23,
+          "height": 74.68
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(5) > div:nth-of-type(6)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 768.57,
+          "top": 656.72,
+          "right": 837.14,
+          "bottom": 731.59,
+          "width": 68.57,
+          "height": 74.87
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "8.6",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 768.57,
+          "y": 656.72,
+          "width": 68.57,
+          "height": 74.87
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(6) > div:nth-of-type(3)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 382.16,
+          "top": 815.29,
+          "right": 449.24,
+          "bottom": 889.95,
+          "width": 67.08,
+          "height": 74.66
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "7.5",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 0.37,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 382.16,
+          "y": 815.29,
+          "width": 67.08,
+          "height": 74.66
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(6) > div:nth-of-type(4)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 532.14,
+          "top": 798.95,
+          "right": 565.46,
+          "bottom": 868.87,
+          "width": 33.32,
+          "height": 69.91
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "8",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 532.14,
+          "y": 798.95,
+          "width": 33.32,
+          "height": 69.91
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(6) > div:nth-of-type(5)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 648.35,
+          "top": 777.88,
+          "right": 715.43,
+          "bottom": 852.54,
+          "width": 67.08,
+          "height": 74.66
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "7.5",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 648.35,
+          "y": 777.88,
+          "width": 67.08,
+          "height": 74.66
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(6) > div:nth-of-type(6)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 771.32,
+          "top": 757.12,
+          "right": 863.09,
+          "bottom": 835.25,
+          "width": 91.77,
+          "height": 78.13
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "7.65",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 771.32,
+          "y": 757.12,
+          "width": 91.77,
+          "height": 78.13
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-b > div:nth-of-type(2)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1138.16,
+          "top": -33.93,
+          "right": 1635.43,
+          "bottom": 35.04,
+          "width": 497.27,
+          "height": 68.97
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "OFFICIAL SCORE SHEET · EVENING GOWN",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 0.37,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 1138.16,
+          "y": -33.93,
+          "width": 497.27,
+          "height": 68.97
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-b > div:nth-of-type(3)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1130.35,
+          "top": 55.33,
+          "right": 1242.92,
+          "bottom": 90.64,
+          "width": 112.56,
+          "height": 35.31
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "Judge No.",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 1130.35,
+          "y": 55.33,
+          "width": 112.56,
+          "height": 35.31
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-b > div:nth-of-type(3) > span:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1239.99,
+          "top": 42.67,
+          "right": 1264.46,
+          "bottom": 100.17,
+          "width": 24.48,
+          "height": 57.5
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "5",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 1239.99,
+          "y": 42.67,
+          "width": 24.48,
+          "height": 57.5
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-b > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1149.21,
+          "top": 136.19,
+          "right": 1183.11,
+          "bottom": 157.98,
+          "width": 33.89,
+          "height": 21.79
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "NO.",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 1149.21,
+          "y": 136.19,
+          "width": 33.89,
+          "height": 21.79
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-b > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(2)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1222.24,
+          "top": 142.58,
+          "right": 1344.96,
+          "bottom": 172.14,
+          "width": 122.72,
+          "height": 29.56
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "CONTESTANT",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 1222.24,
+          "y": 142.58,
+          "width": 122.72,
+          "height": 29.56
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-b > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1149.69,
+          "top": 213.35,
+          "right": 1168.1,
+          "bottom": 247.07,
+          "width": 18.42,
+          "height": 33.72
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "7",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 1149.69,
+          "y": 213.35,
+          "width": 18.42,
+          "height": 33.72
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-b > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1214.38,
+          "top": 219.01,
+          "right": 1347.48,
+          "bottom": 262.76,
+          "width": 133.09,
+          "height": 43.75
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "Grace Lim",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 1214.38,
+          "y": 219.01,
+          "width": 133.09,
+          "height": 43.75
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-b > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1139.78,
+          "top": 315.91,
+          "right": 1160.05,
+          "bottom": 349.8,
+          "width": 20.26,
+          "height": 33.88
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "8",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 1139.78,
+          "y": 315.91,
+          "width": 20.26,
+          "height": 33.88
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-b > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(2)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1205.4,
+          "top": 321.66,
+          "right": 1378.17,
+          "bottom": 368.88,
+          "width": 172.77,
+          "height": 47.22
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "Hannah Ortiz",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 1205.4,
+          "y": 321.66,
+          "width": 172.77,
+          "height": 47.22
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-b > div:nth-of-type(4) > div:nth-of-type(4) > div:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1130.82,
+          "top": 418.56,
+          "right": 1151.05,
+          "bottom": 452.44,
+          "width": 20.23,
+          "height": 33.88
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "9",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 1130.82,
+          "y": 418.56,
+          "width": 20.23,
+          "height": 33.88
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 1.889,
+        "selector": "#hk-sheet-b > div:nth-of-type(4) > div:nth-of-type(4) > div:nth-of-type(2)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1196.42,
+          "top": 424.3,
+          "right": 1353.9,
+          "bottom": 470.19,
+          "width": 157.48,
+          "height": 45.89
+        },
+        "containerSelector": "#hk-sheet-c",
+        "text": "Isla Navarro",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 1196.42,
+          "y": 424.3,
+          "width": 157.48,
+          "height": 45.89
+        },
+        "firstSeen": 1.889,
+        "lastSeen": 1.889,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.889
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 24.556,
+        "selector": "#cr-crown",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 720,
+          "top": -424.7,
+          "right": 1200,
+          "bottom": -120.7,
+          "width": 480,
+          "height": 304
+        },
+        "containerSelector": "#crown > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "top": 424.7
+        },
+        "dataAttributes": {
+          "data-hf-authored-opacity": ""
+        },
+        "sourceFile": "compositions/crown.html",
+        "bbox": {
+          "x": 720,
+          "y": -424.7,
+          "width": 480,
+          "height": 304
+        },
+        "firstSeen": 24.556,
+        "lastSeen": 24.556,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          24.556
+        ]
+      }
+    ],
+    "duration": 34,
+    "samples": [
+      1.889,
+      5.667,
+      9.444,
+      13.222,
+      17,
+      20.778,
+      24.556,
+      28.333,
+      32.111
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 38,
+    "truncated": false
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      1.889,
+      9.444,
+      17,
+      24.556,
+      32.111
+    ],
+    "checked": 113,
+    "passed": 113
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 16,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"MISS RIVERSIDE 2026\" (3 words) is on screen 0.96 s (±0.01 s), under its 1.05 s floor: hold it about 0.5 s + 0.3 s a word (1.40 s here) before it leaves or changes; see references/motion.md.",
+        "text": "MISS RIVERSIDE 2026",
+        "selector": "#hk-sheet-b > div:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 1640.04,
+          "y": 34.99,
+          "width": 279.96000000000004,
+          "height": 83.95999999999998
+        },
+        "time": 0,
+        "words": 3,
+        "seconds": 0.965,
+        "floorSeconds": 1.05
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"CONTESTANT\" (1 word) is on screen 0.17 s (±0.01 s), under its 0.40 s floor: hold it about 0.5 s + 0.3 s a word (0.80 s here) before it leaves or changes; see references/motion.md.",
+        "text": "CONTESTANT",
+        "selector": "#hk-sheet-b > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(2)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 1685.04,
+          "y": 211.94,
+          "width": 94.38000000000011,
+          "height": 32.150000000000006
+        },
+        "time": 0,
+        "words": 1,
+        "seconds": 0.168,
+        "floorSeconds": 0.4
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"8.8 × .2 = 1.76\" (5 words) is on screen 1.10 s (±0.01 s), under its 1.50 s floor: hold it about 0.5 s + 0.3 s a word (2.00 s here) before it leaves or changes; see references/motion.md.",
+        "text": "8.8 × .2 = 1.76",
+        "selector": "#hk-sheet-c > div:nth-of-type(9)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 625.81,
+          "y": 951.84,
+          "width": 178.75,
+          "height": 47.639999999999986
+        },
+        "time": 0,
+        "words": 5,
+        "seconds": 1.098,
+        "floorSeconds": 1.5
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"4.6 + 2.7 + 1.76 = ?\" (6 words) is on screen 0.73 s (±0.01 s), under its 1.72 s floor: hold it about 0.5 s + 0.3 s a word (2.30 s here) before it leaves or changes; see references/motion.md.",
+        "text": "4.6 + 2.7 + 1.76 = ?",
+        "selector": "#hk-sheet-c > div:nth-of-type(10)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 616.66,
+          "y": 995.23,
+          "width": 239.43999999999994,
+          "height": 49.23000000000002
+        },
+        "time": 0,
+        "words": 6,
+        "seconds": 0.73,
+        "floorSeconds": 1.725
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 56 text elements stay under it for 0.5 s or more, the smallest \"NO.\" at 12 px: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "NO.",
+        "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 171.83,
+          "y": 438.16,
+          "width": 26.64,
+          "height": 17.93
+        },
+        "time": 0,
+        "times": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0.25,
+          0.25,
+          0.25,
+          0.375
+        ],
+        "fontPx": 12.04,
+        "floorPx": 28,
+        "seconds": 1.25,
+        "elements": [
+          {
+            "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(1)",
+            "text": "NO.",
+            "fontPx": 12.04,
+            "time": 0,
+            "seconds": 1.25
+          },
+          {
+            "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(2)",
+            "text": "CONTESTANT",
+            "fontPx": 12.04,
+            "time": 0,
+            "seconds": 3.5
+          },
+          {
+            "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(3)",
+            "text": "ELEG.",
+            "fontPx": 12.04,
+            "time": 0,
+            "seconds": 3.625
+          },
+          {
+            "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(4)",
+            "text": "POISE",
+            "fontPx": 12.04,
+            "time": 0,
+            "seconds": 3.625
+          },
+          {
+            "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(5)",
+            "text": "IMPACT",
+            "fontPx": 12.04,
+            "time": 0,
+            "seconds": 3.625
+          },
+          {
+            "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(6)",
+            "text": "TOTAL",
+            "fontPx": 12.04,
+            "time": 0,
+            "seconds": 3.625
+          },
+          {
+            "selector": "#hk-sheet-b > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(1)",
+            "text": "NO.",
+            "fontPx": 12.04,
+            "time": 0,
+            "seconds": 3.5
+          },
+          {
+            "selector": "#hk-sheet-b > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(2)",
+            "text": "CONTESTANT",
+            "fontPx": 12.04,
+            "time": 0,
+            "seconds": 3.5
+          },
+          {
+            "selector": "#hk-sheet-c > div:nth-of-type(5) > div:nth-of-type(1) > div:nth-of-type(1)",
+            "text": "NO.",
+            "fontPx": 12.04,
+            "time": 0,
+            "seconds": 3.625
+          },
+          {
+            "selector": "#hk-sheet-c > div:nth-of-type(5) > div:nth-of-type(1) > div:nth-of-type(2)",
+            "text": "CONTESTANT",
+            "fontPx": 12.04,
+            "time": 0,
+            "seconds": 3.625
+          },
+          {
+            "selector": "#hk-sheet-c > div:nth-of-type(5) > div:nth-of-type(1) > div:nth-of-type(3)",
+            "text": "ELEG. 50%",
+            "fontPx": 12.04,
+            "time": 0,
+            "seconds": 3.625
+          },
+          {
+            "selector": "#hk-sheet-c > div:nth-of-type(5) > div:nth-of-type(1) > div:nth-of-type(4)",
+            "text": "POISE 30%",
+            "fontPx": 12.04,
+            "time": 0,
+            "seconds": 3.625
+          },
+          {
+            "selector": "#hk-sheet-c > div:nth-of-type(5) > div:nth-of-type(1) > div:nth-of-type(5)",
+            "text": "IMPACT 20%",
+            "fontPx": 12.04,
+            "time": 0,
+            "seconds": 3.625
+          },
+          {
+            "selector": "#hk-sheet-c > div:nth-of-type(5) > div:nth-of-type(1) > div:nth-of-type(6)",
+            "text": "TOTAL",
+            "fontPx": 12.04,
+            "time": 0,
+            "seconds": 3.625
+          },
+          {
+            "selector": "#hk-sheet-b > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(3)",
+            "text": "ELEG.",
+            "fontPx": 12.2,
+            "time": 0.25,
+            "seconds": 3.25
+          },
+          {
+            "selector": "#hk-sheet-b > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(4)",
+            "text": "POISE",
+            "fontPx": 12.2,
+            "time": 0.25,
+            "seconds": 3.25
+          },
+          {
+            "selector": "#hk-sheet-b > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(5)",
+            "text": "IMPACT",
+            "fontPx": 12.2,
+            "time": 0.25,
+            "seconds": 3.25
+          },
+          {
+            "selector": "#hk-sheet-b > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(6)",
+            "text": "TOTAL",
+            "fontPx": 12.42,
+            "time": 0.375,
+            "seconds": 0.875
+          },
+          {
+            "selector": "#hk-sheet-a > div:nth-of-type(2)",
+            "text": "OFFICIAL SCORE SHEET · EVENING GOWN",
+            "fontPx": 16.34,
+            "time": 0,
+            "seconds": 3.5
+          },
+          {
+            "selector": "#hk-sheet-a > div:nth-of-type(3)",
+            "text": "Judge No.",
+            "fontPx": 16.34,
+            "time": 0,
+            "seconds": 1.625
+          },
+          {
+            "selector": "#hk-sheet-b > div:nth-of-type(2)",
+            "text": "OFFICIAL SCORE SHEET · EVENING GOWN",
+            "fontPx": 16.34,
+            "time": 0,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#hk-sheet-b > div:nth-of-type(3)",
+            "text": "Judge No.",
+            "fontPx": 16.34,
+            "time": 0,
+            "seconds": 3.5
+          },
+          {
+            "selector": "#hk-sheet-c > div:nth-of-type(2)",
+            "text": "OFFICIAL SCORE SHEET · EVENING GOWN",
+            "fontPx": 16.34,
+            "time": 0,
+            "seconds": 3.5
+          },
+          {
+            "selector": "#hk-sheet-c > div:nth-of-type(3)",
+            "text": "Judge No.",
+            "fontPx": 16.34,
+            "time": 0,
+            "seconds": 3.5
+          },
+          {
+            "selector": "#hk-sheet-c > div:nth-of-type(4)",
+            "text": "Page 2 of 2",
+            "fontPx": 16.34,
+            "time": 0,
+            "seconds": 3.5
+          },
+          {
+            "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1)",
+            "text": "1",
+            "fontPx": 20.64,
+            "time": 0,
+            "seconds": 1.25
+          },
+          {
+            "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2)",
+            "text": "Amelia Hart",
+            "fontPx": 20.64,
+            "time": 0,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(1)",
+            "text": "2",
+            "fontPx": 20.64,
+            "time": 0,
+            "seconds": 1.375
+          },
+          {
+            "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(2)",
+            "text": "Bianca Moreno",
+            "fontPx": 20.64,
+            "time": 0,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(4) > div:nth-of-type(1)",
+            "text": "3",
+            "fontPx": 20.64,
+            "time": 0,
+            "seconds": 1.5
+          },
+          {
+            "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(4) > div:nth-of-type(2)",
+            "text": "Chloe Bennett",
+            "fontPx": 20.64,
+            "time": 0,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(5) > div:nth-of-type(1)",
+            "text": "4",
+            "fontPx": 20.64,
+            "time": 0,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(5) > div:nth-of-type(2)",
+            "text": "Daniela Cruz",
+            "fontPx": 20.64,
+            "time": 0,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(6) > div:nth-of-type(1)",
+            "text": "5",
+            "fontPx": 20.64,
+            "time": 0,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(6) > div:nth-of-type(2)",
+            "text": "Elena Park",
+            "fontPx": 20.64,
+            "time": 0,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#hk-sheet-b > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1)",
+            "text": "7",
+            "fontPx": 20.64,
+            "time": 0,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#hk-sheet-b > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2)",
+            "text": "Grace Lim",
+            "fontPx": 20.64,
+            "time": 0,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#hk-sheet-b > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(1)",
+            "text": "8",
+            "fontPx": 20.64,
+            "time": 0,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#hk-sheet-b > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(2)",
+            "text": "Hannah Ortiz",
+            "fontPx": 20.64,
+            "time": 0,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#hk-sheet-b > div:nth-of-type(4) > div:nth-of-type(4) > div:nth-of-type(1)",
+            "text": "9",
+            "fontPx": 20.64,
+            "time": 0,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#hk-sheet-b > div:nth-of-type(4) > div:nth-of-type(4) > div:nth-of-type(2)",
+            "text": "Isla Navarro",
+            "fontPx": 20.64,
+            "time": 0,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#hk-sheet-c > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(1)",
+            "text": "7",
+            "fontPx": 20.64,
+            "time": 0,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#hk-sheet-c > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(2)",
+            "text": "Grace Lim",
+            "fontPx": 20.64,
+            "time": 0,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#hk-sheet-c > div:nth-of-type(5) > div:nth-of-type(3) > div:nth-of-type(1)",
+            "text": "8",
+            "fontPx": 20.64,
+            "time": 0,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#hk-sheet-c > div:nth-of-type(5) > div:nth-of-type(3) > div:nth-of-type(2)",
+            "text": "Hannah Ortiz",
+            "fontPx": 20.64,
+            "time": 0,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#hk-sheet-c > div:nth-of-type(5) > div:nth-of-type(4) > div:nth-of-type(1)",
+            "text": "9",
+            "fontPx": 20.64,
+            "time": 0,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#hk-sheet-c > div:nth-of-type(5) > div:nth-of-type(4) > div:nth-of-type(2)",
+            "text": "Isla Navarro",
+            "fontPx": 20.64,
+            "time": 0,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#hk-sheet-c > div:nth-of-type(5) > div:nth-of-type(5) > div:nth-of-type(1)",
+            "text": "10",
+            "fontPx": 20.64,
+            "time": 0,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#hk-sheet-c > div:nth-of-type(5) > div:nth-of-type(5) > div:nth-of-type(2)",
+            "text": "Julia Santos",
+            "fontPx": 20.64,
+            "time": 0,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#hk-sheet-c > div:nth-of-type(5) > div:nth-of-type(6) > div:nth-of-type(1)",
+            "text": "11",
+            "fontPx": 20.64,
+            "time": 0,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#hk-sheet-c > div:nth-of-type(5) > div:nth-of-type(6) > div:nth-of-type(2)",
+            "text": "Kara Mendoza",
+            "fontPx": 20.64,
+            "time": 0,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#hk-sheet-c > div:nth-of-type(5) > div:nth-of-type(7) > div:nth-of-type(1)",
+            "text": "12",
+            "fontPx": 20.64,
+            "time": 0,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#hk-sheet-c > div:nth-of-type(5) > div:nth-of-type(7) > div:nth-of-type(2)",
+            "text": "Lena Torres",
+            "fontPx": 20.64,
+            "time": 0,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#hk-sheet-a > div:nth-of-type(1)",
+            "text": "MISS RIVERSIDE 2026",
+            "fontPx": 22.36,
+            "time": 0,
+            "seconds": 1.125
+          },
+          {
+            "selector": "#hk-sheet-b > div:nth-of-type(1)",
+            "text": "MISS RIVERSIDE 2026",
+            "fontPx": 22.36,
+            "time": 0,
+            "seconds": 1.125
+          },
+          {
+            "selector": "#hk-sheet-c > div:nth-of-type(1)",
+            "text": "MISS RIVERSIDE 2026",
+            "fontPx": 22.36,
+            "time": 0,
+            "seconds": 1.125
+          }
+        ]
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"1\" (1 word) is on screen 0.30 s (±0.01 s), under its 0.40 s floor: hold it about 0.5 s + 0.3 s a word (0.80 s here) before it leaves or changes; see references/motion.md.",
+        "text": "1",
+        "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 46.08,
+          "y": 490.19,
+          "width": 14.439999999999998,
+          "height": 30.47999999999996
+        },
+        "time": 0.836,
+        "words": 1,
+        "seconds": 0.305,
+        "floorSeconds": 0.4
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"IMPACT\" (1 word) is on screen 0.27 s (±0.01 s), under its 0.40 s floor: hold it about 0.5 s + 0.3 s a word (0.80 s here) before it leaves or changes; see references/motion.md.",
+        "text": "IMPACT",
+        "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(5)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 587.46,
+          "y": 292.44,
+          "width": 75.24000000000001,
+          "height": 30.30000000000001
+        },
+        "time": 3.367,
+        "words": 1,
+        "seconds": 0.273,
+        "floorSeconds": 0.4
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"Page 2 of 2\" (4 words) is on screen 0.13 s (±0.01 s), under its 1.27 s floor: hold it about 0.5 s + 0.3 s a word (1.70 s here) before it leaves or changes; see references/motion.md.",
+        "text": "Page 2 of 2",
+        "selector": "#hk-sheet-c > div:nth-of-type(4)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 1172.28,
+          "y": 122.9,
+          "width": 123.95000000000005,
+          "height": 30.710000000000008
+        },
+        "time": 3.367,
+        "words": 4,
+        "seconds": 0.133,
+        "floorSeconds": 1.275
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"TOTAL\" (1 word) is on screen 0.20 s (±0.01 s), under its 0.40 s floor: hold it about 0.5 s + 0.3 s a word (0.80 s here) before it leaves or changes; see references/motion.md.",
+        "text": "TOTAL",
+        "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(6)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 849.41,
+          "y": 162.4,
+          "width": 86.81000000000006,
+          "height": 39.140000000000015
+        },
+        "time": 3.406,
+        "words": 1,
+        "seconds": 0.195,
+        "floorSeconds": 0.4
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"ELEG.\" (1 word) is on screen 0.23 s (±0.01 s), under its 0.40 s floor: hold it about 0.5 s + 0.3 s a word (0.80 s here) before it leaves or changes; see references/motion.md.",
+        "text": "ELEG.",
+        "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(3)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 268.72,
+          "y": 245.28,
+          "width": 77.76999999999998,
+          "height": 37.869999999999976
+        },
+        "time": 3.438,
+        "words": 1,
+        "seconds": 0.234,
+        "floorSeconds": 0.4
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"POISE\" (1 word) is on screen 0.20 s (±0.01 s), under its 0.40 s floor: hold it about 0.5 s + 0.3 s a word (0.80 s here) before it leaves or changes; see references/motion.md.",
+        "text": "POISE",
+        "selector": "#hk-sheet-a > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(4)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 461.62,
+          "y": 217.86,
+          "width": 79.95000000000005,
+          "height": 38.18000000000001
+        },
+        "time": 3.438,
+        "words": 1,
+        "seconds": 0.203,
+        "floorSeconds": 0.4
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"CONTESTANT\" (1 word) is on screen 0.07 s (±0.01 s), under its 0.40 s floor: hold it about 0.5 s + 0.3 s a word (0.80 s here) before it leaves or changes; see references/motion.md.",
+        "text": "CONTESTANT",
+        "selector": "#hk-sheet-c > div:nth-of-type(5) > div:nth-of-type(1) > div:nth-of-type(2)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 637.36,
+          "y": 126.09,
+          "width": 177.78999999999996,
+          "height": 32.379999999999995
+        },
+        "time": 3.5,
+        "words": 1,
+        "seconds": 0.07,
+        "floorSeconds": 0.4
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"ELEG. 50%\" (2 words) is on screen 0.07 s (±0.01 s), under its 0.40 s floor: hold it about 0.5 s + 0.3 s a word (1.10 s here) before it leaves or changes; see references/motion.md.",
+        "text": "ELEG. 50%",
+        "selector": "#hk-sheet-c > div:nth-of-type(5) > div:nth-of-type(1) > div:nth-of-type(3)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 1083.31,
+          "y": 115.4,
+          "width": 140.18000000000006,
+          "height": 31.400000000000006
+        },
+        "time": 3.5,
+        "words": 2,
+        "seconds": 0.07,
+        "floorSeconds": 0.4
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"POISE 30%\" (2 words) is on screen 0.07 s (±0.01 s), under its 0.40 s floor: hold it about 0.5 s + 0.3 s a word (1.10 s here) before it leaves or changes; see references/motion.md.",
+        "text": "POISE 30%",
+        "selector": "#hk-sheet-c > div:nth-of-type(5) > div:nth-of-type(1) > div:nth-of-type(4)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 1277.44,
+          "y": 110.23,
+          "width": 143.6199999999999,
+          "height": 31.480000000000004
+        },
+        "time": 3.5,
+        "words": 2,
+        "seconds": 0.07,
+        "floorSeconds": 0.4
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"IMPACT 20%\" (2 words) is on screen 0.07 s (±0.01 s), under its 0.40 s floor: hold it about 0.5 s + 0.3 s a word (1.10 s here) before it leaves or changes; see references/motion.md.",
+        "text": "IMPACT 20%",
+        "selector": "#hk-sheet-c > div:nth-of-type(5) > div:nth-of-type(1) > div:nth-of-type(5)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 1461.92,
+          "y": 104.8,
+          "width": 166.28999999999996,
+          "height": 32.08
+        },
+        "time": 3.5,
+        "words": 2,
+        "seconds": 0.07,
+        "floorSeconds": 0.4
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and \"Screens show a demo event with fictional cont...\" renders at 22 px for 1.88 s: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Screens show a demo event with fictional contestants.",
+        "selector": "#ec-fine",
+        "dataAttributes": {},
+        "sourceFile": "compositions/endcard.html",
+        "bbox": {
+          "x": 314,
+          "y": 980,
+          "width": 572.61,
+          "height": 26
+        },
+        "time": 32.125,
+        "times": [
+          32.125
+        ],
+        "fontPx": 22,
+        "floorPx": 28,
+        "seconds": 1.875,
+        "elements": [
+          {
+            "selector": "#ec-fine",
+            "text": "Screens show a demo event with fictional contestants.",
+            "fontPx": 22,
+            "time": 32.125,
+            "seconds": 1.875
+          }
+        ]
+      }
+    ],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 272
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

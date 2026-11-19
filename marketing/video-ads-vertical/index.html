@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en" data-resolution="portrait">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920" />
+  <title>ARIHU · 15 s vertical ad</title>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <style>
+    /* The scenes live in the symlinked compositions/ folder, which the bundled-font scan doesn't
+         follow; naming their fonts here makes sure they are loaded. */
+    .font-inter {
+      font-family: "Inter";
+    }
+
+    .font-montserrat {
+      font-family: "Montserrat";
+    }
+
+    .font-playfair {
+      font-family: "Playfair Display";
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #0d1527;
+    }
+
+    #root {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+  </style>
+</head>
+
+<body>
+  <div data-hf-id="hf-jvbl" id="root" data-composition-id="vertical" data-start="0" data-duration="15" data-width="1080"
+    data-height="1920">
+    <!-- The tablet sits under the opening desk, which is swept away to reveal it -->
+    <div data-hf-id="hf-k8b7" id="v-tablet" data-composition-id="v-tablet"
+      data-composition-src="compositions/v-tablet.html" data-start="1.6" data-duration="2.8" data-track-index="1"
+      data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index: 1"></div>
+    <div data-hf-id="hf-yn1l" id="v-hook" data-composition-id="v-hook" data-composition-src="compositions/v-hook.html"
+      data-start="0" data-duration="2.2" data-track-index="2" data-track-kind="graphics" data-width="1080"
+      data-height="1920" style="z-index: 2"></div>
+    <div data-hf-id="hf-8qw0" id="v-monitor" data-composition-id="v-monitor"
+      data-composition-src="compositions/v-monitor.html" data-start="4.4" data-duration="2.2" data-track-index="1"
+      data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index: 1"></div>
+    <div data-hf-id="hf-ob9s" id="v-pdf" data-composition-id="v-pdf" data-composition-src="compositions/v-pdf.html"
+      data-start="6.6" data-duration="2.6" data-track-index="1" data-track-kind="graphics" data-width="1080"
+      data-height="1920" style="z-index: 1"></div>
+    <div data-hf-id="hf-g0md" id="v-endcard" data-composition-id="v-endcard"
+      data-composition-src="compositions/v-endcard.html" data-start="9.2" data-duration="5.8" data-track-index="1"
+      data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index: 1"
+      data-variable-values='{"cta":"Contact us for a demo","contact":"0936 806 1993  |  robalausej10@gmail.com\nfacebook.com/JesuaLabor"}'>
+    </div>
+
+    <div data-hf-id="hf-ijv4" id="v-captions" data-composition-id="v-captions"
+      data-composition-src="compositions/v-captions.html" data-start="0" data-duration="9.2" data-track-index="3"
+      data-track-kind="captions" data-width="1080" data-height="1920" style="z-index: 5"></div>
+
+    <!-- Voice (Kokoro af_heart, normalized to -16 LUFS) -->
+    <audio data-hf-id="hf-o3gb" id="vv-1" src="assets/voice/v1.wav" data-duration="2.05" data-start="0.25"
+      data-track-index="10" data-volume="1"></audio>
+    <audio data-hf-id="hf-bu8o" id="vv-2" src="assets/voice/v2.wav" data-duration="3.14" data-start="2.7"
+      data-track-index="10" data-volume="1"></audio>
+    <audio data-hf-id="hf-kxbe" id="vv-3" src="assets/voice/v3.wav" data-duration="1.90" data-start="6.7"
+      data-track-index="10" data-volume="1"></audio>
+    <audio data-hf-id="hf-1eku" id="vv-4" src="assets/voice/v4.wav" data-duration="3.64" data-start="9.3"
+      data-track-index="10" data-volume="1"></audio>
+
+    <!-- Music (CC0, "30-Second Upbeat Background Loop" by circlevalleysounds) from frame 0 -->
+    <audio data-hf-id="hf-0wd4" id="v-bgm" src="assets/bgm/bgm-vertical.wav" data-start="0" data-duration="15"
+      data-track-index="11" data-volume="0.3" data-fade-out="1.2"></audio>
+
+    <!-- Effects on visible actions -->
+    <audio data-hf-id="hf-wqae" id="v-sfx-toss" src="assets/sfx/papers-tossed.mp3" data-duration="3.45"
+      data-start="0.62" data-track-index="12" data-volume="2.2"></audio>
+    <audio data-hf-id="hf-eeim" id="v-sfx-key-2" src="assets/sfx/key-press.mp3" data-duration="0.40" data-start="3.41"
+      data-track-index="15" data-volume="2.5"></audio>
+    <audio data-hf-id="hf-m9v1" id="v-sfx-key-3" src="assets/sfx/key-press.mp3" data-duration="0.40" data-start="3.76"
+      data-track-index="13" data-volume="2.5"></audio>
+    <audio data-hf-id="hf-xfe0" id="v-sfx-toast" src="assets/sfx/notification.mp3" data-duration="2.46"
+      data-start="4.05" data-track-index="14" data-volume="0.55"></audio>
+    <audio data-hf-id="hf-imbm" id="v-sfx-whip" src="assets/sfx/whoosh.mp3" data-duration="0.57" data-start="4.27"
+      data-track-index="12" data-volume="0.35"></audio>
+    <audio data-hf-id="hf-r07i" id="v-sfx-cell" src="assets/sfx/pop.mp3" data-duration="0.72" data-start="4.76"
+      data-track-index="13" data-volume="0.7"></audio>
+    <audio data-hf-id="hf-hs68" id="v-sfx-pdf" src="assets/sfx/paper-flip-1.mp3" data-duration="0.44" data-start="6.62"
+      data-track-index="12" data-volume="0.9"></audio>
+    <audio data-hf-id="hf-fbur" id="v-sfx-sign" src="assets/sfx/pencil-writing.mp3" data-start="7.95"
+      data-duration="0.7" data-media-start="2.0" data-track-index="12" data-volume="3" data-fade-out="0.15"></audio>
+    <audio data-hf-id="hf-5i8d" id="v-sfx-crown" src="assets/sfx/impact-bass-1.mp3" data-duration="2.12"
+      data-start="9.66" data-track-index="12" data-volume="0.3"></audio>
+    <audio data-hf-id="hf-ddvd" id="v-sfx-cta" src="assets/sfx/pop.mp3" data-duration="0.72" data-start="11.46"
+      data-track-index="13" data-volume="0.6"></audio>
+  </div>
+  <script>
+    window.__timelines = window.__timelines || {};
+    window.__timelines["vertical"] = gsap.timeline({ paused: true });
+  </script>
+</body>
+
+</html>

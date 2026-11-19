@@ -1,0 +1,155 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #eef0f4;
+    }
+    .tr-cam {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      transform-origin: 0 0;
+      filter: blur(0px);
+    }
+    #tr-audit-win {
+      position: absolute;
+      left: 160px;
+      top: 40px;
+      width: 1600px;
+      height: 1000px;
+      border-radius: 28px;
+      overflow: hidden;
+      background: #f4f5f7;
+      box-shadow: 0 30px 80px rgba(13, 21, 39, 0.22), 0 0 0 1px rgba(13, 21, 39, 0.06);
+    }
+    #tr-audit-win img {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1600px;
+      height: 1000px;
+    }
+    .tr-mask {
+      position: absolute;
+      left: 281px;
+      width: 1286px;
+      height: 55px;
+      background: #ffffff;
+      transform-origin: 100% 50%;
+    }
+    #tr-desk-world {
+      opacity: 0;
+      position: absolute;
+      inset: 0;
+      background: #2a2622;
+    }
+    #tr-desk {
+      position: absolute;
+      left: -1600px;
+      top: -1600px;
+      width: 5120px;
+      height: 4400px;
+      background:
+        radial-gradient(ellipse 1000px 780px at 2560px 2100px, rgba(255, 216, 168, 0.17), rgba(255, 216, 168, 0) 70%),
+        #2a2622;
+    }
+    #tr-pdf-slide {
+      position: absolute;
+      left: 510px;
+      top: 60px;
+      width: 900px;
+      height: 1273px;
+    }
+    #tr-pdf {
+      position: absolute;
+      inset: 0;
+      transform: rotate(-1deg);
+      box-shadow: 0 26px 60px rgba(0, 0, 0, 0.45);
+      background: #ffffff;
+    }
+    #tr-pdf img {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 900px;
+      height: 1273px;
+    }
+    #tr-sign {
+      position: absolute;
+      left: 58px;
+      top: 884px;
+      width: 290px;
+      height: 92px;
+      overflow: visible;
+    }
+  </style>
+
+  <div data-hf-id="hf-ii4v" id="root" data-composition-id="trust" data-width="1920" data-height="1080">
+    <div data-hf-id="hf-68qt" id="tr-cam-a" class="tr-cam" data-layout-allow-overflow>
+      <div data-hf-id="hf-wnto" id="tr-audit-win">
+        <img data-hf-id="hf-7euy" src="assets/screens/audit.png" alt="Audit trail: every change by admins and judges, newest first" />
+        <div data-hf-id="hf-wyu9" class="tr-mask" style="top: 566px"></div>
+        <div data-hf-id="hf-ppli" class="tr-mask" style="top: 622px"></div>
+        <div data-hf-id="hf-7e63" class="tr-mask" style="top: 678px"></div>
+        <div data-hf-id="hf-8qia" class="tr-mask" style="top: 734px"></div>
+        <div data-hf-id="hf-hywo" class="tr-mask" style="top: 790px"></div>
+        <div data-hf-id="hf-tbkm" class="tr-mask" style="top: 846px"></div>
+        <div data-hf-id="hf-euhb" class="tr-mask" style="top: 902px"></div>
+        <div data-hf-id="hf-1c92" class="tr-mask" style="top: 958px"></div>
+      </div>
+    </div>
+
+    <div data-hf-id="hf-amac" id="tr-desk-world">
+      <div data-hf-id="hf-a6uu" id="tr-cam-b" class="tr-cam" data-layout-allow-overflow>
+        <div data-hf-id="hf-eztz" id="tr-desk"></div>
+        <div data-hf-id="hf-exh6" id="tr-pdf-slide">
+          <div data-hf-id="hf-9x6m" id="tr-pdf">
+            <img data-hf-id="hf-9iwy" src="assets/screens/pdf-total-scores-1.png" alt="Official tabulation record: overall leaderboard with Hannah Ortiz as winner and signature lines" />
+            <svg data-hf-id="hf-ww4y" id="tr-sign" viewBox="0 0 290 92" aria-hidden="true">
+              <path data-hf-id="hf-uday"
+                id="tr-sign-path"
+                d="M8 66 C 16 26, 34 12, 40 40 S 24 82, 50 64 C 64 54, 70 30, 82 46 C 90 58, 94 66, 104 52 C 114 38, 118 30, 126 50 C 132 64, 142 66, 152 48 C 160 34, 168 42, 172 54 C 178 68, 192 62, 202 44 L 212 42 C 228 40, 246 54, 282 28"
+                fill="none"
+                stroke="#1d3a8a"
+                stroke-width="3.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const cam = (cx, cy, z) => ({ x: 960 - z * cx, y: 540 - z * cy, scale: z });
+
+    // Arrives from the whip: lands blurred from below and sharpens.
+    const audit = cam(960, 760, 1.7);
+    tl.fromTo("#tr-cam-a", { ...audit, y: audit.y + 1250, filter: "blur(18px)" }, { ...audit, filter: "blur(0px)", duration: 0.45, ease: "power3.out" }, 0);
+    // "Every change is logged": the log writes itself in, newest first.
+    tl.fromTo(".tr-mask", { scaleX: 1 }, { scaleX: 0, duration: 0.3, ease: "power2.out", stagger: 0.08 }, 0.3);
+    tl.to("#tr-cam-a", { y: "+=1150", duration: 0.35, ease: "power3.in" }, 1.7);
+
+    // The same desk as the opening, now with one official record on it.
+    tl.set("#tr-desk-world", { opacity: 1 }, 2.0);
+    tl.fromTo("#tr-pdf-slide", { y: 1000 }, { y: 0, duration: 0.6, ease: "power3.out" }, 2.0);
+
+    // The winner row, then the signature lines.
+    tl.fromTo("#tr-cam-b", cam(960, 560, 1.12), { ...cam(880, 346, 2.1), duration: 0.6, ease: "power2.inOut" }, 2.75);
+    tl.to("#tr-cam-b", { ...cam(760, 960, 1.8), duration: 0.6, ease: "power2.inOut" }, 3.6);
+    tl.fromTo("#tr-sign-path", { strokeDasharray: 520, strokeDashoffset: 520 }, { strokeDashoffset: 0, duration: 0.85, ease: "power1.inOut" }, 4.0);
+
+    // Into the winner's name, which becomes the next shot.
+    tl.to("#tr-cam-b", { ...cam(806, 347, 4.2), duration: 0.75, ease: "power3.in" }, 5.65);
+    tl.to("#tr-cam-b", { filter: "blur(10px)", duration: 0.25, ease: "power3.in" }, 6.15);
+
+    window.__timelines["trust"] = tl;
+  </script>
+</template>

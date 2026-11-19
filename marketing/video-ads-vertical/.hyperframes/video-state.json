@@ -1,0 +1,593 @@
+{
+  "version": 1,
+  "historyId": "aee23a58-acfd-47f9-a967-c7cf4cea1351",
+  "currentRevision": "2959c47f-0c6a-419f-bcd3-1cd8984b0c39",
+  "pendingChanges": false,
+  "files": {
+    "hyperframes.json": {
+      "hash": "53dbce1e19aa713cbb12ee0bc4d206143b45ab15e6ffbfcaa8f69572d4d24d50",
+      "content": "/home/jesua/.cache/hyperframes/history/aee23a58-acfd-47f9-a967-c7cf4cea1351/blobs/53/53dbce1e19aa713cbb12ee0bc4d206143b45ab15e6ffbfcaa8f69572d4d24d50"
+    },
+    "index.html": {
+      "hash": "34bb3b4ed08528836290377c03553c6fba01380779e34cc7549d3ecca4b6a4cf",
+      "content": "/home/jesua/.cache/hyperframes/history/aee23a58-acfd-47f9-a967-c7cf4cea1351/blobs/34/34bb3b4ed08528836290377c03553c6fba01380779e34cc7549d3ecca4b6a4cf"
+    },
+    "meta.json": {
+      "hash": "a6d6bc14be828cf61cc6e3ff8fe4647e7e79ee02730894fb6d6f31ed1c1b77f7",
+      "content": "/home/jesua/.cache/hyperframes/history/aee23a58-acfd-47f9-a967-c7cf4cea1351/blobs/a6/a6d6bc14be828cf61cc6e3ff8fe4647e7e79ee02730894fb6d6f31ed1c1b77f7"
+    },
+    "package.json": {
+      "hash": "68e666f77a0536a1fdfda726bfc2a4497509f0bf8e8dfba0537cf801102e4f88",
+      "content": "/home/jesua/.cache/hyperframes/history/aee23a58-acfd-47f9-a967-c7cf4cea1351/blobs/68/68e666f77a0536a1fdfda726bfc2a4497509f0bf8e8dfba0537cf801102e4f88"
+    }
+  },
+  "revisions": {
+    "e88ef6ed-022c-46ed-b9ad-c89a6d976c94": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1792671240061,
+      "endedAt": 1792671240062,
+      "files": {
+        "index.html": {
+          "before": "/home/jesua/.cache/hyperframes/history/aee23a58-acfd-47f9-a967-c7cf4cea1351/blobs/07/0777bf06996d76216c5b3a1b64a346b20c2f64bc43db9070ba56ad2ae28daec5",
+          "after": "/home/jesua/.cache/hyperframes/history/aee23a58-acfd-47f9-a967-c7cf4cea1351/blobs/99/99c7959f5d1d604198da008dd4d7712f4c28ab2856452867fe37d0a3969007ee"
+        }
+      }
+    },
+    "c06eadfd-4b5a-4d8d-820d-d557bd493000": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1792679552816,
+      "endedAt": 1792679552816,
+      "files": {
+        "index.html": {
+          "before": "/home/jesua/.cache/hyperframes/history/aee23a58-acfd-47f9-a967-c7cf4cea1351/blobs/99/99c7959f5d1d604198da008dd4d7712f4c28ab2856452867fe37d0a3969007ee",
+          "after": "/home/jesua/.cache/hyperframes/history/aee23a58-acfd-47f9-a967-c7cf4cea1351/blobs/1e/1e57382986c0228923fe6d0ff528868adbb83d49cd5ae4889230489fddc53d8c"
+        }
+      }
+    },
+    "48664c3f-2937-4815-a139-c0bce15b6535": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1792679655852,
+      "endedAt": 1792679655852,
+      "files": {
+        "index.html": {
+          "before": "/home/jesua/.cache/hyperframes/history/aee23a58-acfd-47f9-a967-c7cf4cea1351/blobs/1e/1e57382986c0228923fe6d0ff528868adbb83d49cd5ae4889230489fddc53d8c",
+          "after": "/home/jesua/.cache/hyperframes/history/aee23a58-acfd-47f9-a967-c7cf4cea1351/blobs/72/72c760b85bfb5b2ca28ccc768776a93ff706fa78f0c20cdf8cdb0bb2ab21490e"
+        }
+      }
+    },
+    "2959c47f-0c6a-419f-bcd3-1cd8984b0c39": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1792682344083,
+      "endedAt": 1792682344083,
+      "files": {
+        "index.html": {
+          "before": "/home/jesua/.cache/hyperframes/history/aee23a58-acfd-47f9-a967-c7cf4cea1351/blobs/72/72c760b85bfb5b2ca28ccc768776a93ff706fa78f0c20cdf8cdb0bb2ab21490e",
+          "after": "/home/jesua/.cache/hyperframes/history/aee23a58-acfd-47f9-a967-c7cf4cea1351/blobs/34/34bb3b4ed08528836290377c03553c6fba01380779e34cc7549d3ecca4b6a4cf"
+        }
+      }
+    }
+  },
+  "checks": {
+    "latest": {
+      "revision": "2959c47f-0c6a-419f-bcd3-1cd8984b0c39",
+      "id": "7073a718-50a9-4bff-9f8e-1ecbf1dc8e69"
+    },
+    "revisions": {
+      "e88ef6ed-022c-46ed-b9ad-c89a6d976c94": [
+        {
+          "id": "d0384abe-26c0-4035-b37c-31e67874ec53",
+          "scope": "project",
+          "metadata": {
+            "ok": true,
+            "browserSkipped": false,
+            "options": {
+              "samples": 9,
+              "atTransitions": false,
+              "maxIssues": 80,
+              "collapseStatic": true,
+              "tolerance": 2,
+              "timeout": 3000,
+              "contrast": true,
+              "strict": false,
+              "snapshots": false,
+              "browserGpuMode": "auto"
+            }
+          },
+          "createdAt": 1792671244538,
+          "contentHash": "9b7b25187736d490e4b946d1e29ef20115206134a55bfc5d18b005d341fb6654",
+          "revision": "e88ef6ed-022c-46ed-b9ad-c89a6d976c94",
+          "inputFingerprint": "b3338b9db50224c13406e570c075354af648c3a824ef1e57ee8a32ce16988229",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "21cc6aa5-32d7-494b-984d-3c71db36ecfc"
+        }
+      ],
+      "c06eadfd-4b5a-4d8d-820d-d557bd493000": [
+        {
+          "id": "2a786423-5642-4e3e-9c16-822c155f639d",
+          "scope": "project",
+          "metadata": {
+            "ok": true,
+            "browserSkipped": false,
+            "options": {
+              "samples": 9,
+              "atTransitions": false,
+              "maxIssues": 80,
+              "collapseStatic": true,
+              "tolerance": 2,
+              "timeout": 3000,
+              "contrast": true,
+              "strict": false,
+              "snapshots": false,
+              "browserGpuMode": "auto"
+            }
+          },
+          "createdAt": 1792679559176,
+          "contentHash": "9b7b25187736d490e4b946d1e29ef20115206134a55bfc5d18b005d341fb6654",
+          "revision": "c06eadfd-4b5a-4d8d-820d-d557bd493000",
+          "inputFingerprint": "98c1c786ad1711cab694ffc4c7f38cb2503c172a5e00b4c383057b0bd5c2f4a6",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "6909a639-5de6-4e6b-9617-12cda453cd1b"
+        }
+      ],
+      "48664c3f-2937-4815-a139-c0bce15b6535": [
+        {
+          "id": "d53856a3-985e-49f4-a32b-7877beab21c5",
+          "scope": "project",
+          "report": "/home/jesua/Documents/My Personal Project/Tabulation_Management_System/marketing/video-ads-vertical/.hyperframes/artifacts/checks/d53856a3-985e-49f4-a32b-7877beab21c5.json",
+          "metadata": {
+            "ok": true,
+            "browserSkipped": false,
+            "options": {
+              "samples": 9,
+              "atTransitions": false,
+              "maxIssues": 80,
+              "collapseStatic": true,
+              "tolerance": 2,
+              "timeout": 3000,
+              "contrast": true,
+              "strict": false,
+              "snapshots": false,
+              "browserGpuMode": "auto"
+            }
+          },
+          "createdAt": 1792679687736,
+          "contentHash": "9b7b25187736d490e4b946d1e29ef20115206134a55bfc5d18b005d341fb6654",
+          "revision": "48664c3f-2937-4815-a139-c0bce15b6535",
+          "inputFingerprint": "fc007a2a310707c11f58a06c823389e14f1fb3db3eb35c46baf685903e8c190a",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        }
+      ],
+      "2959c47f-0c6a-419f-bcd3-1cd8984b0c39": [
+        {
+          "id": "7073a718-50a9-4bff-9f8e-1ecbf1dc8e69",
+          "scope": "project",
+          "report": "/home/jesua/Documents/My Personal Project/Tabulation_Management_System/marketing/video-ads-vertical/.hyperframes/artifacts/checks/7073a718-50a9-4bff-9f8e-1ecbf1dc8e69.json",
+          "metadata": {
+            "ok": true,
+            "browserSkipped": false,
+            "options": {
+              "samples": 9,
+              "atTransitions": false,
+              "maxIssues": 80,
+              "collapseStatic": true,
+              "tolerance": 2,
+              "timeout": 3000,
+              "contrast": true,
+              "strict": false,
+              "snapshots": false,
+              "browserGpuMode": "auto"
+            }
+          },
+          "createdAt": 1792682352560,
+          "contentHash": "9b7b25187736d490e4b946d1e29ef20115206134a55bfc5d18b005d341fb6654",
+          "revision": "2959c47f-0c6a-419f-bcd3-1cd8984b0c39",
+          "inputFingerprint": "26918b3cd62bde0a11fde249e8783fcb68a42f196df642c8a7019f6e69595bd4",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        }
+      ]
+    },
+    "unversioned": [
+      {
+        "id": "c172a464-c239-4fcc-814d-480318728e82",
+        "scope": "project",
+        "report": "/home/jesua/Documents/My Personal Project/Tabulation_Management_System/marketing/video-ads-vertical/.hyperframes/artifacts/checks/c172a464-c239-4fcc-814d-480318728e82.json",
+        "metadata": {
+          "ok": true,
+          "browserSkipped": false,
+          "options": {
+            "samples": 9,
+            "atTransitions": false,
+            "maxIssues": 80,
+            "collapseStatic": true,
+            "tolerance": 2,
+            "timeout": 3000,
+            "contrast": true,
+            "strict": false,
+            "snapshots": false,
+            "browserGpuMode": "auto"
+          }
+        },
+        "createdAt": 1792671108500,
+        "contentHash": "9b7b25187736d490e4b946d1e29ef20115206134a55bfc5d18b005d341fb6654",
+        "revision": null,
+        "inputFingerprint": "4da6759f8ac5ea1856c82d6ea1777a17fe73b6915ec5c1eaa3281ba58370d554",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      }
+    ]
+  },
+  "snapshots": {
+    "latest": {
+      "revision": "2959c47f-0c6a-419f-bcd3-1cd8984b0c39",
+      "id": "401b1aec-8ee9-42be-a229-9251ee9cb053-1"
+    },
+    "revisions": {
+      "e88ef6ed-022c-46ed-b9ad-c89a6d976c94": [
+        {
+          "scope": "full",
+          "id": "8e36e563-5f34-4364-b561-ff15cfce09da-0",
+          "image": "/tmp/claude-1000/-home-jesua-Documents-My-Personal-Project-Tabulation-Management-System/5fb22c21-dd3a-4760-8241-1a4f691359fa/scratchpad/snap-tp2/frame-00-at-2.4s.png",
+          "time": 2.4,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1792671258629,
+          "contentHash": "b8275ebc90d14158223e20a0ea34bfc0c2fdbe0eb65eca450f0048551d5a765c",
+          "revision": "e88ef6ed-022c-46ed-b9ad-c89a6d976c94",
+          "inputFingerprint": "b3338b9db50224c13406e570c075354af648c3a824ef1e57ee8a32ce16988229",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "8e36e563-5f34-4364-b561-ff15cfce09da-1",
+          "image": "/tmp/claude-1000/-home-jesua-Documents-My-Personal-Project-Tabulation-Management-System/5fb22c21-dd3a-4760-8241-1a4f691359fa/scratchpad/snap-tp2/frame-01-at-3.5s.png",
+          "time": 3.5,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1792671258629,
+          "contentHash": "822685e213b9923c7cdbe70c3808d66a291ba1f0186fa9f7818183fdfc821d70",
+          "revision": "e88ef6ed-022c-46ed-b9ad-c89a6d976c94",
+          "inputFingerprint": "b3338b9db50224c13406e570c075354af648c3a824ef1e57ee8a32ce16988229",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "8e36e563-5f34-4364-b561-ff15cfce09da-2",
+          "image": "/tmp/claude-1000/-home-jesua-Documents-My-Personal-Project-Tabulation-Management-System/5fb22c21-dd3a-4760-8241-1a4f691359fa/scratchpad/snap-tp2/frame-02-at-3.95s.png",
+          "time": 3.95,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1792671258629,
+          "contentHash": "347bb3dbd2478756c86a593b564b840d85b38972e7cf8d31402becc751d2e84c",
+          "revision": "e88ef6ed-022c-46ed-b9ad-c89a6d976c94",
+          "inputFingerprint": "b3338b9db50224c13406e570c075354af648c3a824ef1e57ee8a32ce16988229",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "8e36e563-5f34-4364-b561-ff15cfce09da-3",
+          "image": "/tmp/claude-1000/-home-jesua-Documents-My-Personal-Project-Tabulation-Management-System/5fb22c21-dd3a-4760-8241-1a4f691359fa/scratchpad/snap-tp2/frame-03-at-4.3s.png",
+          "time": 4.3,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1792671258629,
+          "contentHash": "6c52ab6b447ad1cc9062d2c605975f2ca1ca160fb71357fa984c661db01690f9",
+          "revision": "e88ef6ed-022c-46ed-b9ad-c89a6d976c94",
+          "inputFingerprint": "b3338b9db50224c13406e570c075354af648c3a824ef1e57ee8a32ce16988229",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        }
+      ],
+      "c06eadfd-4b5a-4d8d-820d-d557bd493000": [
+        {
+          "scope": "full",
+          "id": "555be920-88f9-4341-8126-422c5cd982cd-0",
+          "image": "/tmp/claude-1000/-home-jesua-Documents-My-Personal-Project-Tabulation-Management-System/5fb22c21-dd3a-4760-8241-1a4f691359fa/scratchpad/snap-vec/frame-00-at-9.5s.png",
+          "time": 9.5,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1792679576597,
+          "contentHash": "98f41229229a376ce976ea08f91a9b53074da94664a0b407d15846caa117e198",
+          "revision": "c06eadfd-4b5a-4d8d-820d-d557bd493000",
+          "inputFingerprint": "98c1c786ad1711cab694ffc4c7f38cb2503c172a5e00b4c383057b0bd5c2f4a6",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "555be920-88f9-4341-8126-422c5cd982cd-1",
+          "image": "/tmp/claude-1000/-home-jesua-Documents-My-Personal-Project-Tabulation-Management-System/5fb22c21-dd3a-4760-8241-1a4f691359fa/scratchpad/snap-vec/frame-01-at-10s.png",
+          "time": 10,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1792679576597,
+          "contentHash": "f7b342e6835f3ff2407d0f27d27566ae8baa9bb5d28fbeccbee949c2fce2a858",
+          "revision": "c06eadfd-4b5a-4d8d-820d-d557bd493000",
+          "inputFingerprint": "98c1c786ad1711cab694ffc4c7f38cb2503c172a5e00b4c383057b0bd5c2f4a6",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "555be920-88f9-4341-8126-422c5cd982cd-2",
+          "image": "/tmp/claude-1000/-home-jesua-Documents-My-Personal-Project-Tabulation-Management-System/5fb22c21-dd3a-4760-8241-1a4f691359fa/scratchpad/snap-vec/frame-02-at-14s.png",
+          "time": 14,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1792679576597,
+          "contentHash": "2038edb20460f2b70dc04227ceb879d534d78833c838d1ebe9cad20e40d5bbc9",
+          "revision": "c06eadfd-4b5a-4d8d-820d-d557bd493000",
+          "inputFingerprint": "98c1c786ad1711cab694ffc4c7f38cb2503c172a5e00b4c383057b0bd5c2f4a6",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        }
+      ],
+      "48664c3f-2937-4815-a139-c0bce15b6535": [
+        {
+          "scope": "full",
+          "id": "eb4ee4ec-b6cc-453c-a8b9-05419bfd189b-0",
+          "image": "/tmp/claude-1000/-home-jesua-Documents-My-Personal-Project-Tabulation-Management-System/5fb22c21-dd3a-4760-8241-1a4f691359fa/scratchpad/snap-vfont/frame-00-at-14s.png",
+          "time": 14,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1792679667219,
+          "contentHash": "9ba170cd2b8d0417e6530921da0152d79a7eddfbe96761bfab6b38a8dbb2bfbd",
+          "revision": "48664c3f-2937-4815-a139-c0bce15b6535",
+          "inputFingerprint": "fc007a2a310707c11f58a06c823389e14f1fb3db3eb35c46baf685903e8c190a",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        }
+      ],
+      "2959c47f-0c6a-419f-bcd3-1cd8984b0c39": [
+        {
+          "scope": "full",
+          "id": "401b1aec-8ee9-42be-a229-9251ee9cb053-0",
+          "image": "/tmp/claude-1000/-home-jesua-Documents-My-Personal-Project-Tabulation-Management-System/5fb22c21-dd3a-4760-8241-1a4f691359fa/scratchpad/snap-vav/frame-00-at-2.4s.png",
+          "time": 2.4,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1792682374180,
+          "contentHash": "88f2bcd46b4d5081e7ad990f7a7b1fb6bad946b78446323c7bee261b21006370",
+          "revision": "2959c47f-0c6a-419f-bcd3-1cd8984b0c39",
+          "inputFingerprint": "26918b3cd62bde0a11fde249e8783fcb68a42f196df642c8a7019f6e69595bd4",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "401b1aec-8ee9-42be-a229-9251ee9cb053-1",
+          "image": "/tmp/claude-1000/-home-jesua-Documents-My-Personal-Project-Tabulation-Management-System/5fb22c21-dd3a-4760-8241-1a4f691359fa/scratchpad/snap-vav/frame-01-at-3.95s.png",
+          "time": 3.95,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1792682374181,
+          "contentHash": "6b994bf3325af0de4d52dcee3dacbdd5a305dbc2d0aebca1d4d5080dc3d9ff23",
+          "revision": "2959c47f-0c6a-419f-bcd3-1cd8984b0c39",
+          "inputFingerprint": "26918b3cd62bde0a11fde249e8783fcb68a42f196df642c8a7019f6e69595bd4",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        }
+      ]
+    },
+    "unversioned": [
+      {
+        "scope": "full",
+        "id": "08d24087-7468-4eee-be5a-a780f6dff293-0",
+        "image": "/tmp/claude-1000/-home-jesua-Documents-My-Personal-Project-Tabulation-Management-System/5fb22c21-dd3a-4760-8241-1a4f691359fa/scratchpad/snap-tp/frame-00-at-1.9s.png",
+        "time": 1.9,
+        "metadata": {
+          "width": 1080,
+          "height": 1920,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1792671133739,
+        "contentHash": "90684c6f681bf5a191b6f6be613b2e58c687c700c3f373477dde149b6fd19cbb",
+        "revision": null,
+        "inputFingerprint": "4da6759f8ac5ea1856c82d6ea1777a17fe73b6915ec5c1eaa3281ba58370d554",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      },
+      {
+        "scope": "full",
+        "id": "08d24087-7468-4eee-be5a-a780f6dff293-1",
+        "image": "/tmp/claude-1000/-home-jesua-Documents-My-Personal-Project-Tabulation-Management-System/5fb22c21-dd3a-4760-8241-1a4f691359fa/scratchpad/snap-tp/frame-01-at-2.4s.png",
+        "time": 2.4,
+        "metadata": {
+          "width": 1080,
+          "height": 1920,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1792671133739,
+        "contentHash": "7f79b354b101b63a90f29e82a6ba066554614afe3156c05b8525116342936eec",
+        "revision": null,
+        "inputFingerprint": "4da6759f8ac5ea1856c82d6ea1777a17fe73b6915ec5c1eaa3281ba58370d554",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      },
+      {
+        "scope": "full",
+        "id": "08d24087-7468-4eee-be5a-a780f6dff293-2",
+        "image": "/tmp/claude-1000/-home-jesua-Documents-My-Personal-Project-Tabulation-Management-System/5fb22c21-dd3a-4760-8241-1a4f691359fa/scratchpad/snap-tp/frame-02-at-3.2s.png",
+        "time": 3.2,
+        "metadata": {
+          "width": 1080,
+          "height": 1920,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1792671133739,
+        "contentHash": "3fc5ef65b0c9aecba14a52dc4fa25cf9bef879792d548fde75c5c274abfdcaf2",
+        "revision": null,
+        "inputFingerprint": "4da6759f8ac5ea1856c82d6ea1777a17fe73b6915ec5c1eaa3281ba58370d554",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      },
+      {
+        "scope": "full",
+        "id": "08d24087-7468-4eee-be5a-a780f6dff293-3",
+        "image": "/tmp/claude-1000/-home-jesua-Documents-My-Personal-Project-Tabulation-Management-System/5fb22c21-dd3a-4760-8241-1a4f691359fa/scratchpad/snap-tp/frame-03-at-3.95s.png",
+        "time": 3.95,
+        "metadata": {
+          "width": 1080,
+          "height": 1920,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1792671133739,
+        "contentHash": "85760eeb4229ffb2ffaa1c0298326c1ac8f17f72245712ed5358ae69d8386fc2",
+        "revision": null,
+        "inputFingerprint": "4da6759f8ac5ea1856c82d6ea1777a17fe73b6915ec5c1eaa3281ba58370d554",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      },
+      {
+        "scope": "full",
+        "id": "08d24087-7468-4eee-be5a-a780f6dff293-4",
+        "image": "/tmp/claude-1000/-home-jesua-Documents-My-Personal-Project-Tabulation-Management-System/5fb22c21-dd3a-4760-8241-1a4f691359fa/scratchpad/snap-tp/frame-04-at-4.3s.png",
+        "time": 4.3,
+        "metadata": {
+          "width": 1080,
+          "height": 1920,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1792671133739,
+        "contentHash": "211c088a86329c14837a51f9142beba980648cbf8e7378b62786c922171cbd7a",
+        "revision": null,
+        "inputFingerprint": "4da6759f8ac5ea1856c82d6ea1777a17fe73b6915ec5c1eaa3281ba58370d554",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      },
+      {
+        "scope": "full",
+        "id": "08d24087-7468-4eee-be5a-a780f6dff293-5",
+        "image": "/tmp/claude-1000/-home-jesua-Documents-My-Personal-Project-Tabulation-Management-System/5fb22c21-dd3a-4760-8241-1a4f691359fa/scratchpad/snap-tp/frame-05-at-4.5s.png",
+        "time": 4.5,
+        "metadata": {
+          "width": 1080,
+          "height": 1920,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1792671133739,
+        "contentHash": "4808e13cd3d5b72439934e4e460803a8da0a1ee527ccfb2559c22c08517b7ab0",
+        "revision": null,
+        "inputFingerprint": "4da6759f8ac5ea1856c82d6ea1777a17fe73b6915ec5c1eaa3281ba58370d554",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      }
+    ]
+  },
+  "renders": {
+    "latest": {
+      "id": "21cc6aa5-32d7-494b-984d-3c71db36ecfc",
+      "completedAt": 1792682493597,
+      "output": "/home/jesua/Documents/My Personal Project/Tabulation_Management_System/marketing/video-ads/renders/tabulation-ad-15s-1080x1920.mp4",
+      "status": "completed",
+      "revision": "2959c47f-0c6a-419f-bcd3-1cd8984b0c39"
+    },
+    "retainedRevisions": [
+      "2959c47f-0c6a-419f-bcd3-1cd8984b0c39",
+      "48664c3f-2937-4815-a139-c0bce15b6535"
+    ]
+  },
+  "pendingArtifactCleanup": []
+}

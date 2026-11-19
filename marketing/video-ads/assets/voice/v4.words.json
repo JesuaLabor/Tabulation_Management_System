@@ -1,0 +1,50 @@
+[
+  {
+    "id": "w0",
+    "text": "Arihu",
+    "start": 0,
+    "end": 0.48
+  },
+  {
+    "id": "w1",
+    "text": "Tabulation",
+    "start": 0.64,
+    "end": 1.28
+  },
+  {
+    "id": "w2",
+    "text": "Solutions.",
+    "start": 1.28,
+    "end": 2.08
+  },
+  {
+    "id": "w3",
+    "text": "Contact",
+    "start": 2.08,
+    "end": 2.64
+  },
+  {
+    "id": "w4",
+    "text": "us",
+    "start": 2.64,
+    "end": 2.88
+  },
+  {
+    "id": "w5",
+    "text": "for",
+    "start": 2.88,
+    "end": 3.04
+  },
+  {
+    "id": "w6",
+    "text": "a",
+    "start": 3.04,
+    "end": 3.12
+  },
+  {
+    "id": "w7",
+    "text": "demo.",
+    "start": 3.12,
+    "end": 3.52
+  }
+]

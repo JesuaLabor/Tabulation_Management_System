@@ -1,0 +1,44 @@
+[
+  {
+    "id": "w0",
+    "text": "Still",
+    "start": 0,
+    "end": 0.32
+  },
+  {
+    "id": "w1",
+    "text": "adding",
+    "start": 0.32,
+    "end": 0.56
+  },
+  {
+    "id": "w2",
+    "text": "up",
+    "start": 0.56,
+    "end": 0.72
+  },
+  {
+    "id": "w3",
+    "text": "pageant",
+    "start": 0.72,
+    "end": 1.04
+  },
+  {
+    "id": "w4",
+    "text": "scores",
+    "start": 1.2,
+    "end": 1.6
+  },
+  {
+    "id": "w5",
+    "text": "by",
+    "start": 1.6,
+    "end": 1.68
+  },
+  {
+    "id": "w6",
+    "text": "hand.",
+    "start": 1.68,
+    "end": 2.08
+  }
+]

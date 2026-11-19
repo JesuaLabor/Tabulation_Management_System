@@ -1,0 +1,131 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #2563eb;
+    }
+    #tb-cam {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      transform-origin: 0 0;
+      filter: blur(0px);
+    }
+    #tb-device {
+      position: absolute;
+      left: 344px;
+      top: 104px;
+      width: 1232px;
+      height: 872px;
+      border-radius: 46px;
+      background: #15171c;
+      box-shadow:
+        inset 0 0 0 2px #2e323c,
+        0 50px 100px rgba(6, 18, 56, 0.5);
+    }
+    #tb-lens {
+      position: absolute;
+      left: 612px;
+      top: 9px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #2a2e38;
+    }
+    #tb-screen {
+      position: absolute;
+      left: 26px;
+      top: 26px;
+      width: 1180px;
+      height: 820px;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #0b1222;
+    }
+    #tb-screen img {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1180px;
+      height: 820px;
+    }
+    #tb-p2,
+    #tb-p3,
+    #tb-next {
+      opacity: 0;
+    }
+    #tb-press {
+      position: absolute;
+      left: 910px;
+      top: 484px;
+      width: 253px;
+      height: 51px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.3);
+      opacity: 0;
+    }
+    #tb-toast {
+      position: absolute;
+      left: 1182px;
+      top: 153px;
+      width: 345px;
+      height: 70px;
+      transform-origin: 50% 50%;
+      opacity: 0;
+      filter: blur(0px);
+    }
+  </style>
+
+  <div id="root" data-composition-id="tablet" data-width="1920" data-height="1080">
+    <div id="tb-cam" data-layout-allow-overflow>
+      <div id="tb-device">
+        <div id="tb-lens"></div>
+        <div id="tb-screen">
+          <img id="tb-p1" src="assets/screens/tablet-l-02-filled-1.png" alt="Elegance 9.2 entered" />
+          <img id="tb-p2" src="assets/screens/tablet-l-02-filled-2.png" alt="Overall Impact 8.8 entered" />
+          <img id="tb-p3" src="assets/screens/tablet-l-02-filled-3.png" alt="Poise and Carriage 9.0 entered, current score 27.00" />
+          <img id="tb-next" src="assets/screens/tablet-l-05-next.png" alt="After submitting: Isla Navarro marked Scored, next contestant selected" />
+          <div id="tb-press"></div>
+        </div>
+      </div>
+      <img id="tb-toast" src="assets/screens/crop-toast-l.png" alt="Score Submitted: scores submitted successfully" />
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const cam = (cx, cy, z) => ({ x: 960 - z * cx, y: 540 - z * cy, scale: z });
+
+    // Arrive punched in on the tablet's own #09 card, matching the paper row it came from.
+    tl.fromTo("#tb-cam", { ...cam(1000, 402, 2.4), filter: "blur(12px)" }, { filter: "blur(0px)", duration: 0.15, ease: "power2.out" }, 0);
+    tl.to("#tb-cam", { ...cam(960, 540, 1.1), duration: 0.7, ease: "power3.out" }, 0.25);
+
+    // Into the scores and the running total; the last two scores land one by one.
+    tl.to("#tb-cam", { ...cam(1140, 685, 1.6), duration: 0.55, ease: "power2.inOut" }, 1.55);
+    tl.set("#tb-p2", { opacity: 1 }, 2.15);
+    tl.set("#tb-p1", { opacity: 0 }, 2.15);
+    tl.set("#tb-p3", { opacity: 1 }, 2.7);
+    tl.set("#tb-p2", { opacity: 0 }, 2.7);
+
+    // Across to SUBMIT & LOCK SCORE, which is pressed.
+    tl.to("#tb-cam", { ...cam(1270, 600, 1.93), duration: 0.5, ease: "power2.inOut" }, 3.25);
+    tl.to("#tb-press", { opacity: 1, duration: 0.06, ease: "none" }, 4.0);
+    tl.to("#tb-press", { opacity: 0, duration: 0.12, ease: "power1.out" }, 4.08);
+
+    // Submitted: #9 turns to Scored in the list, the app moves on, the confirmation drops in.
+    tl.to("#tb-next", { opacity: 1, duration: 0.12, ease: "none" }, 4.25);
+    tl.to("#tb-cam", { ...cam(960, 540, 1.1), duration: 0.55, ease: "power2.inOut" }, 4.2);
+    tl.fromTo("#tb-toast", { opacity: 0, y: -26, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: 0.32, ease: "power3.out" }, 4.3);
+
+    // The confirmation is carried out of the tablet toward the organizer's screen.
+    tl.to("#tb-toast", { x: 1350, scale: 0.62, duration: 0.6, ease: "power3.in" }, 5.8);
+    tl.to("#tb-toast", { filter: "blur(6px)", duration: 0.3, ease: "power2.in" }, 5.8);
+    tl.to("#tb-toast", { filter: "blur(0px)", duration: 0.3, ease: "power2.out" }, 6.1);
+
+    window.__timelines["tablet"] = tl;
+  </script>
+</template>

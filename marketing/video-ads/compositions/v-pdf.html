@@ -1,0 +1,91 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #2a2622;
+    }
+    #vd-cam {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      transform-origin: 0 0;
+    }
+    #vd-desk {
+      position: absolute;
+      left: -1200px;
+      top: -800px;
+      width: 3480px;
+      height: 3800px;
+      background:
+        radial-gradient(ellipse 900px 1000px at 1740px 1700px, rgba(255, 216, 168, 0.17), rgba(255, 216, 168, 0) 70%),
+        #2a2622;
+    }
+    #vd-slide {
+      position: absolute;
+      left: 90px;
+      top: 330px;
+      width: 900px;
+      height: 1273px;
+    }
+    #vd-page {
+      position: absolute;
+      inset: 0;
+      transform: rotate(-1deg);
+      background: #ffffff;
+      box-shadow: 0 26px 60px rgba(0, 0, 0, 0.45);
+    }
+    #vd-page img {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 900px;
+      height: 1273px;
+    }
+    #vd-sign {
+      position: absolute;
+      left: 58px;
+      top: 884px;
+      width: 290px;
+      height: 92px;
+      overflow: visible;
+    }
+  </style>
+
+  <div data-hf-id="hf-ilt0" id="root" data-composition-id="v-pdf" data-width="1080" data-height="1920">
+    <div data-hf-id="hf-7e1g" id="vd-cam" data-layout-allow-overflow>
+      <div data-hf-id="hf-izoj" id="vd-desk"></div>
+      <div data-hf-id="hf-rwqn" id="vd-slide">
+        <div data-hf-id="hf-dkmh" id="vd-page">
+          <img data-hf-id="hf-9iwy" src="assets/screens/pdf-total-scores-1.png" alt="Official tabulation record: overall leaderboard with Hannah Ortiz as winner and signature lines" />
+          <svg data-hf-id="hf-o9hi" id="vd-sign" viewBox="0 0 290 92" aria-hidden="true">
+            <path data-hf-id="hf-81p2"
+              id="vd-sign-path"
+              d="M8 66 C 16 26, 34 12, 40 40 S 24 82, 50 64 C 64 54, 70 30, 82 46 C 90 58, 94 66, 104 52 C 114 38, 118 30, 126 50 C 132 64, 142 66, 152 48 C 160 34, 168 42, 172 54 C 178 68, 192 62, 202 44 L 212 42 C 228 40, 246 54, 282 28"
+              fill="none"
+              stroke="#1d3a8a"
+              stroke-width="3.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const cam = (cx, cy, z) => ({ x: 540 - z * cx, y: 960 - z * cy, scale: z });
+
+    tl.fromTo("#vd-slide", { y: 1400 }, { y: 0, duration: 0.5, ease: "power3.out" }, 0);
+    // "Official results": the winner rows; "ready to sign": the signature lines.
+    tl.fromTo("#vd-cam", cam(470, 784, 1.7), { ...cam(400, 1384, 1.7), duration: 0.5, ease: "power2.inOut" }, 1.0);
+    tl.fromTo("#vd-sign-path", { strokeDasharray: 520, strokeDashoffset: 520 }, { strokeDashoffset: 0, duration: 0.65, ease: "power1.inOut" }, 1.35);
+
+    window.__timelines["v-pdf"] = tl;
+  </script>
+</template>

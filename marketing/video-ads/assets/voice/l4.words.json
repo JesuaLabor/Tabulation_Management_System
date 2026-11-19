@@ -1,0 +1,116 @@
+[
+  {
+    "id": "w0",
+    "text": "Every",
+    "start": 0,
+    "end": 0.4
+  },
+  {
+    "id": "w1",
+    "text": "change",
+    "start": 0.4,
+    "end": 0.72
+  },
+  {
+    "id": "w2",
+    "text": "is",
+    "start": 0.72,
+    "end": 0.88
+  },
+  {
+    "id": "w3",
+    "text": "logged,",
+    "start": 0.88,
+    "end": 1.52
+  },
+  {
+    "id": "w4",
+    "text": "and",
+    "start": 1.52,
+    "end": 1.76
+  },
+  {
+    "id": "w5",
+    "text": "the",
+    "start": 1.76,
+    "end": 1.92
+  },
+  {
+    "id": "w6",
+    "text": "official",
+    "start": 1.92,
+    "end": 2.32
+  },
+  {
+    "id": "w7",
+    "text": "results",
+    "start": 2.32,
+    "end": 2.72
+  },
+  {
+    "id": "w8",
+    "text": "are",
+    "start": 2.72,
+    "end": 2.88
+  },
+  {
+    "id": "w9",
+    "text": "ready",
+    "start": 2.88,
+    "end": 3.12
+  },
+  {
+    "id": "w10",
+    "text": "to",
+    "start": 3.12,
+    "end": 3.28
+  },
+  {
+    "id": "w11",
+    "text": "sign",
+    "start": 3.28,
+    "end": 3.6
+  },
+  {
+    "id": "w12",
+    "text": "the",
+    "start": 3.6,
+    "end": 3.76
+  },
+  {
+    "id": "w13",
+    "text": "moment",
+    "start": 3.76,
+    "end": 4
+  },
+  {
+    "id": "w14",
+    "text": "the",
+    "start": 4,
+    "end": 4.16
+  },
+  {
+    "id": "w15",
+    "text": "last",
+    "start": 4.16,
+    "end": 4.48
+  },
+  {
+    "id": "w16",
+    "text": "score",
+    "start": 4.48,
+    "end": 4.8
+  },
+  {
+    "id": "w17",
+    "text": "is",
+    "start": 4.8,
+    "end": 4.96
+  },
+  {
+    "id": "w18",
+    "text": "in.",
+    "start": 4.96,
+    "end": 5.28
+  }
+]
