@@ -1,3 +1,4 @@
-tabulation-api
-server
+# Built binaries in this folder (not the internal/server package)
+/tabulation-api
+/server
 *.log

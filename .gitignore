@@ -22,3 +22,10 @@ frontend/dist/
 .env
 .env.local
 .env.*.local
+
+# Every log file, wherever it is written
+*.log
+
+# The generated admin key (start_local.sh) and automatic safety copies (restore / new event)
+.admin-key
+backups/
