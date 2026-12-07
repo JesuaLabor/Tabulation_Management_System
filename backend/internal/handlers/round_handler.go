@@ -99,12 +99,13 @@ func (h *RoundHandler) UpdateRound(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var round models.Round
-	if err := json.NewDecoder(r.Body).Decode(&round); err != nil {
+	sent, err := decodeBody(r, &round)
+	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
-	if err := h.commands.UpdateRound(r.Context(), id, &round); err != nil {
+	if err := h.commands.UpdateRound(r.Context(), id, &round, sent); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}

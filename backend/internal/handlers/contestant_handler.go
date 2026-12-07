@@ -126,7 +126,8 @@ func (h *ContestantHandler) UpdateContestant(w http.ResponseWriter, r *http.Requ
 	}
 
 	var contestant models.Contestant
-	if err := json.NewDecoder(r.Body).Decode(&contestant); err != nil {
+	sent, err := decodeBody(r, &contestant)
+	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
@@ -136,7 +137,7 @@ func (h *ContestantHandler) UpdateContestant(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	if err := h.commands.UpdateContestant(r.Context(), id, &contestant); err != nil {
+	if err := h.commands.UpdateContestant(r.Context(), id, &contestant, sent); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}

@@ -39,7 +39,7 @@ func (h *BrandingHandler) CreateBranding(w http.ResponseWriter, r *http.Request)
 	}
 
 	if err := h.commands.CreateBranding(r.Context(), &branding); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		writeError(w, err)
 		return
 	}
 
@@ -104,7 +104,7 @@ func (h *BrandingHandler) UpdateBranding(w http.ResponseWriter, r *http.Request)
 	}
 
 	if err := h.commands.UpdateBranding(r.Context(), id, &branding); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		writeError(w, err)
 		return
 	}
 

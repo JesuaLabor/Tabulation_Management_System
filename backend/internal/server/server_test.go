@@ -561,3 +561,74 @@ func TestContestantEnteredInChosenRoundsOnly(t *testing.T) {
 		t.Fatalf("entries after deleting a round: %v", entered)
 	}
 }
+
+// An update changes only the fields the client sent, so a page that doesn't know a newer field
+// (round entries, a round's division) can't wipe it.
+func TestUpdatesKeepFieldsTheClientDidNotSend(t *testing.T) {
+	e := newEnv(t)
+	ev := e.setupEvent()
+
+	nina := idOf(t, e.mustAdmin("POST", "/api/admin/contestants", map[string]interface{}{"name": "Nina", "pageant_number": 9, "category": "Female", "status": "Active", "round_ids": []string{ev.qa}}))
+	contestant := func() map[string]interface{} {
+		return decode[map[string]interface{}](t, e.mustAdmin("GET", "/api/admin/contestants/"+nina, nil))
+	}
+
+	// An older page sends the contestant without round_ids: the entry stays.
+	e.mustAdmin("PUT", "/api/admin/contestants/"+nina, map[string]interface{}{"name": "Nina R.", "pageant_number": 9, "category": "Female", "status": "Active"})
+	if got := contestant(); got["name"] != "Nina R." || len(got["round_ids"].([]interface{})) != 1 {
+		t.Fatalf("after an update without round_ids: %v", got)
+	}
+	// An empty list is a real change: back to every round for the division.
+	e.mustAdmin("PUT", "/api/admin/contestants/"+nina, map[string]interface{}{"name": "Nina R.", "pageant_number": 9, "category": "Female", "status": "Active", "round_ids": []string{}})
+	if _, has := contestant()["round_ids"]; has {
+		t.Fatalf("round_ids should be cleared: %v", contestant())
+	}
+
+	// Same for a round: an update without division keeps it.
+	singing := idOf(t, e.mustAdmin("POST", "/api/admin/rounds", map[string]interface{}{"name": "Singing", "order": 3, "weight": 0, "status": "Live", "division": "Singing"}))
+	e.mustAdmin("PUT", "/api/admin/rounds/"+singing, map[string]interface{}{"name": "Singing finals", "order": 3, "weight": 0, "status": "Live"})
+	round := decode[map[string]interface{}](t, e.mustAdmin("GET", "/api/admin/rounds/"+singing, nil))
+	if round["division"] != "Singing" || round["name"] != "Singing finals" {
+		t.Fatalf("round after an update without division: %v", round)
+	}
+}
+
+// Rounds and contestants refer to a division by name, so a branding save must not orphan them.
+func TestDivisionChangesFollowTheBranding(t *testing.T) {
+	e := newEnv(t)
+	divisions := func(names ...string) []map[string]interface{} {
+		out := []map[string]interface{}{}
+		for _, n := range names {
+			out = append(out, map[string]interface{}{"id": strings.ToLower(n), "name": n})
+		}
+		return out
+	}
+	save := func(id string, names ...string) (int, []byte) {
+		return e.admin("PUT", "/api/admin/branding/"+id, map[string]interface{}{"event_name": "Fiesta", "is_active": true, "category_mode": "custom", "divisions": divisions(names...)})
+	}
+	id := idOf(t, e.mustAdmin("POST", "/api/admin/branding", map[string]interface{}{"event_name": "Fiesta", "is_active": true, "category_mode": "custom", "divisions": divisions("Female", "Sing")}))
+	lea := idOf(t, e.mustAdmin("POST", "/api/admin/contestants", map[string]interface{}{"name": "Lea", "pageant_number": 1, "category": "Sing", "status": "Active"}))
+	round := idOf(t, e.mustAdmin("POST", "/api/admin/rounds", map[string]interface{}{"name": "Singing", "order": 1, "weight": 0, "status": "Live", "division": "Sing"}))
+
+	// A division still in use can't be removed.
+	if status, body := save(id, "Female"); status != http.StatusConflict || !strings.Contains(string(body), "Sing") {
+		t.Fatalf("removing a used division: %d %s", status, body)
+	}
+	// Renaming it (same id) carries the contestants and rounds along.
+	if status, body := e.admin("PUT", "/api/admin/branding/"+id, map[string]interface{}{"event_name": "Fiesta", "is_active": true, "category_mode": "custom",
+		"divisions": []map[string]interface{}{{"id": "female", "name": "Female"}, {"id": "sing", "name": "Singing Contest"}}}); status != http.StatusOK {
+		t.Fatalf("rename: %d %s", status, body)
+	}
+	if got := decode[map[string]interface{}](t, e.mustAdmin("GET", "/api/admin/contestants/"+lea, nil))["category"]; got != "Singing Contest" {
+		t.Fatalf("contestant division after rename: %v", got)
+	}
+	if got := decode[map[string]interface{}](t, e.mustAdmin("GET", "/api/admin/rounds/"+round, nil))["division"]; got != "Singing Contest" {
+		t.Fatalf("round division after rename: %v", got)
+	}
+	// Once nothing uses it, it can go.
+	e.mustAdmin("DELETE", "/api/admin/contestants/"+lea, nil)
+	e.mustAdmin("DELETE", "/api/admin/rounds/"+round, nil)
+	if status, body := save(id, "Female"); status != http.StatusOK {
+		t.Fatalf("removing an unused division: %d %s", status, body)
+	}
+}

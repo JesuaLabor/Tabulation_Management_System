@@ -56,7 +56,14 @@ func (h *ScoreQueryHandler) rankWith(ctx context.Context, results []*models.Scor
 	for _, key := range order {
 		g := groups[key]
 		sort.SliceStable(g, func(i, j int) bool {
-			return comparable(g[i].WeightedScore) > comparable(g[j].WeightedScore)
+			if wi, wj := comparable(g[i].WeightedScore), comparable(g[j].WeightedScore); wi != wj {
+				return wi > wj
+			}
+			// Tied contestants keep a fixed order, so a printed result is the same every time.
+			if g[i].PageantNumber != g[j].PageantNumber {
+				return g[i].PageantNumber < g[j].PageantNumber
+			}
+			return g[i].ContestantName < g[j].ContestantName
 		})
 
 		standing := make(map[*models.ScoreAggregate]string, len(g))

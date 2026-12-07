@@ -2,6 +2,7 @@ package commands
 
 import (
 	"context"
+	"regexp"
 	"time"
 
 	"pageant-tabulation/internal/domain/models"
@@ -13,12 +14,74 @@ import (
 
 type BrandingCommandHandler struct {
 	collection *mongo.Collection
+	db         *mongo.Database
 }
 
-func NewBrandingCommandHandler(collection *mongo.Collection) *BrandingCommandHandler {
+func NewBrandingCommandHandler(collection *mongo.Collection, db *mongo.Database) *BrandingCommandHandler {
 	return &BrandingCommandHandler{
 		collection: collection,
+		db:         db,
 	}
+}
+
+// divisionNameFilter matches a division name the way the rest of the app does: ignoring case.
+func divisionNameFilter(field, name string) bson.M {
+	return bson.M{field: bson.M{"$regex": "^" + regexp.QuoteMeta(name) + "$", "$options": "i"}}
+}
+
+// syncDivisions keeps rounds and contestants, which refer to a division by name, in step with a
+// branding save of the active layout. A renamed division (same id, new name) is renamed on them too; a removed
+// division that rounds or contestants still use is refused, since they would silently lose it.
+func (h *BrandingCommandHandler) syncDivisions(ctx context.Context, id primitive.ObjectID, next []models.DivisionConfig, activeNow bool) error {
+	if h.db == nil {
+		return nil
+	}
+	var current models.BrandingConfig
+	if err := h.collection.FindOne(ctx, bson.M{"_id": id}).Decode(&current); err != nil {
+		if err == mongo.ErrNoDocuments {
+			return nil
+		}
+		return err
+	}
+	// Contestants belong to the event, so only the active layout's divisions are checked.
+	if !current.IsActive && !activeNow {
+		return nil
+	}
+	kept := make(map[string]models.DivisionConfig, len(next))
+	for _, d := range next {
+		kept[d.ID] = d
+	}
+	type rename struct{ from, to string }
+	var renames []rename
+	for _, old := range current.Divisions {
+		now, stays := kept[old.ID]
+		switch {
+		case !stays:
+			contestants, err := h.db.Collection("contestants").CountDocuments(ctx, divisionNameFilter("category", old.Name))
+			if err != nil {
+				return err
+			}
+			rounds, err := h.db.Collection("rounds").CountDocuments(ctx, divisionNameFilter("division", old.Name))
+			if err != nil {
+				return err
+			}
+			if contestants+rounds > 0 {
+				return conflict("The %s division is still used by %s and %s. Move or delete them before removing it.",
+					old.Name, plural(contestants, "contestant", "contestants"), plural(rounds, "round", "rounds"))
+			}
+		case now.Name != old.Name:
+			renames = append(renames, rename{old.Name, now.Name})
+		}
+	}
+	for _, r := range renames {
+		if _, err := h.db.Collection("contestants").UpdateMany(ctx, divisionNameFilter("category", r.from), bson.M{"$set": bson.M{"category": r.to}}); err != nil {
+			return err
+		}
+		if _, err := h.db.Collection("rounds").UpdateMany(ctx, divisionNameFilter("division", r.from), bson.M{"$set": bson.M{"division": r.to}}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (h *BrandingCommandHandler) CreateBranding(ctx context.Context, branding *models.BrandingConfig) error {
@@ -46,6 +109,10 @@ func (h *BrandingCommandHandler) UpdateBranding(ctx context.Context, id primitiv
 	branding.UpdatedAt = time.Now()
 	if branding.CategoryMode == "" {
 		branding.CategoryMode = "both"
+	}
+
+	if err := h.syncDivisions(ctx, id, branding.Divisions, branding.IsActive); err != nil {
+		return err
 	}
 
 	// If this is set as active, deactivate all others

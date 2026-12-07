@@ -34,11 +34,12 @@ func (h *ContestantCommandHandler) CreateContestant(ctx context.Context, contest
 	return nil
 }
 
-func (h *ContestantCommandHandler) UpdateContestant(ctx context.Context, id primitive.ObjectID, contestant *models.Contestant) error {
+// sent names the JSON fields the client sent; the others are left as they are (nil = all).
+func (h *ContestantCommandHandler) UpdateContestant(ctx context.Context, id primitive.ObjectID, contestant *models.Contestant, sent map[string]bool) error {
 	contestant.UpdatedAt = time.Now()
 
 	update := bson.M{
-		"$set": bson.M{
+		"$set": onlySent(bson.M{
 			"pageant_number": contestant.PageantNumber,
 			"name":           contestant.Name,
 			"age":            contestant.Age,
@@ -49,7 +50,7 @@ func (h *ContestantCommandHandler) UpdateContestant(ctx context.Context, id prim
 			"location":       contestant.Location,
 			"round_ids":      contestant.RoundIDs,
 			"updated_at":     contestant.UpdatedAt,
-		},
+		}, sent),
 	}
 
 	result, err := h.collection.UpdateOne(ctx, bson.M{"_id": id}, update)

@@ -54,7 +54,7 @@ func New(client *mongo.Client, db *mongo.Database, cfg Config) http.Handler {
 	scoreCmd := commands.NewScoreCommandHandler(scoreCol, criteriaCol, roundCol, db, auditService)
 	roundCmd := commands.NewRoundCommandHandler(roundCol, integrity)
 	cutCmd := commands.NewCutCommandHandler(cutCol, integrity)
-	brandingCmd := commands.NewBrandingCommandHandler(brandingCol)
+	brandingCmd := commands.NewBrandingCommandHandler(brandingCol, db)
 	eventCmd := commands.NewEventCommandHandler(eventCol)
 	settingsCmd := commands.NewSettingsCommandHandler(db)
 	awardCmd := commands.NewAwardCommandHandler(db)

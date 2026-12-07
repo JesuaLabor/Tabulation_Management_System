@@ -1,13 +1,10 @@
 package models
 
 import (
-	"context"
 	"strings"
 	"time"
 
-	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
-	"go.mongodb.org/mongo-driver/mongo"
 )
 
 type Round struct {
@@ -52,19 +49,4 @@ func (r Round) Accepts(c *Contestant, contests []string) bool {
 		}
 	}
 	return true
-}
-
-// ContestDivisions lists the divisions that have a contest round of their own.
-func ContestDivisions(ctx context.Context, rounds *mongo.Collection) ([]string, error) {
-	values, err := rounds.Distinct(ctx, "division", bson.M{"division": bson.M{"$nin": bson.A{"", nil}}})
-	if err != nil {
-		return nil, err
-	}
-	out := make([]string, 0, len(values))
-	for _, v := range values {
-		if s, ok := v.(string); ok {
-			out = append(out, s)
-		}
-	}
-	return out, nil
 }

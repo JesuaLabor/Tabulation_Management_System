@@ -64,6 +64,11 @@ against the code, and trace a change through every layer.
   are kept out of every other round. A contestant with `round_ids` is in those rounds only. Both
   rules live in `Round.Accepts`, applied to scores and the judge's list. Commands return typed
   errors (`cqrs/commands/errors.go`) that `handlers/errors.go` maps to 400, 403 or 409.
+- **Updates.** `PUT` on rounds and contestants changes only the JSON fields the client sent
+  (`handlers/body.go`, `onlySent`), so an older page can't wipe newer fields. Send `[]` to clear a list.
+- **Divisions.** Rounds and contestants refer to a division by name. Saving the active branding
+  renames them along with a renamed division (same id) and refuses to remove a division that
+  contestants or rounds still use (`branding_commands.go`).
 - **Results.** Reports join scores to contestants, criteria and rounds, so deleting a record that
   has scores is refused (`commands/integrity.go`). All ranking, including tie-break rules,
   happens in `cqrs/queries/ranking.go`; don't re-rank in the frontend.

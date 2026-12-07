@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"pageant-tabulation/internal/database"
 	"pageant-tabulation/internal/domain/models"
 	"pageant-tabulation/internal/services"
 
@@ -245,7 +246,7 @@ func (h *ScoreCommandHandler) validateParticipants(ctx context.Context, score *m
 	if err := h.db.Collection("rounds").FindOne(ctx, bson.M{"_id": score.RoundID}).Decode(&round); err != nil && err != mongo.ErrNoDocuments {
 		return fmt.Errorf("failed to check round: %w", err)
 	}
-	contests, err := models.ContestDivisions(ctx, h.db.Collection("rounds"))
+	contests, err := database.ContestDivisions(ctx, h.db.Collection("rounds"))
 	if err != nil {
 		return fmt.Errorf("failed to check contests: %w", err)
 	}

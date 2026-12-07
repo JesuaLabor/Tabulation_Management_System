@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"pageant-tabulation/internal/database"
 	"pageant-tabulation/internal/domain/models"
 
 	"go.mongodb.org/mongo-driver/bson"
@@ -121,7 +122,7 @@ func (h *ContestantQueryHandler) ForJudge(ctx context.Context, judgeID primitive
 	if err := db.Collection("judges").FindOne(ctx, bson.M{"_id": judgeID}).Decode(&judge); err != nil {
 		return nil, fmt.Errorf("failed to get judge: %w", err)
 	}
-	contests, err := models.ContestDivisions(ctx, db.Collection("rounds"))
+	contests, err := database.ContestDivisions(ctx, db.Collection("rounds"))
 	if err != nil {
 		return nil, fmt.Errorf("failed to get contests: %w", err)
 	}

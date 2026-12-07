@@ -39,11 +39,12 @@ func (h *RoundCommandHandler) CreateRound(ctx context.Context, round *models.Rou
 	return nil
 }
 
-func (h *RoundCommandHandler) UpdateRound(ctx context.Context, id primitive.ObjectID, round *models.Round) error {
+// sent names the JSON fields the client sent; the others are left as they are (nil = all).
+func (h *RoundCommandHandler) UpdateRound(ctx context.Context, id primitive.ObjectID, round *models.Round, sent map[string]bool) error {
 	round.UpdatedAt = time.Now()
 
 	update := bson.M{
-		"$set": bson.M{
+		"$set": onlySent(bson.M{
 			"name":             round.Name,
 			"description":      round.Description,
 			"order":            round.Order,
@@ -57,7 +58,7 @@ func (h *RoundCommandHandler) UpdateRound(ctx context.Context, id primitive.Obje
 			"tiebreaker_rule":  round.TiebreakerRule,
 			"division":         round.Division,
 			"updated_at":       round.UpdatedAt,
-		},
+		}, sent),
 	}
 
 	result, err := h.collection.UpdateOne(ctx, bson.M{"_id": id}, update)
