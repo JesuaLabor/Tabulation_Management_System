@@ -7,6 +7,7 @@ import {
   FileText,
   Layers,
   Medal,
+  Printer,
   Scale,
   Scissors,
   TableProperties,
@@ -14,7 +15,7 @@ import {
 } from 'lucide-react';
 import { adminAPI } from '../../services/api';
 import { getCategoryBadge } from '../../utils/divisionPresets';
-import { dateStamp, errorMessage, saveBlob } from '../../utils/download';
+import { PrintUnavailableError, dateStamp, errorMessage, printBlob, saveBlob } from '../../utils/download';
 import {
   Badge,
   Button,
@@ -26,6 +27,7 @@ import {
   EmptyState,
   ErrorState,
   Field,
+  IconButton,
   PageHeader,
   Segmented,
   Select,
@@ -282,6 +284,44 @@ function Reports() {
     }
   };
 
+  // Prints through the browser; a browser that can't print PDFs gets the file to open and print.
+  const printOrSave = async (data, filename) => {
+    try {
+      await printBlob(data);
+    } catch (error) {
+      if (!(error instanceof PrintUnavailableError)) throw error;
+      saveBlob(data, filename, 'application/pdf');
+      toast.warning('This browser can’t print PDFs directly, so the report was downloaded. Open it to print.');
+    }
+  };
+
+  // Prints the same official PDF that Export PDF saves, so a printed copy matches the signed one.
+  const printReport = async () => {
+    const download = PDF_DOWNLOADERS[type];
+    if (!download) return;
+    setExporting('print');
+    try {
+      const response = await download(filters);
+      await printOrSave(response.data, `${type}-report-${dateStamp()}.pdf`);
+    } catch (error) {
+      toast.error(`Print failed: ${await errorMessage(error)}`);
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  const printBreakdown = async () => {
+    setExporting('print-breakdown');
+    try {
+      const response = await adminAPI.downloadCrossTabPDF(filters.round);
+      await printOrSave(response.data, `breakdown-${dateStamp()}.pdf`);
+    } catch (error) {
+      toast.error(`Print failed: ${await errorMessage(error)}`);
+    } finally {
+      setExporting(null);
+    }
+  };
+
   const exportCsv = async () => {
     setExporting('csv');
     try {
@@ -368,15 +408,27 @@ function Reports() {
           type !== 'scoresheets' && (
             <>
               {type === 'round' && filters.round && (
-                <Button icon={FileText} onClick={exportBreakdown} loading={exporting === 'breakdown'}>
-                  Detailed breakdown
-                </Button>
+                <>
+                  <Button icon={FileText} onClick={exportBreakdown} loading={exporting === 'breakdown'}>
+                    Detailed breakdown
+                  </Button>
+                  <IconButton
+                    icon={Printer}
+                    label="Print detailed breakdown"
+                    variant="secondary"
+                    onClick={printBreakdown}
+                    disabled={exporting === 'print-breakdown'}
+                  />
+                </>
               )}
               {csvAvailable && (
                 <Button icon={FileSpreadsheet} onClick={exportCsv} loading={exporting === 'csv'}>
                   {csvLabel}
                 </Button>
               )}
+              <Button icon={Printer} onClick={printReport} loading={exporting === 'print'}>
+                Print
+              </Button>
               <Button variant="primary" icon={FileDown} onClick={exportPdf} loading={exporting === 'pdf'}>
                 Export PDF
               </Button>

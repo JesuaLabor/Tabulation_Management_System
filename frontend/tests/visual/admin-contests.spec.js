@@ -131,3 +131,82 @@ test('removing the report logo sends an empty one, so reports use the event logo
   await expect.poll(() => saved.length).toBe(1);
   expect(saved[0].body.report_logo).toBe('');
 });
+
+// A minimal valid PDF, standing in for the server's report.
+const TINY_PDF = '%PDF-1.1\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF';
+
+test('Print sends the official PDF to the print dialog, for every report and the breakdown', async ({ page }) => {
+  await mockAdmin(page);
+  const pdfRequests = [];
+  await page.route('**/api/admin/reports/pdf/**', (route) => {
+    pdfRequests.push(new URL(route.request().url()));
+    return route.fulfill({ status: 200, contentType: 'application/pdf', body: TINY_PDF });
+  });
+  // A browser with a PDF viewer. The real print dialog can't be driven here, so the frame's
+  // print() is recorded, and the frame reports itself loaded as a viewer would.
+  await page.addInitScript(() => {
+    window.__printed = [];
+    Object.defineProperty(navigator, 'pdfViewerEnabled', { value: true });
+    Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', {
+      get() {
+        const frame = this;
+        return { focus() {}, print() { window.__printed.push(frame.src); } };
+      },
+    });
+    const src = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'src');
+    Object.defineProperty(HTMLIFrameElement.prototype, 'src', {
+      get() { return src.get.call(this); },
+      set(value) { src.set.call(this, value); setTimeout(() => this.onload && this.onload(), 0); },
+    });
+  });
+  await page.goto('/admin/reports');
+  await page.locator('h1').first().waitFor();
+  const printed = () => page.evaluate(() => window.__printed.length);
+
+  // By round: the round's official PDF is printed, not the on-screen table.
+  await page.getByRole('radio', { name: /By round/ }).click();
+  await page.getByRole('button', { name: 'Print', exact: true }).click();
+  await expect.poll(printed).toBe(1);
+  expect(pdfRequests.at(-1).pathname).toBe('/api/admin/reports/pdf/round-scores');
+  expect(await page.evaluate(() => window.__printed[0])).toMatch(/^blob:/);
+
+  // By cut.
+  await page.getByRole('radio', { name: /By cut/ }).click();
+  await page.getByRole('button', { name: 'Print', exact: true }).click();
+  await expect.poll(printed).toBe(2);
+  expect(pdfRequests.at(-1).pathname).toBe('/api/admin/reports/pdf/cut-scores');
+
+  // The leaderboard, and the detailed breakdown of a chosen round.
+  await page.getByRole('radio', { name: /Leaderboard/ }).click();
+  await page.getByRole('button', { name: 'Print', exact: true }).click();
+  await expect.poll(printed).toBe(3);
+  expect(pdfRequests.at(-1).pathname).toBe('/api/admin/reports/pdf/total-scores');
+
+  await page.getByRole('radio', { name: /By round/ }).click();
+  await expect(page.getByRole('button', { name: 'Print detailed breakdown' })).toHaveCount(0); // needs a round
+  await page.getByLabel('Round', { exact: true }).selectOption('r2');
+  await page.getByRole('button', { name: 'Print detailed breakdown' }).click();
+  await expect.poll(printed).toBe(4);
+  expect(pdfRequests.at(-1).pathname).toBe('/api/admin/reports/pdf/cross-tab');
+  expect(pdfRequests.at(-1).searchParams.get('round_id')).toBe('r2');
+
+  // Score sheets have their own buttons and no report Print.
+  await page.getByRole('radio', { name: /Score sheets/ }).click();
+  await expect(page.getByRole('button', { name: 'Print', exact: true })).toHaveCount(0);
+});
+
+test('Print falls back to a download in a browser that cannot print PDFs', async ({ page }) => {
+  await mockAdmin(page);
+  await page.route('**/api/admin/reports/pdf/**', (route) => route.fulfill({ status: 200, contentType: 'application/pdf', body: TINY_PDF }));
+  await page.addInitScript(() => Object.defineProperty(navigator, 'pdfViewerEnabled', { value: false }));
+  await page.goto('/admin/reports');
+  await page.locator('h1').first().waitFor();
+  await page.getByRole('radio', { name: /By cut/ }).click();
+
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Print', exact: true }).click();
+  expect((await download).suggestedFilename()).toMatch(/^cut-report-\d{4}-\d{2}-\d{2}\.pdf$/);
+  await expect(page.getByText('This browser can’t print PDFs directly, so the report was downloaded.')).toBeVisible();
+  // The button is usable again: no endless spinner.
+  await expect(page.getByRole('button', { name: 'Print', exact: true })).toBeEnabled();
+});
