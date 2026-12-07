@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { judgeAPI, adminAPI, API_BASE_URL } from '../../services/api';
 import OfflineQueueManager from '../../utils/OfflineQueueManager';
 import { getEffectiveDivisions, getCategoryBadge } from '../../utils/divisionPresets';
+import { acceptsContestant, contestDivisions } from '../../utils/roundAccess';
 import './JudgeStyles.css';
 
 // Intelligent Criteria Icon Mapping
@@ -63,16 +64,6 @@ const TOUR = [
   { title: 'Score each contestant', text: 'Choose a contestant on the left and give a score for every criterion. Decimals like 8.5 are fine.' },
   { title: 'Submit', text: 'Press Submit score. You can still change it while the round is live; it becomes final when the organizer completes the round.' },
 ];
-
-// Whether a contestant is scored in a round; mirrors the server's Round.Accepts. A contestant
-// entered in chosen rounds is in those only. Otherwise a contest round (singing, dance) takes
-// only its division, and other rounds leave the contests' entrants out.
-function acceptsContestant(round, contestant, contests) {
-  if (contestant.round_ids?.length) return contestant.round_ids.includes(round.id);
-  const cat = (contestant.category || '').toLowerCase();
-  const only = (round.division || '').toLowerCase();
-  return only ? cat === only : !contests.includes(cat);
-}
 
 function JudgeScoring() {
   const [authenticated, setAuthenticated] = useState(false);
@@ -877,7 +868,7 @@ function JudgeScoring() {
     return { total, maxPossible };
   }, [selectedRound, criteria, scores]);
 
-  const contests = useMemo(() => rounds.map((r) => (r.division || '').toLowerCase()).filter(Boolean), [rounds]);
+  const contests = useMemo(() => contestDivisions(rounds), [rounds]);
   const roundContestants = useMemo(
     () => (currentRound ? contestants.filter((c) => acceptsContestant(currentRound, c, contests)) : contestants),
     [contestants, currentRound, contests],

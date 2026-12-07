@@ -69,7 +69,8 @@ against the code, and trace a change through every layer.
   refuse scores, and judges score only the rounds they are assigned to. A round with a `division`
   is a separate contest (singing, dance): only that division is scored in it and its entrants
   are kept out of every other round. A contestant with `round_ids` is in those rounds only. Both
-  rules live in `Round.Accepts`, applied to scores and the judge's list. Commands return typed
+  rules live in `Round.Accepts`, applied to scores and the judge's list; the frontend mirrors it in
+  `frontend/src/utils/roundAccess.js` (judge screen and the contestant form), so change both together. Commands return typed
   errors (`cqrs/commands/errors.go`) that `handlers/errors.go` maps to 400, 403 or 409.
 - **Updates.** `PUT` on rounds and contestants changes only the JSON fields the client sent
   (`handlers/body.go`, `onlySent`), so an older page can't wipe newer fields. Send `[]` to clear a list.

@@ -6,14 +6,14 @@ import * as data from './fixtures.js';
 
 const json = (body, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
-async function mockAdmin(page, { contestants = data.contestants, brandings = data.brandings } = {}) {
+async function mockAdmin(page, { contestants = data.contestants, brandings = data.brandings, rounds = data.rounds } = {}) {
   const saved = [];
   const routes = {
     '/api/branding/active': data.branding,
     '/api/admin/branding': brandings,
     '/api/admin/contestants': contestants,
     '/api/admin/judges': data.judges,
-    '/api/admin/rounds': data.rounds,
+    '/api/admin/rounds': rounds,
     '/api/admin/criteria': data.criteria,
     '/api/admin/cuts': data.cuts,
     '/api/admin/scores/all': data.scores,
@@ -53,7 +53,7 @@ test('a contestant can be entered in chosen rounds only', async ({ page }) => {
   const entered = page.getByRole('group', { name: 'Entered in' });
   await expect(entered.getByRole('checkbox')).toHaveCount(data.rounds.length);
   await expect(entered.getByRole('checkbox', { checked: true })).toHaveCount(0);
-  await expect(entered.getByRole('status')).toHaveText('No rounds ticked: scored in every round for their division.');
+  await expect(entered.getByRole('status')).toHaveText('No rounds ticked: scored in Preliminaries, Evening gown, Final question.');
   await entered.getByLabel(/Final question/).check();
   await expect(entered.getByRole('status')).toHaveText('Scored only in: Final question.');
   await page.getByRole('button', { name: 'Save changes' }).click();
@@ -264,4 +264,36 @@ test('a division that still has contestants keeps the plain message', async ({ p
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByText('The Male division still has 2 contestants. Move or delete them before removing it.')).toBeVisible();
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
+});
+
+test('the form lists the rounds a contestant gets when nothing is ticked', async ({ page }) => {
+  // Evening gown is reserved for the Male division: Maria (Female) isn't in it, Carlos (Male) is.
+  const rounds = data.rounds.map((round) => (round.id === 'r2' ? { ...round, division: 'Male' } : round));
+  await mockAdmin(page, { rounds });
+  await page.goto('/admin/contestants');
+  await page.locator('h1').first().waitFor();
+  const note = page.getByRole('group', { name: 'Entered in' }).getByRole('status');
+
+  await page.getByRole('button', { name: 'Edit Maria Santos' }).first().click();
+  await expect(note).toHaveText('No rounds ticked: scored in Preliminaries, Final question.');
+  // Ticking a round replaces the list, whatever the round's division.
+  await page.getByRole('group', { name: 'Entered in' }).getByLabel(/Evening gown/).check();
+  await expect(note).toHaveText('Scored only in: Evening gown.');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: /Discard/ }).click();
+
+  // A division with a round of its own is a separate contest: Carlos is kept out of the open rounds.
+  await page.getByRole('button', { name: 'Edit Carlos Reyes' }).first().click();
+  await expect(note).toHaveText('No rounds ticked: scored in Evening gown.');
+});
+
+test('the form says when no round accepts the contestant’s division', async ({ page }) => {
+  // Every round is reserved for the Male division, so Maria (Female) has nowhere to be scored.
+  await mockAdmin(page, { rounds: data.rounds.map((round) => ({ ...round, division: 'Male' })) });
+  await page.goto('/admin/contestants');
+  await page.locator('h1').first().waitFor();
+  await page.getByRole('button', { name: 'Edit Maria Santos' }).first().click();
+  await expect(page.getByRole('group', { name: 'Entered in' }).getByRole('status')).toHaveText(
+    'No rounds ticked, and no round accepts the Female division yet. Tick rounds above, or open a round to every division.',
+  );
 });

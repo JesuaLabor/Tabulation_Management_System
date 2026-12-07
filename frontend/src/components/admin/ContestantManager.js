@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LayoutGrid, List, MapPin, Pencil, Plus, Trash2, UserPlus, Users, X } from 'lucide-react';
 import { adminAPI } from '../../services/api';
 import { getCategoryBadge, matchesDivision } from '../../utils/divisionPresets';
+import { acceptsContestant, contestDivisions } from '../../utils/roundAccess';
 import { errorMessage } from '../../utils/download';
 import {
   Avatar,
@@ -232,6 +233,20 @@ function ContestantManager() {
         matchesDivision(c.category, form.category, divisions),
     );
   }, [form.pageant_number, form.category, contestants, editing, divisions]);
+
+  // What saving will do: with nothing ticked, the rounds that accept the contestant's division
+  // (open rounds and rounds for that division, not rounds reserved for another division).
+  const entrySummary = useMemo(() => {
+    if (form.round_ids.length > 0) return `Scored only in: ${form.round_ids.map(roundName).filter(Boolean).join(', ')}.`;
+    const category = singleDivision ? divisions[0].name : form.category || defaultCategory;
+    const contests = contestDivisions(setup.rounds);
+    const open = setup.rounds.filter((round) => acceptsContestant(round, { category, round_ids: [] }, contests));
+    if (open.length === 0) {
+      return `No rounds ticked, and no round accepts the ${category} division yet. Tick rounds above, or open a round to every division.`;
+    }
+    return `No rounds ticked: scored in ${open.map((round) => round.name).join(', ')}.`;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form.round_ids, form.category, setup.rounds, divisions, singleDivision, defaultCategory]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -680,11 +695,7 @@ function ContestantManager() {
                 ))}
               </div>
             )}
-            <p className="adm-form__note" role="status">
-              {form.round_ids.length === 0
-                ? 'No rounds ticked: scored in every round for their division.'
-                : `Scored only in: ${form.round_ids.map(roundName).filter(Boolean).join(', ')}.`}
-            </p>
+            <p className="adm-form__note" role="status">{entrySummary}</p>
           </fieldset>
 
           <Field label="Location">
