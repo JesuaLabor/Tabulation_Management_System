@@ -357,6 +357,14 @@
   object-fit: contain;
 }
 
+/* Reports print on white paper in every theme, so the preview is white too: a logo with white
+   text would disappear on it, and the organizer should see that before printing. */
+.adm-dropzone--paper .adm-dropzone__preview {
+  background: #ffffff;
+  border-color: var(--border-strong);
+  color: #94a3b8;
+}
+
 .adm-dropzone__body {
   min-width: 0;
 }

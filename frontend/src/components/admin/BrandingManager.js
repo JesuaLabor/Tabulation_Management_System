@@ -79,6 +79,7 @@ function newDraft() {
   return {
     event_name: '',
     event_logo: '',
+    report_logo: '',
     primary_color: '#8b5cf6',
     secondary_color: '#6366f1',
     accent_color: '#14b8a6',
@@ -543,6 +544,21 @@ function BrandingManager() {
                         placeholder="https://"
                       />
                     </Field>
+                    <div className="ui-field">
+                      <span className="ui-field__label">Report logo</span>
+                      <ImageDropzone
+                        label="Report logo"
+                        shape="logo"
+                        surface="paper"
+                        rasterOnly
+                        value={draft.report_logo}
+                        onChange={(value) => set('report_logo', value)}
+                        maxBytes={MAX_LOGO_BYTES}
+                        hint="Printed at the top of PDF reports. PNG or JPG up to 2 MB on a white background. Leave empty to use the logo above."
+                        onError={(message) => toast.error(message)}
+                        disabled={!isOnline}
+                      />
+                    </div>
                     <Field label="Subtitle" hint="Shown under the event name in the judge app.">
                       <Input
                         value={draft.projector_subtitle || ''}

@@ -2,13 +2,20 @@ import React, { useRef, useState } from 'react';
 import { ImagePlus, Trash2, Upload } from 'lucide-react';
 import { Button, cx } from '../ui';
 
-export function ImageDropzone({ value, onChange, maxBytes, shape = 'square', label = 'Image', hint, onError, onWarning, disabled }) {
+// rasterOnly takes only PNG and JPG (what a PDF can print); surface="paper" previews the image on
+// white, as it will look on a printed page.
+export function ImageDropzone({ value, onChange, maxBytes, shape = 'square', label = 'Image', hint, onError, onWarning, disabled, rasterOnly = false, surface }) {
   const inputRef = useRef(null);
   const [dragging, setDragging] = useState(false);
 
   const readFile = (file) => {
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
+    if (rasterOnly) {
+      if (file.type !== 'image/png' && file.type !== 'image/jpeg') {
+        onError?.(`${label} must be a PNG or JPG file. PDF reports can't print SVG, WebP or other formats.`);
+        return;
+      }
+    } else if (!file.type.startsWith('image/')) {
       onError?.('Choose an image file (PNG, JPG, WebP or SVG).');
       return;
     }
@@ -26,7 +33,7 @@ export function ImageDropzone({ value, onChange, maxBytes, shape = 'square', lab
 
   return (
     <div
-      className={cx('adm-dropzone', `adm-dropzone--${shape}`, dragging && 'is-dragging', disabled && 'is-disabled')}
+      className={cx('adm-dropzone', `adm-dropzone--${shape}`, surface && `adm-dropzone--${surface}`, dragging && 'is-dragging', disabled && 'is-disabled')}
       onDragOver={(event) => {
         if (disabled) return;
         event.preventDefault();
@@ -67,7 +74,7 @@ export function ImageDropzone({ value, onChange, maxBytes, shape = 'square', lab
       <input
         ref={inputRef}
         type="file"
-        accept="image/*"
+        accept={rasterOnly ? 'image/png,image/jpeg' : 'image/*'}
         className="ui-sr-only"
         tabIndex={-1}
         aria-hidden="true"
