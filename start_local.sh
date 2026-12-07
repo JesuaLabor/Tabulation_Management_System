@@ -60,6 +60,24 @@ if [ -z "$LOCAL_IP" ]; then
     LOCAL_IP=$(ip route get 1 | awk '{print $7;exit}')
 fi
 
+# HTTPS=1 serves the web app over HTTPS with a certificate made for this computer's address, so
+# judges' phones get the secure features (screen kept awake, reliable offline scoring). Phones
+# show a warning the first time, because the certificate is self-made: accept it once per phone.
+SCHEME=http
+if [ "$HTTPS" = "1" ]; then
+    command -v openssl >/dev/null || { echo "HTTPS=1 needs openssl installed."; exit 1; }
+    mkdir -p .certs
+    if [ ! -s .certs/key.pem ] || [ ! -s .certs/cert.pem ] || [ "$(cat .certs/ip 2>/dev/null)" != "$LOCAL_IP" ]; then
+        echo "Creating a local HTTPS certificate for $LOCAL_IP..."
+        (umask 077 && openssl req -x509 -newkey rsa:2048 -nodes -days 365 -keyout .certs/key.pem -out .certs/cert.pem \
+            -subj "/CN=ARIHU local" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1,IP:$LOCAL_IP" >/dev/null 2>&1) \
+            || { echo "Could not create the certificate."; exit 1; }
+        echo "$LOCAL_IP" > .certs/ip
+    fi
+    export HTTPS_KEY="$PWD/.certs/key.pem" HTTPS_CERT="$PWD/.certs/cert.pem"
+    SCHEME=https
+fi
+
 echo "Starting Backend..."
 cd backend || exit 1
 # Rebuild when any Go source or go.mod/go.sum is newer than the binary, not just main.go.
@@ -126,10 +144,13 @@ echo "Frontend is healthy and listening on port 3000."
 
 echo "======================================"
 echo "Services started locally!"
-echo "Admin console:  http://$LOCAL_IP:3000/admin"
-echo "Judge access:   http://$LOCAL_IP:3000/judge"
-echo "Projector:      http://$LOCAL_IP:3000/projector"
-echo "Public results: http://$LOCAL_IP:3000/results"
+echo "Admin console:  $SCHEME://$LOCAL_IP:3000/admin"
+echo "Judge access:   $SCHEME://$LOCAL_IP:3000/judge"
+echo "Projector:      $SCHEME://$LOCAL_IP:3000/projector"
+echo "Public results: $SCHEME://$LOCAL_IP:3000/results"
+if [ "$SCHEME" = "https" ]; then
+    echo "(Each phone shows a certificate warning once: choose Advanced, then continue.)"
+fi
 echo ""
 if [ -n "$NEW_ADMIN_KEY" ]; then
     echo "A new admin key was created and saved in .admin-key:"

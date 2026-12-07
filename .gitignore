@@ -29,3 +29,6 @@ frontend/dist/
 # The generated admin key (start_local.sh) and automatic safety copies (restore / new event)
 .admin-key
 backups/
+
+# Self-made HTTPS certificate and key (start_local.sh with HTTPS=1)
+.certs/

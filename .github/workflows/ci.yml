@@ -66,3 +66,13 @@ jobs:
       - name: Build
         working-directory: frontend
         run: npm run build
+
+      # Behaviour tests only. The screenshot tests compare pixels and fonts differ between
+      # machines, so those stay a local check (npm run test:visual).
+      - name: Install browser
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser tests
+        working-directory: frontend
+        run: npm run test:behavior

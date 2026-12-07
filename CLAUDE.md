@@ -33,6 +33,9 @@ against the code, and trace a change through every layer.
 
 - `./start_local.sh` starts MongoDB (`data/db`), builds and runs the API on :8081, and starts
   the web app on :3000, reachable on the LAN. It creates `.admin-key` on first run.
+- `HTTPS=1 ./start_local.sh` serves the web app over HTTPS with a self-made certificate in `.certs/`
+  (git-ignored; made again when the computer's address changes). Phones accept the warning once;
+  in return they get the secure features (screen wake lock, service worker).
 - `./stop_all.sh` stops all three.
 - Docker: `docker-compose.yml` and `docker-compose.prod.yml` need `ADMIN_KEY` in a `.env` file.
   The API listens on 127.0.0.1:8080 behind nginx on :80.
@@ -46,9 +49,12 @@ against the code, and trace a change through every layer.
 - Frontend, in `frontend/`: `npm run build` and `npm run test:visual` (Playwright starts its own
   Vite on :5180 with a mocked API). Run `npm run test:visual:update` only after confirming that a
   screenshot difference is intended.
+- `npm run test:behavior` runs only the behaviour tests (`judge.spec.js`, `admin-contests.spec.js`),
+  which don't compare pixels; CI runs these.
 - There is no linter beyond `go vet`, and no frontend unit-test script. `App.test.js` is an
   unused leftover from Create React App.
-- CI (`.github/workflows/ci.yml`) runs `go vet`, `go test`, `npm ci` and `npm run build`.
+- CI (`.github/workflows/ci.yml`) runs `go vet`, `go test` (with MongoDB), `npm ci`,
+  `npm run build` and `npm run test:behavior`. The screenshot tests stay a local check.
 
 ## Rules that are easy to break
 

@@ -24,6 +24,7 @@
     "start": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "test:behavior": "playwright test tests/visual/judge.spec.js tests/visual/admin-contests.spec.js",
     "test:visual": "playwright test",
     "test:visual:update": "playwright test --update-snapshots",
     "ad:capture": "node marketing/video-ad/capture.mjs",
