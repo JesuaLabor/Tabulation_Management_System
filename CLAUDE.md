@@ -37,6 +37,8 @@ against the code, and trace a change through every layer.
   (git-ignored; made again when the computer's address changes). Phones accept the warning once;
   in return they get the secure features (screen wake lock, service worker).
 - `./stop_all.sh` stops all three.
+- `./clear_db.sh` clears event data (new event by default; `--scores`, `--all`, `--dry-run`) after saving a
+  backup in `backups/` that Backup & restore accepts. It asks you to type the database name first.
 - Docker: `docker-compose.yml` and `docker-compose.prod.yml` need `ADMIN_KEY` in a `.env` file.
   The API listens on 127.0.0.1:8080 behind nginx on :80.
 - API environment variables: `MONGO_URI`, `DB_NAME` (default `pageant_tabulation`), `PORT`,
