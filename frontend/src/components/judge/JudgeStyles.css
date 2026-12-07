@@ -4424,14 +4424,17 @@ body {
   letter-spacing: 0.04em;
 }
 
-/* Division chips: natural width and wrapping, so any number of divisions fits the panel. */
+/* Division chips: they wrap, and each row stretches to the panel's width, so any number of
+   divisions fills the panel evenly instead of leaving a ragged edge. The panel is the container,
+   so they also tighten when the panel is narrow (a phone drawer, a portrait tablet). */
 .division-filter {
-  margin-bottom: 8px;
+  margin: 14px 0 12px;
+  container-type: inline-size;
 }
 
 .division-filter-label {
   display: block;
-  margin: 0 0 6px 2px;
+  margin: 0 0 8px 2px;
   color: var(--text-darkgrey);
   font-size: 0.68rem;
   font-weight: 700;
@@ -4446,20 +4449,26 @@ body {
 }
 
 .division-filter-tab {
-  flex: 0 0 auto;
+  flex: 1 1 auto;
   max-width: 100%;
   min-height: 36px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border-radius: 999px;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 9px;
+  border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: #141c2e;
   color: #cbd5e1;
   font: 600 0.8rem 'Inter', sans-serif;
   cursor: pointer;
   transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+/* "All" stays compact; the divisions share the rest of the row. */
+.division-filter-tab:first-child {
+  flex: 0 0 auto;
 }
 
 .division-filter-tab:hover {
@@ -4473,16 +4482,25 @@ body {
   outline-offset: 2px;
 }
 
+/* The selected division is tinted, not solid: the status filter below keeps the solid blue, so the
+   two rows read as a primary and a secondary filter instead of competing. */
 .division-filter-tab.active {
-  background: #2563eb;
-  border-color: #2563eb;
-  color: #ffffff;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+  background: rgba(59, 130, 246, 0.16);
+  border-color: #3b82f6;
+  color: #dbeafe;
+  font-weight: 700;
 }
 
-/* A division with no contestants for this judge: still selectable, but quiet. */
+/* A division with no contestants in this round: still selectable, but quieter. The text keeps its
+   contrast (no opacity), only the colour and the count recede. */
 .division-filter-tab.is-empty:not(.active) {
-  opacity: 0.55;
+  color: #8a99ae;
+  border-style: dashed;
+}
+
+.division-filter-tab.is-empty:not(.active) .division-chip-icon {
+  filter: grayscale(1);
+  opacity: 0.75;
 }
 
 .division-chip-icon {
@@ -4493,7 +4511,24 @@ body {
   color: var(--chip-color, currentColor);
 }
 
+@container (max-width: 340px) {
+  .division-filter-tabs {
+    gap: 5px;
+  }
+
+  .division-filter-tab {
+    gap: 4px;
+    padding: 5px 7px;
+    font-size: 0.76rem;
+  }
+
+  .division-chip-icon {
+    font-size: 0.78rem;
+  }
+}
+
 .division-chip-label {
+  flex: 0 1 auto;
   min-width: 0;
   max-width: 24ch;
   overflow: hidden;
@@ -4506,8 +4541,8 @@ body {
 }
 
 .division-filter-tab.active .status-tab-count {
-  background: rgba(255, 255, 255, 0.25);
-  color: #ffffff;
+  background: rgba(147, 197, 253, 0.28);
+  color: #eff6ff;
 }
 
 [data-theme='light'] .division-filter-label {
@@ -4526,10 +4561,15 @@ body {
 }
 
 [data-theme='light'] .division-filter-tab.active {
-  background: #2563eb;
+  background: #dbeafe;
   border-color: #2563eb;
-  color: #ffffff;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+  color: #1d4ed8;
+}
+
+[data-theme='light'] .division-filter-tab.is-empty:not(.active) {
+  background: #f8fafc;
+  color: #64748b;
+  border-color: #cbd5e1;
 }
 
 [data-theme='light'] .division-filter-tab .status-tab-count {
@@ -4538,6 +4578,6 @@ body {
 }
 
 [data-theme='light'] .division-filter-tab.active .status-tab-count {
-  background: rgba(255, 255, 255, 0.25);
-  color: #ffffff;
+  background: rgba(37, 99, 235, 0.16);
+  color: #1d4ed8;
 }

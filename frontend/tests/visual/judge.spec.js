@@ -242,12 +242,12 @@ test('division chips fit the panel for any number of divisions', async ({ page }
   const chips = page.locator('.division-filter-tab');
   await expect(page.getByRole('radiogroup', { name: 'Division' })).toBeVisible();
   await expect(chips.locator('.division-chip-label')).toHaveText(['All', 'Male', 'Female', 'Sing', 'Dance', 'Kids', longName]);
-  // Counts follow the current round (Evening Gown): Niong is in the singing round only, so
-  // All is 4 and Sing is 0, matching the list.
-  await expect(chips.locator('.status-tab-count')).toHaveText(['4', '1', '2', '0', '0', '1', '0']);
+  // "All" counts the open round (Evening Gown: Maria, Leo, Lia, Tess); each division counts what
+  // choosing it would list, so Sing already shows Niong although the singing round isn't open.
+  await expect(chips.locator('.status-tab-count')).toHaveText(['4', '1', '2', '1', '0', '1', '0']);
   await expect(page.locator('.status-filter-tab').first().locator('.status-tab-count')).toHaveText('4');
   await expect(chips.filter({ hasText: 'Dance' })).toHaveClass(/is-empty/);
-  await expect(chips.filter({ hasText: 'Sing' })).toHaveClass(/is-empty/);
+  await expect(chips.filter({ hasText: 'Sing' })).not.toHaveClass(/is-empty/);
 
   await expect(chips.filter({ hasText: 'Female' })).not.toHaveClass(/is-empty/);
   await expect(chips.filter({ hasText: longName })).toHaveAttribute('title', longName);
@@ -265,6 +265,15 @@ test('division chips fit the panel for any number of divisions', async ({ page }
   }
   expect(rows.size).toBeGreaterThan(1);
 
+  // Responsive: every wrapped row stretches to the panel's edge instead of leaving a ragged gap.
+  const edge = (await page.locator('.division-filter').boundingBox()).x + (await page.locator('.division-filter').boundingBox()).width;
+  const lines = new Map();
+  for (const box of await chips.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()))) {
+    const key = Math.round(box.top);
+    lines.set(key, Math.max(lines.get(key) ?? 0, box.right));
+  }
+  for (const [top, right] of lines) expect(Math.abs(right - edge), `row at ${top} ends ${right}, panel edge ${edge}`).toBeLessThanOrEqual(2);
+
   // Selecting still filters, and the radio state follows.
   await chips.filter({ hasText: 'Female' }).click();
   await expect(chips.filter({ hasText: 'Female' })).toHaveAttribute('aria-checked', 'true');
@@ -272,9 +281,15 @@ test('division chips fit the panel for any number of divisions', async ({ page }
   await expect(page.locator('.col-left').getByText('Lia', { exact: true })).toBeVisible();
   await expect(page.locator('.col-left').getByText('Leo', { exact: true })).toHaveCount(0);
 
-  // The Sing chip moves to the singing round, and the counts follow that round's list.
+  // Switching to Sing opens the singing round. Only "All" follows the round; no other division
+  // drops to zero because of it.
   await chips.filter({ hasText: 'Sing' }).click();
-  await expect(chips.locator('.status-tab-count')).toHaveText(['1', '0', '0', '1', '0', '0', '0']);
+  await expect(chips.locator('.status-tab-count')).toHaveText(['1', '1', '2', '1', '0', '1', '0']);
+  await expect(chips.filter({ hasText: 'Female' })).not.toHaveClass(/is-empty/);
+
+  // And back: Female returns to Evening Gown, and Sing keeps its own count.
+  await chips.filter({ hasText: 'Female' }).click();
+  await expect(chips.locator('.status-tab-count')).toHaveText(['4', '1', '2', '1', '0', '1', '0']);
 });
 
 test('a sign-in link signs the judge in and removes the key from the address bar', async ({ page }) => {

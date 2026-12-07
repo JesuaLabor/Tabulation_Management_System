@@ -985,14 +985,29 @@ function JudgeScoring() {
   );
   const visibleRounds = useMemo(() => roundsForDivision(divisionFilter), [roundsForDivision, divisionFilter]);
 
-  // Contestants per division chip in the current round, so the chips match the list below them.
+  // The round that choosing a division shows: the current one if that division is in it, otherwise
+  // the division's first live round (the first one if none is live).
+  const roundForDivision = useCallback(
+    (division) => {
+      const shown = roundsForDivision(division);
+      if (!shown.length || shown.some((r) => r.id === selectedRound)) return currentRound;
+      return shown.find((r) => r.status === 'Live') || shown[0];
+    },
+    [roundsForDivision, selectedRound, currentRound],
+  );
+
+  // The count on each division chip is what choosing it would list, so it doesn't drop to 0 just
+  // because another division's round is open. "All" is the current round, like the list below.
   const divisionCounts = useMemo(() => {
     const out = { All: roundContestants.length };
     effectiveDivisions.forEach((d) => {
-      out[d.name] = roundContestants.filter((c) => inDivision(c, d.name, effectiveDivisions)).length;
+      const round = roundForDivision(d.name);
+      out[d.name] = round
+        ? contestants.filter((c) => acceptsContestant(round, c, contests) && inDivision(c, d.name, effectiveDivisions)).length
+        : 0;
     });
     return out;
-  }, [roundContestants, effectiveDivisions]);
+  }, [roundContestants, contestants, contests, effectiveDivisions, roundForDivision]);
 
   // "My scores" rows: the tab's division only, or on "All" one group per division, since
   // contestant numbers restart in each division.
@@ -1038,9 +1053,9 @@ function JudgeScoring() {
 
   const handleDivisionChange = (newDivision) => {
     setDivisionFilter(newDivision);
-    const shown = roundsForDivision(newDivision);
-    if (shown.length && !shown.some((r) => r.id === selectedRound)) {
-      setSelectedRound((shown.find((r) => r.status === 'Live') || shown[0]).id);
+    const target = roundForDivision(newDivision);
+    if (target && target.id !== selectedRound) {
+      setSelectedRound(target.id);
       fetchContestantsForRound(accessKey);
     }
   };
