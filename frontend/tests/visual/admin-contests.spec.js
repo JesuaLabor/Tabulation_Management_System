@@ -210,3 +210,58 @@ test('Print falls back to a download in a browser that cannot print PDFs', async
   // The button is usable again: no endless spinner.
   await expect(page.getByRole('button', { name: 'Print', exact: true })).toBeEnabled();
 });
+
+test('removing a division that rounds still use offers to open those rounds', async ({ page }) => {
+  await mockAdmin(page);
+  const puts = [];
+  await page.route('**/api/admin/branding/brand1**', (route) => {
+    if (route.request().method() !== 'PUT') return route.fallback();
+    const url = new URL(route.request().url());
+    puts.push({ release: url.searchParams.get('release_rounds'), body: route.request().postDataJSON() });
+    if (url.searchParams.get('release_rounds') === '1') return route.fulfill(json({ message: 'ok' }));
+    return route.fulfill(
+      json(
+        { error: 'The Male division is still used by 2 rounds.', code: 'division_in_use', division: 'Male', contestants: 0, rounds: ['Sport Wear', 'Formal Wear'] },
+        409,
+      ),
+    );
+  });
+  await page.goto('/admin/branding');
+  await page.locator('h1').first().waitFor();
+  await page.getByRole('tab', { name: 'Divisions' }).click();
+  await page.getByRole('button', { name: /Female Only Pageant/ }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
+
+  // The refusal becomes a question that names the rounds.
+  const ask = page.getByRole('alertdialog', { name: 'Remove the Male division?' });
+  await expect(ask).toContainText('These 2 rounds are limited to Male: Sport Wear, Formal Wear.');
+  await expect(ask).toContainText('Contestants and scores are not changed.');
+
+  // Keeping the division changes nothing and sends no second save.
+  await ask.getByRole('button', { name: 'Keep division' }).click();
+  expect(puts).toHaveLength(1);
+  expect(puts[0].release).toBeNull();
+
+  // Agreeing saves again with the option set.
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await page.getByRole('alertdialog', { name: 'Remove the Male division?' }).getByRole('button', { name: 'Open rounds and save' }).click();
+  await expect.poll(() => puts.length).toBe(3);
+  expect(puts[2].release).toBe('1');
+  expect(puts[2].body.divisions.map((d) => d.name)).toEqual(['Female']);
+});
+
+test('a division that still has contestants keeps the plain message', async ({ page }) => {
+  await mockAdmin(page);
+  await page.route('**/api/admin/branding/brand1**', (route) =>
+    route.request().method() !== 'PUT'
+      ? route.fallback()
+      : route.fulfill(json({ error: 'The Male division still has 2 contestants. Move or delete them before removing it.', code: 'division_in_use', division: 'Male', contestants: 2, rounds: [] }, 409)),
+  );
+  await page.goto('/admin/branding');
+  await page.locator('h1').first().waitFor();
+  await page.getByRole('tab', { name: 'Divisions' }).click();
+  await page.getByRole('button', { name: /Female Only Pageant/ }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByText('The Male division still has 2 contestants. Move or delete them before removing it.')).toBeVisible();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+});

@@ -240,7 +240,8 @@ export const adminAPI = {
   getAllBranding: () => api.get('/admin/branding'),
   getBranding: (id) => api.get(`/admin/branding/${id}`),
   createBranding: (data) => api.post('/admin/branding', data),
-  updateBranding: (id, data) => api.put(`/admin/branding/${id}`, data),
+  // releaseRounds opens rounds limited to a removed division to every division, instead of refusing.
+  updateBranding: (id, data, { releaseRounds = false } = {}) => api.put(`/admin/branding/${id}${releaseRounds ? '?release_rounds=1' : ''}`, data),
   deleteBranding: (id) => api.delete(`/admin/branding/${id}`),
   activateBranding: (id) => api.post(`/admin/branding/${id}/activate`, {}),
   getActiveBranding: () => publicApi.get('/branding/active'),

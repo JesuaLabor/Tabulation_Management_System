@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 
 	"pageant-tabulation/internal/cqrs/commands"
@@ -108,7 +109,19 @@ func (h *BrandingHandler) UpdateBranding(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	if err := h.commands.UpdateBranding(r.Context(), id, &branding); err != nil {
+	release := r.URL.Query().Get("release_rounds") == "1"
+	if err := h.commands.UpdateBranding(r.Context(), id, &branding, release); err != nil {
+		var inUse *commands.DivisionInUseError
+		if errors.As(err, &inUse) {
+			// Structured, so the admin console can name the rounds and offer to open them.
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusConflict)
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"error": inUse.Error(), "code": "division_in_use",
+				"division": inUse.Division, "contestants": inUse.Contestants, "rounds": inUse.Rounds,
+			})
+			return
+		}
 		writeError(w, err)
 		return
 	}

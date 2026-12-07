@@ -616,8 +616,16 @@ func TestDivisionChangesFollowTheBranding(t *testing.T) {
 	lea := idOf(t, e.mustAdmin("POST", "/api/admin/contestants", map[string]interface{}{"name": "Lea", "pageant_number": 1, "category": "Sing", "status": "Active"}))
 	round := idOf(t, e.mustAdmin("POST", "/api/admin/rounds", map[string]interface{}{"name": "Singing", "order": 1, "weight": 0, "status": "Live", "division": "Sing"}))
 
-	// A division still in use can't be removed.
-	if status, body := save(id, "Female"); status != http.StatusConflict || !strings.Contains(string(body), "Sing") {
+	// A division still in use can't be removed; the answer names what uses it.
+	status, body := save(id, "Female")
+	var refusal struct {
+		Code        string   `json:"code"`
+		Division    string   `json:"division"`
+		Contestants int64    `json:"contestants"`
+		Rounds      []string `json:"rounds"`
+	}
+	if status != http.StatusConflict || json.Unmarshal(body, &refusal) != nil || refusal.Code != "division_in_use" ||
+		refusal.Division != "Sing" || refusal.Contestants != 1 || len(refusal.Rounds) != 1 || refusal.Rounds[0] != "Singing" {
 		t.Fatalf("removing a used division: %d %s", status, body)
 	}
 	// Renaming it (same id) carries the contestants and rounds along.
@@ -858,5 +866,57 @@ func TestReportLogo(t *testing.T) {
 	status, body := e.do("GET", "/api/branding/active", nil, nil)
 	if status != http.StatusOK || strings.Contains(string(body), "base64,iVBOR") || decode[map[string]interface{}](t, body)["report_logo"] != "" {
 		t.Fatalf("public branding should not carry the report logo: %d", status)
+	}
+}
+
+// Rounds limited to a removed division can be opened to every division on request; contestants
+// in it still have to be moved by hand, and nothing changes when the save is refused.
+func TestRemovingADivisionCanOpenItsRounds(t *testing.T) {
+	e := newEnv(t)
+	body := func(names ...string) map[string]interface{} {
+		divisions := []map[string]interface{}{}
+		for _, n := range names {
+			divisions = append(divisions, map[string]interface{}{"id": strings.ToLower(n), "name": n})
+		}
+		return map[string]interface{}{"event_name": "Fiesta", "is_active": true, "category_mode": "custom", "divisions": divisions}
+	}
+	id := idOf(t, e.mustAdmin("POST", "/api/admin/branding", body("Male", "Female")))
+	gown := idOf(t, e.mustAdmin("POST", "/api/admin/rounds", map[string]interface{}{"name": "Sport Wear", "order": 2, "weight": 50, "status": "Live", "division": "Male"}))
+	talent := idOf(t, e.mustAdmin("POST", "/api/admin/rounds", map[string]interface{}{"name": "Talent", "order": 1, "weight": 50, "status": "Live", "division": "male"}))
+	open := idOf(t, e.mustAdmin("POST", "/api/admin/rounds", map[string]interface{}{"name": "Opening", "order": 3, "weight": 0, "status": "Live"}))
+	division := func(round string) interface{} {
+		return decode[map[string]interface{}](t, e.mustAdmin("GET", "/api/admin/rounds/"+round, nil))["division"]
+	}
+
+	// Refused without the option, and the rounds are untouched; the names follow round order.
+	status, raw := e.admin("PUT", "/api/admin/branding/"+id, body("Female"))
+	var refusal struct{ Rounds []string }
+	if status != http.StatusConflict || json.Unmarshal(raw, &refusal) != nil || strings.Join(refusal.Rounds, ",") != "Talent,Sport Wear" {
+		t.Fatalf("refusal: %d %s", status, raw)
+	}
+	if division(gown) != "Male" || division(talent) != "male" {
+		t.Fatal("a refused save changed the rounds")
+	}
+
+	// With the option, those rounds open to every division and the division goes.
+	if status, raw := e.admin("PUT", "/api/admin/branding/"+id+"?release_rounds=1", body("Female")); status != http.StatusOK {
+		t.Fatalf("release: %d %s", status, raw)
+	}
+	for _, round := range []string{gown, talent, open} {
+		if got := division(round); got != nil && got != "" {
+			t.Fatalf("round %s is still limited to %v", round, got)
+		}
+	}
+
+	// A contestant in a removed division is never released: they have to be moved.
+	e.mustAdmin("PUT", "/api/admin/branding/"+id, body("Female", "Dance"))
+	e.mustAdmin("POST", "/api/admin/contestants", map[string]interface{}{"name": "Ambo", "pageant_number": 1, "category": "Dance", "status": "Active"})
+	dance := idOf(t, e.mustAdmin("POST", "/api/admin/rounds", map[string]interface{}{"name": "Dance", "order": 4, "weight": 0, "status": "Live", "division": "Dance"}))
+	status, raw = e.admin("PUT", "/api/admin/branding/"+id+"?release_rounds=1", body("Female"))
+	if status != http.StatusConflict || !strings.Contains(string(raw), "still has 1 contestant") {
+		t.Fatalf("a division with contestants: %d %s", status, raw)
+	}
+	if division(dance) != "Dance" {
+		t.Fatal("the round was released although a contestant still needs the division")
 	}
 }

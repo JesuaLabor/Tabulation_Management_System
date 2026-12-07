@@ -355,12 +355,17 @@ function BrandingManager() {
       return;
     }
 
+    await persist(false);
+  };
+
+  // releaseRounds is set when the admin has agreed to open rounds limited to a removed division.
+  const persist = async (releaseRounds) => {
     const payload = { ...draft, event_name: draft.event_name.trim() };
     setSaving(true);
     try {
       let id = draft.id;
       if (id) {
-        await adminAPI.updateBranding(id, payload);
+        await adminAPI.updateBranding(id, payload, { releaseRounds });
       } else {
         const response = await adminAPI.createBranding(payload);
         id = response.data?.id;
@@ -378,6 +383,20 @@ function BrandingManager() {
       notifyBrandingChanged();
       refreshSetup();
     } catch (error) {
+      const inUse = error?.response?.data;
+      // Only rounds are in the way: name them and offer to open them. Contestants have to be
+      // moved by hand, so that case keeps the plain message.
+      if (!releaseRounds && inUse?.code === 'division_in_use' && !inUse.contestants && inUse.rounds?.length) {
+        setSaving(false);
+        const ok = await confirm({
+          title: `Remove the ${inUse.division} division?`,
+          message: `${inUse.rounds.length === 1 ? 'This round is' : `These ${inUse.rounds.length} rounds are`} limited to ${inUse.division}: ${inUse.rounds.join(', ')}. ${inUse.rounds.length === 1 ? 'It' : 'They'} will be open to every division instead. Contestants and scores are not changed.`,
+          confirmLabel: 'Open rounds and save',
+          cancelLabel: 'Keep division',
+        });
+        if (ok) await persist(true);
+        return;
+      }
       toast.error(await errorMessage(error, 'Could not save branding.'));
     } finally {
       setSaving(false);

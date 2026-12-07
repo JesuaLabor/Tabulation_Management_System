@@ -75,7 +75,9 @@ against the code, and trace a change through every layer.
   (`handlers/body.go`, `onlySent`), so an older page can't wipe newer fields. Send `[]` to clear a list.
 - **Divisions.** Rounds and contestants refer to a division by name. Saving the active branding
   renames them along with a renamed division (same id) and refuses to remove a division that
-  contestants or rounds still use (`branding_commands.go`).
+  contestants or rounds still use (`branding_commands.go`). Rounds limited to it can be opened to
+  every division with `PUT /api/admin/branding/{id}?release_rounds=1` (the console asks first);
+  contestants are never moved for you.
 - **Results.** Reports join scores to contestants, criteria and rounds, so deleting a record that
   has scores is refused (`commands/integrity.go`). All ranking, including tie-break rules,
   happens in `cqrs/queries/ranking.go`; don't re-rank in the frontend.

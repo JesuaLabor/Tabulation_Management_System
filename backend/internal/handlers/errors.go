@@ -12,7 +12,10 @@ func writeError(w http.ResponseWriter, err error) {
 	var invalid *commands.ValidationError
 	var forbidden *commands.ForbiddenError
 	var conflict *commands.ConflictError
+	var inUse *commands.DivisionInUseError
 	switch {
+	case errors.As(err, &inUse):
+		http.Error(w, err.Error(), http.StatusConflict)
 	case errors.As(err, &invalid):
 		http.Error(w, err.Error(), http.StatusBadRequest)
 	case errors.As(err, &forbidden):

@@ -17,6 +17,7 @@ import (
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
 type BrandingCommandHandler struct {
@@ -66,7 +67,7 @@ func divisionNameFilter(field, name string) bson.M {
 // syncDivisions keeps rounds and contestants, which refer to a division by name, in step with a
 // branding save of the active layout. A renamed division (same id, new name) is renamed on them too; a removed
 // division that rounds or contestants still use is refused, since they would silently lose it.
-func (h *BrandingCommandHandler) syncDivisions(ctx context.Context, id primitive.ObjectID, next []models.DivisionConfig, activeNow bool) error {
+func (h *BrandingCommandHandler) syncDivisions(ctx context.Context, id primitive.ObjectID, next []models.DivisionConfig, activeNow, releaseRounds bool) error {
 	if h.db == nil {
 		return nil
 	}
@@ -87,6 +88,7 @@ func (h *BrandingCommandHandler) syncDivisions(ctx context.Context, id primitive
 	}
 	type rename struct{ from, to string }
 	var renames []rename
+	var removed []*DivisionInUseError
 	for _, old := range current.Divisions {
 		now, stays := kept[old.ID]
 		switch {
@@ -95,16 +97,45 @@ func (h *BrandingCommandHandler) syncDivisions(ctx context.Context, id primitive
 			if err != nil {
 				return err
 			}
-			rounds, err := h.db.Collection("rounds").CountDocuments(ctx, divisionNameFilter("division", old.Name))
+			cursor, err := h.db.Collection("rounds").Find(ctx, divisionNameFilter("division", old.Name),
+				options.Find().SetSort(bson.D{{Key: "order", Value: 1}}).SetProjection(bson.M{"name": 1}))
 			if err != nil {
 				return err
 			}
-			if contestants+rounds > 0 {
-				return conflict("The %s division is still used by %s and %s. Move or delete them before removing it.",
-					old.Name, plural(contestants, "contestant", "contestants"), plural(rounds, "round", "rounds"))
+			var named []struct {
+				Name string `bson:"name"`
 			}
+			if err := cursor.All(ctx, &named); err != nil {
+				return err
+			}
+			use := &DivisionInUseError{Division: old.Name, Contestants: contestants}
+			for _, r := range named {
+				use.Rounds = append(use.Rounds, r.Name)
+			}
+			removed = append(removed, use)
 		case now.Name != old.Name:
 			renames = append(renames, rename{old.Name, now.Name})
+		}
+	}
+	// Nothing is changed until every removal is allowed. Contestants must be moved by hand; rounds
+	// limited to the division can be opened to every division when the admin says so.
+	for _, use := range removed {
+		if use.Contestants > 0 {
+			return use
+		}
+	}
+	for _, use := range removed {
+		if len(use.Rounds) > 0 && !releaseRounds {
+			return use
+		}
+	}
+	for _, use := range removed {
+		if len(use.Rounds) == 0 {
+			continue
+		}
+		if _, err := h.db.Collection("rounds").UpdateMany(ctx, divisionNameFilter("division", use.Division),
+			bson.M{"$unset": bson.M{"division": ""}, "$set": bson.M{"updated_at": time.Now()}}); err != nil {
+			return err
 		}
 	}
 	for _, r := range renames {
@@ -142,7 +173,8 @@ func (h *BrandingCommandHandler) CreateBranding(ctx context.Context, branding *m
 	return err
 }
 
-func (h *BrandingCommandHandler) UpdateBranding(ctx context.Context, id primitive.ObjectID, branding *models.BrandingConfig) error {
+// releaseRounds opens rounds limited to a removed division to every division instead of refusing.
+func (h *BrandingCommandHandler) UpdateBranding(ctx context.Context, id primitive.ObjectID, branding *models.BrandingConfig, releaseRounds bool) error {
 	branding.UpdatedAt = time.Now()
 	if branding.CategoryMode == "" {
 		branding.CategoryMode = "both"
@@ -151,7 +183,7 @@ func (h *BrandingCommandHandler) UpdateBranding(ctx context.Context, id primitiv
 		return err
 	}
 
-	if err := h.syncDivisions(ctx, id, branding.Divisions, branding.IsActive); err != nil {
+	if err := h.syncDivisions(ctx, id, branding.Divisions, branding.IsActive, releaseRounds); err != nil {
 		return err
 	}
 
