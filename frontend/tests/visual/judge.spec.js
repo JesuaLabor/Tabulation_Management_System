@@ -317,3 +317,180 @@ test('a sign-in link signs the judge in and removes the key from the address bar
   await expect(name(page)).toBeVisible();
   expect(page.url()).not.toContain('K7QM');
 });
+
+// A wide picture (2:1), so "whole photo, not cropped" and the panning limits can be checked.
+const WIDE_PHOTO = `data:image/svg+xml;base64,${Buffer.from(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200" fill="#c026d3"/><circle cx="200" cy="100" r="60" fill="#fde68a"/></svg>',
+).toString('base64')}`;
+
+async function openPhoto(page, data = eventData()) {
+  data.contestants[0].image_url = WIDE_PHOTO; // Maria has a photo; Niong has none
+  await mockApi(page, data);
+  await page.goto('/judge');
+  await expect(name(page)).toHaveText('Maria');
+  await page.getByRole('button', { name: 'Enlarge photo of Maria' }).click();
+  const viewer = page.getByRole('dialog', { name: 'Photo of Maria' });
+  await expect(viewer).toBeVisible();
+  return viewer;
+}
+
+// The picture's zoom and drag, read from its inline transform.
+const transformOf = (viewer) =>
+  viewer.locator('.pv-img').evaluate((img) => {
+    const m = /translate\(([-\d.]+)px, ([-\d.]+)px\) scale\(([-\d.]+)\)/.exec(img.style.transform);
+    return { x: Number(m[1]), y: Number(m[2]), scale: Number(m[3]) };
+  });
+
+test('a contestant with a photo can open it full screen; one without cannot', async ({ page }) => {
+  const viewer = await openPhoto(page);
+  await expect(viewer.locator('.pv-caption')).toHaveText('#01 Maria');
+  await expect(viewer.getByRole('img', { name: 'Photo of Maria' })).toHaveCSS('object-fit', 'contain'); // the whole picture
+  await expect(viewer.getByRole('status', { name: 'Zoom level' })).toHaveText('100%');
+  await viewer.getByRole('button', { name: 'Close photo' }).click();
+
+  // Niong has no photo: the placeholder isn't a button.
+  await bar(page).filter({ hasText: 'Singing Contest' }).click();
+  await expect(name(page)).toHaveText('Niong');
+  await expect(page.getByRole('button', { name: /Enlarge photo/ })).toHaveCount(0);
+});
+
+test('photo zoom: buttons, limits, wheel, double tap, and Fit', async ({ page }) => {
+  const viewer = await openPhoto(page);
+  const level = viewer.getByRole('status', { name: 'Zoom level' });
+  const zoomIn = viewer.getByRole('button', { name: 'Zoom in' });
+  const fit = viewer.getByRole('button', { name: 'Fit' });
+
+  await expect(viewer.getByRole('button', { name: 'Zoom out' })).toBeDisabled(); // already whole
+  await expect(fit).toBeDisabled();
+  await zoomIn.click();
+  await expect(level).toHaveText('150%');
+  await viewer.getByRole('button', { name: 'Zoom out' }).click();
+  await expect(level).toHaveText('100%');
+
+  // The limit: 5x, then the button is disabled.
+  for (let i = 0; i < 6; i += 1) if (await zoomIn.isEnabled()) await zoomIn.click();
+  await expect(level).toHaveText('500%');
+  await expect(zoomIn).toBeDisabled();
+  await fit.click();
+  await expect(level).toHaveText('100%');
+  expect(await transformOf(viewer)).toEqual({ x: 0, y: 0, scale: 1 });
+
+  // Mouse wheel (and a trackpad pinch) zooms; scrolling the other way zooms back out.
+  const stage = viewer.locator('.pv-stage');
+  const box = await stage.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, -600);
+  await expect.poll(async () => (await transformOf(viewer)).scale).toBeGreaterThan(1.5);
+  await page.mouse.wheel(0, 3000);
+  await expect.poll(async () => (await transformOf(viewer)).scale).toBe(1);
+
+  // Double tap zooms to 2.5x, and again goes back to the whole photo.
+  await stage.dblclick({ position: { x: box.width / 2, y: box.height / 2 } });
+  await expect(level).toHaveText('250%');
+  await stage.dblclick({ position: { x: box.width / 2, y: box.height / 2 } });
+  await expect(level).toHaveText('100%');
+});
+
+test('a zoomed photo can be dragged but never out of view', async ({ page }) => {
+  const viewer = await openPhoto(page);
+  const stage = viewer.locator('.pv-stage');
+  const box = await stage.boundingBox();
+  const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  await viewer.getByRole('button', { name: 'Zoom in' }).click();
+  await viewer.getByRole('button', { name: 'Zoom in' }).click(); // 225%
+
+  // Drag far to the left: it moves, then stops at the picture's edge.
+  await page.mouse.move(centre.x, centre.y);
+  await page.mouse.down();
+  await page.mouse.move(centre.x - 40, centre.y, { steps: 4 });
+  await page.mouse.up();
+  const small = await transformOf(viewer);
+  expect(small.x).toBeLessThan(0);
+
+  await page.mouse.move(centre.x, centre.y);
+  await page.mouse.down();
+  await page.mouse.move(centre.x - 4000, centre.y, { steps: 6 });
+  await page.mouse.up();
+  const limit = await page.evaluate(() => {
+    const stageEl = document.querySelector('.pv-stage');
+    const img = document.querySelector('.pv-img');
+    const ratio = img.naturalWidth / img.naturalHeight;
+    const w = img.offsetWidth / img.offsetHeight > ratio ? img.offsetHeight * ratio : img.offsetWidth;
+    return { w, stageW: stageEl.clientWidth };
+  });
+  const { x, scale } = await transformOf(viewer);
+  const maxX = Math.max(0, (limit.w * scale - limit.stageW) / 2);
+  expect(Math.abs(x)).toBeLessThanOrEqual(maxX + 0.5);
+  expect(Math.abs(x)).toBeGreaterThan(Math.abs(small.x));
+});
+
+test('pinching with two fingers zooms the photo', async ({ page }) => {
+  const viewer = await openPhoto(page);
+  const box = await viewer.locator('.pv-stage').boundingBox();
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  // Two fingers 100px apart, spread to 200px apart: about 2x.
+  await viewer.locator('.pv-stage').evaluate(
+    (el, [x, y]) => {
+      const fire = (type, id, px) =>
+        el.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: id === 1, clientX: px, clientY: y, bubbles: true }));
+      fire('pointerdown', 1, x - 50);
+      fire('pointerdown', 2, x + 50);
+      fire('pointermove', 1, x - 100);
+      fire('pointermove', 2, x + 100);
+      fire('pointerup', 1, x - 100);
+      fire('pointerup', 2, x + 100);
+    },
+    [cx, cy],
+  );
+  await expect.poll(async () => (await transformOf(viewer)).scale).toBeGreaterThan(1.8);
+  expect((await transformOf(viewer)).scale).toBeLessThanOrEqual(2.2);
+});
+
+test('the photo closes with Esc, the X, or a tap outside; a typed score survives', async ({ page }) => {
+  const data = eventData();
+  const viewer = await openPhoto(page, data);
+  await viewer.getByRole('button', { name: 'Close photo' }).click();
+  await expect(viewer).toHaveCount(0);
+
+  // Focus goes back to the photo, and a half-typed score is untouched by opening and closing.
+  await expect(page.getByRole('button', { name: 'Enlarge photo of Maria' })).toBeFocused();
+  await page.getByLabel('Elegance score, 0 to 10').fill('8.5');
+  const opener = page.getByRole('button', { name: 'Enlarge photo of Maria' });
+
+  await opener.click();
+  await page.keyboard.press('Escape');
+  await expect(viewer).toHaveCount(0);
+
+  // A tap on the dark bar above the wide picture closes it; a tap on the picture does not.
+  await opener.click();
+  const stage = page.locator('.pv-stage');
+  const box = await stage.boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(viewer).toBeVisible();
+  await page.mouse.click(box.x + box.width / 2, box.y + 6); // wide photo: empty bar at the top
+  await expect(viewer).toHaveCount(0);
+
+  await expect(page.getByLabel('Elegance score, 0 to 10')).toHaveValue('8.5');
+});
+
+test('moving to another contestant closes the photo, and a broken photo says so', async ({ page }) => {
+  const first = eventData();
+  first.contestants.push({ id: 'p3', pageant_number: 3, name: 'Lia', category: 'Female', status: 'Active' });
+  const viewer = await openPhoto(page, first);
+  // The next-contestant button sits behind the viewer, so it is clicked in the page itself.
+  await page.evaluate(() => document.querySelector('.btn-nav-next').click());
+  await expect(viewer).toHaveCount(0);
+  await expect(name(page)).toHaveText('Lia');
+
+  const data = eventData();
+  data.contestants[0].image_url = 'data:image/png;base64,AAAA';
+  await mockApi(page, data);
+  await page.goto('/judge');
+  await page.getByRole('button', { name: 'Enlarge photo of Maria' }).click();
+  const broken = page.getByRole('dialog', { name: 'Photo of Maria' });
+  await expect(broken.getByText('The photo could not be loaded.')).toBeVisible();
+  await expect(broken.getByRole('button', { name: 'Zoom in' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(broken).toHaveCount(0);
+});

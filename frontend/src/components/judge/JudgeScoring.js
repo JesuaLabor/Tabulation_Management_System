@@ -3,6 +3,7 @@ import { judgeAPI, adminAPI, API_BASE_URL } from '../../services/api';
 import OfflineQueueManager from '../../utils/OfflineQueueManager';
 import { getEffectiveDivisions, getCategoryBadge } from '../../utils/divisionPresets';
 import { acceptsContestant, contestDivisions } from '../../utils/roundAccess';
+import PhotoViewer from './PhotoViewer';
 import './JudgeStyles.css';
 
 // Intelligent Criteria Icon Mapping
@@ -80,6 +81,7 @@ function JudgeScoring() {
   const [confirmModal, setConfirmModal] = useState(null);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [tourStep, setTourStep] = useState(null);
+  const [photoOpen, setPhotoOpen] = useState(false);
 
   // NEW: Selected contestant for single-view scoring
   const [selectedContestantId, setSelectedContestantId] = useState(null);
@@ -933,6 +935,9 @@ function JudgeScoring() {
   const selectedContestant = contestants.find(c => c.id === selectedContestantId);
 
   // First sign-in on this device: a three-step walkthrough.
+  // The photo viewer belongs to one contestant: close it when the judge moves to another.
+  useEffect(() => setPhotoOpen(false), [selectedContestantId]);
+
   useEffect(() => {
     if (!authenticated) return;
     try {
@@ -1619,7 +1624,22 @@ function JudgeScoring() {
                   <div className="candidate-profile-banner">
                     <div className="cpb-avatar">
                       {selectedContestant.image_url ? (
-                        <img src={selectedContestant.image_url} alt={selectedContestant.name} />
+                        <button
+                          type="button"
+                          className="cpb-avatar-btn"
+                          onClick={() => setPhotoOpen(true)}
+                          aria-label={`Enlarge photo of ${selectedContestant.name}`}
+                        >
+                          <img src={selectedContestant.image_url} alt="" />
+                          <span className="cpb-zoom-badge" aria-hidden="true">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                              <circle cx="11" cy="11" r="7" />
+                              <line x1="16.5" y1="16.5" x2="21" y2="21" />
+                              <line x1="11" y1="8" x2="11" y2="14" />
+                              <line x1="8" y1="11" x2="14" y2="11" />
+                            </svg>
+                          </span>
+                        </button>
                       ) : (
                         <div className="cpb-placeholder">
                           {getCategoryBadge(selectedContestant.category, effectiveDivisions).icon || '👤'}
@@ -1925,6 +1945,15 @@ function JudgeScoring() {
               </div>
             </div>
           </div>
+        )}
+
+        {photoOpen && selectedContestant?.image_url && (
+          <PhotoViewer
+            src={selectedContestant.image_url}
+            name={selectedContestant.name}
+            number={selectedContestant.pageant_number}
+            onClose={() => setPhotoOpen(false)}
+          />
         )}
 
         {/* ───── FIRST SIGN-IN WALKTHROUGH ───── */}
