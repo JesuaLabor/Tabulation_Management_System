@@ -276,3 +276,29 @@ test('division chips fit the panel for any number of divisions', async ({ page }
   await chips.filter({ hasText: 'Sing' }).click();
   await expect(chips.locator('.status-tab-count')).toHaveText(['1', '0', '0', '1', '0', '0', '0']);
 });
+
+test('a sign-in link signs the judge in and removes the key from the address bar', async ({ page }) => {
+  await mockApi(page, eventData());
+  // No saved key: the link has to do the work. mockApi only sets one for the other tests.
+  await page.addInitScript(() => localStorage.removeItem('judgeAccessKey'));
+  const verified = [];
+  const urls = [];
+  page.on('request', (request) => {
+    urls.push(request.url());
+    if (request.url().includes('/api/judges/verify')) verified.push(request.headers()['x-access-key']);
+  });
+
+  await page.goto('/judge#key=K7QM-2XRP-9HDT');
+  await expect(name(page)).toBeVisible();
+  expect(verified).toContain('K7QM-2XRP-9HDT');
+  // The fragment never reaches the server: the key travels only in the header.
+  expect(urls.filter((u) => u.includes('K7QM'))).toEqual([]);
+  expect(page.url()).not.toContain('K7QM');
+  expect(await page.evaluate(() => localStorage.getItem('judgeAccessKey'))).toBe('K7QM-2XRP-9HDT');
+
+  // Links made before the change (?key=) still work, and are cleaned the same way.
+  await page.evaluate(() => localStorage.removeItem('judgeAccessKey'));
+  await page.goto('/judge?key=K7QM-2XRP-9HDT');
+  await expect(name(page)).toBeVisible();
+  expect(page.url()).not.toContain('K7QM');
+});

@@ -516,12 +516,17 @@ function JudgeScoring() {
     window.addEventListener('online', handleOnlineStatus);
     window.addEventListener('offline', handleOnlineStatus);
 
-    // QR sign-in links carry ?key=…; strip it from the address bar so the key doesn't linger in history.
-    const urlKey = new URLSearchParams(window.location.search).get('key');
+    // QR sign-in links carry the key in the fragment (/judge#key=…), which browsers never send to
+    // the server, so it stays out of server and proxy logs. Links made before that used ?key=…, so
+    // that still works. Either way the key is stripped from the address bar so it doesn't linger.
+    const fragment = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const urlKey = fragment.get('key') || new URLSearchParams(window.location.search).get('key');
     if (urlKey) {
       const cleanUrl = new URL(window.location.href);
       cleanUrl.searchParams.delete('key');
-      window.history.replaceState(window.history.state, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+      fragment.delete('key');
+      const rest = fragment.toString();
+      window.history.replaceState(window.history.state, '', cleanUrl.pathname + cleanUrl.search + (rest ? `#${rest}` : ''));
     }
     const savedKey = urlKey || localStorage.getItem('judgeAccessKey');
     if (savedKey) {

@@ -54,8 +54,9 @@ against the code, and trace a change through every layer.
 
 - **Auth.** Admin routes (`/api/admin/*`) need a token from `POST /api/admin/login`, signed with
   `ADMIN_KEY` and valid for 15 minutes; the frontend renews it. Judge routes (`/api/judge/*`)
-  read the key from the `X-Access-Key` header. Never put keys in URLs. Failed sign-ins are
-  limited per device.
+  read the key from the `X-Access-Key` header. Never put keys in URLs. The one exception is the
+  judge QR link, `/judge#key=…`: a fragment is never sent to the server, and the page strips it at
+  once. Failed sign-ins are limited per device.
 - **Audit.** The `AdminAudit` middleware records every successful admin write. Keep secrets out
   of what it stores.
 - **Scores.** Only the judge who gave a score can change it. Locked, completed and upcoming rounds

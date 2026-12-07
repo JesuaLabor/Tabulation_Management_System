@@ -38,7 +38,8 @@ const EMPTY_FORM = { name: '', email: '', role: 'Judge', status: 'Pending', roun
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function signInUrl(key) {
-  return `${window.location.origin}/judge?key=${encodeURIComponent(key)}`;
+  // In the fragment, which browsers never send to the server, so the key stays out of its logs.
+  return `${window.location.origin}/judge#key=${encodeURIComponent(key)}`;
 }
 
 function isLoopbackHost() {
