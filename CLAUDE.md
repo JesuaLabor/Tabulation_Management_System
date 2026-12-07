@@ -73,6 +73,9 @@ against the code, and trace a change through every layer.
 - **Results.** Reports join scores to contestants, criteria and rounds, so deleting a record that
   has scores is refused (`commands/integrity.go`). All ranking, including tie-break rules,
   happens in `cqrs/queries/ranking.go`; don't re-rank in the frontend.
+- **PDF logos.** PDFs can print only PNG, JPEG and GIF. Branding has a separate `report_logo`
+  (uploaded, validated on save, kept out of `GET /api/branding/active`); reports use it, else the
+  event logo, and skip any logo they can't print (`handlers/pdf_logo.go`).
 - **Public screens.** The projector and `/results` use only `GET /api/public/results`, which
   applies the projector state (live, hidden or reveal). Never point them at admin endpoints.
 - **Live updates.** Live updates use SSE at `/api/sse/stream`. Event names in

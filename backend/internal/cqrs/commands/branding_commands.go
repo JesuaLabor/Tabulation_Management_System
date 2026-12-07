@@ -1,8 +1,15 @@
 package commands
 
 import (
+	"bytes"
 	"context"
+	"encoding/base64"
+	"image"
+	_ "image/gif"
+	_ "image/jpeg"
+	_ "image/png"
 	"regexp"
+	"strings"
 	"time"
 
 	"pageant-tabulation/internal/domain/models"
@@ -22,6 +29,33 @@ func NewBrandingCommandHandler(collection *mongo.Collection, db *mongo.Database)
 		collection: collection,
 		db:         db,
 	}
+}
+
+// maxReportLogoBytes is the largest report logo accepted (the image itself, before base64).
+const maxReportLogoBytes = 3 << 20
+
+// validateReportLogo accepts an empty logo or an uploaded PNG, JPEG or GIF. Reports are made
+// without internet, so a link isn't accepted, and the PDF library can't print other formats
+// (an SVG, for example).
+func validateReportLogo(logo string) error {
+	if logo == "" {
+		return nil
+	}
+	parts := strings.SplitN(logo, ",", 2)
+	if len(parts) != 2 || !strings.HasPrefix(parts[0], "data:image/") || !strings.Contains(parts[0], ";base64") {
+		return invalid("Upload the report logo as a PNG or JPG file.")
+	}
+	data, err := base64.StdEncoding.DecodeString(parts[1])
+	if err != nil {
+		return invalid("The report logo could not be read. Upload it again.")
+	}
+	if len(data) > maxReportLogoBytes {
+		return invalid("The report logo is %.1f MB. The limit is %d MB.", float64(len(data))/(1<<20), maxReportLogoBytes>>20)
+	}
+	if _, _, err := image.DecodeConfig(bytes.NewReader(data)); err != nil {
+		return invalid("The report logo must be a PNG or JPG image; PDF reports can't print SVG or other formats.")
+	}
+	return nil
 }
 
 // divisionNameFilter matches a division name the way the rest of the app does: ignoring case.
@@ -85,6 +119,9 @@ func (h *BrandingCommandHandler) syncDivisions(ctx context.Context, id primitive
 }
 
 func (h *BrandingCommandHandler) CreateBranding(ctx context.Context, branding *models.BrandingConfig) error {
+	if err := validateReportLogo(branding.ReportLogo); err != nil {
+		return err
+	}
 	branding.ID = primitive.NewObjectID()
 	branding.CreatedAt = time.Now()
 	branding.UpdatedAt = time.Now()
@@ -110,6 +147,9 @@ func (h *BrandingCommandHandler) UpdateBranding(ctx context.Context, id primitiv
 	if branding.CategoryMode == "" {
 		branding.CategoryMode = "both"
 	}
+	if err := validateReportLogo(branding.ReportLogo); err != nil {
+		return err
+	}
 
 	if err := h.syncDivisions(ctx, id, branding.Divisions, branding.IsActive); err != nil {
 		return err
@@ -127,6 +167,7 @@ func (h *BrandingCommandHandler) UpdateBranding(ctx context.Context, id primitiv
 		"$set": bson.M{
 			"event_name":         branding.EventName,
 			"event_logo":         branding.EventLogo,
+			"report_logo":        branding.ReportLogo,
 			"primary_color":      branding.PrimaryColor,
 			"secondary_color":    branding.SecondaryColor,
 			"accent_color":       branding.AccentColor,

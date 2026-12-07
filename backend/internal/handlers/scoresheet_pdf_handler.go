@@ -1,12 +1,9 @@
 package handlers
 
 import (
-	"bytes"
-	"encoding/base64"
 	"fmt"
-	"io"
+	"log"
 	"net/http"
-	"strings"
 	"time"
 
 	"pageant-tabulation/internal/cqrs/queries"
@@ -112,38 +109,8 @@ func (h *ScoreSheetPDFHandler) GenerateBlankScoreSheet(w http.ResponseWriter, r 
 	pdf.SetMargins(10, 10, 10)
 
 	// Logo handling
-	if brand != nil && brand.EventLogo != "" {
-		var logoData io.Reader
-		var format string
-
-		if strings.HasPrefix(brand.EventLogo, "data:image/") {
-			parts := strings.Split(brand.EventLogo, ",")
-			if len(parts) == 2 {
-				formatPart := strings.TrimPrefix(strings.Split(parts[0], ";")[0], "data:image/")
-				format = formatPart
-				data, derr := base64.StdEncoding.DecodeString(parts[1])
-				if derr == nil {
-					logoData = bytes.NewReader(data)
-				}
-			}
-		} else if strings.HasPrefix(brand.EventLogo, "http") {
-			resp, herr := http.Get(brand.EventLogo)
-			if herr == nil && resp.StatusCode == http.StatusOK {
-				defer resp.Body.Close()
-				data, _ := io.ReadAll(resp.Body)
-				logoData = bytes.NewReader(data)
-				if strings.Contains(brand.EventLogo, ".png") {
-					format = "png"
-				} else {
-					format = "jpg"
-				}
-			}
-		}
-
-		if logoData != nil {
-			pdf.RegisterImageOptionsReader("event_logo", gofpdf.ImageOptions{ImageType: format}, logoData)
-			pdf.ImageOptions("event_logo", 10, 10, 25, 0, false, gofpdf.ImageOptions{ImageType: format}, 0, "")
-		}
+	if brand != nil {
+		addPDFLogo(pdf, brand)
 	}
 
 	// Event Name Top Center
@@ -236,6 +203,7 @@ func (h *ScoreSheetPDFHandler) GenerateBlankScoreSheet(w http.ResponseWriter, r 
 
 	err = pdf.Output(w)
 	if err != nil {
+		log.Printf("PDF: score sheet failed: %v", err)
 		http.Error(w, "Failed to generate PDF", http.StatusInternalServerError)
 		return
 	}
@@ -305,38 +273,8 @@ func (h *ScoreSheetPDFHandler) GenerateFilledScoreSheet(w http.ResponseWriter, r
 	pdf.SetMargins(10, 10, 10)
 
 	// Logo handling
-	if brand != nil && brand.EventLogo != "" {
-		var logoData io.Reader
-		var format string
-
-		if strings.HasPrefix(brand.EventLogo, "data:image/") {
-			parts := strings.Split(brand.EventLogo, ",")
-			if len(parts) == 2 {
-				formatPart := strings.TrimPrefix(strings.Split(parts[0], ";")[0], "data:image/")
-				format = formatPart
-				data, derr := base64.StdEncoding.DecodeString(parts[1])
-				if derr == nil {
-					logoData = bytes.NewReader(data)
-				}
-			}
-		} else if strings.HasPrefix(brand.EventLogo, "http") {
-			resp, herr := http.Get(brand.EventLogo)
-			if herr == nil && resp.StatusCode == http.StatusOK {
-				defer resp.Body.Close()
-				data, _ := io.ReadAll(resp.Body)
-				logoData = bytes.NewReader(data)
-				if strings.Contains(brand.EventLogo, ".png") {
-					format = "png"
-				} else {
-					format = "jpg"
-				}
-			}
-		}
-
-		if logoData != nil {
-			pdf.RegisterImageOptionsReader("event_logo", gofpdf.ImageOptions{ImageType: format}, logoData)
-			pdf.ImageOptions("event_logo", 10, 10, 25, 0, false, gofpdf.ImageOptions{ImageType: format}, 0, "")
-		}
+	if brand != nil {
+		addPDFLogo(pdf, brand)
 	}
 
 	// Event Name Top Center
@@ -436,7 +374,15 @@ func (h *ScoreSheetPDFHandler) GenerateFilledScoreSheet(w http.ResponseWriter, r
 
 	err = pdf.Output(w)
 	if err != nil {
+		log.Printf("PDF: score sheet failed: %v", err)
 		http.Error(w, "Failed to generate PDF", http.StatusInternalServerError)
 		return
+	}
+}
+
+// addPDFLogo puts the report (or event) logo at the top left of a score sheet.
+func addPDFLogo(pdf *gofpdf.Fpdf, brand *models.BrandingConfig) {
+	if logo, ok := pdfLogoFor(brand); ok {
+		logo.draw(pdf, "report_logo", 10, 10, 25, 20)
 	}
 }

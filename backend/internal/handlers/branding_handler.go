@@ -85,6 +85,11 @@ func (h *BrandingHandler) GetActiveBranding(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
+	// Public screens don't print reports; leaving the report logo out keeps this response small for
+	// every judge's phone. The admin endpoints still return it.
+	if branding != nil {
+		branding.ReportLogo = ""
+	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(branding)
 }

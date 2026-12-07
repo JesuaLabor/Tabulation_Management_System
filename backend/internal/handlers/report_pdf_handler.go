@@ -1,10 +1,7 @@
 package handlers
 
 import (
-	"bytes"
-	"encoding/base64"
 	"fmt"
-	"io"
 	"log"
 	"net/http"
 	"strings"
@@ -46,72 +43,20 @@ func NewReportPDFHandler(
 
 // Helper: Add Official Header
 func (h *ReportPDFHandler) addOfficialHeader(pdf *gofpdf.Fpdf, title string, r *http.Request) {
+	pageW, _ := pdf.GetPageSize()
 	// Fetch active branding
 	eventName := "ARIHU Tabulation Solutions"
 	brand, err := h.branding.GetActiveBranding(r.Context())
 
-	// Logo handling
+	// Logo, centred at the top and fitted to a fixed box so a tall one can't run into the title.
 	hasLogo := false
 	if err == nil && brand != nil {
 		eventName = brand.EventName
-
-		if brand.EventLogo != "" {
-			var logoData io.Reader
-			var format string
-
-			if strings.HasPrefix(brand.EventLogo, "data:image/") {
-				// Handle Base64
-				parts := strings.Split(brand.EventLogo, ",")
-				if len(parts) == 2 {
-					header := parts[0]
-					if strings.Contains(header, "png") {
-						format = "PNG"
-					} else if strings.Contains(header, "jpg") || strings.Contains(header, "jpeg") {
-						format = "JPG"
-					} else if strings.Contains(header, "gif") {
-						format = "GIF"
-					}
-
-					data, derr := base64.StdEncoding.DecodeString(parts[1])
-					if derr == nil {
-						logoData = bytes.NewReader(data)
-					}
-				}
-			} else if strings.HasPrefix(brand.EventLogo, "http") {
-				// Handle URL
-				resp, herr := http.Get(brand.EventLogo)
-				if herr == nil && resp.StatusCode == http.StatusOK {
-					defer resp.Body.Close()
-					data, _ := io.ReadAll(resp.Body)
-					logoData = bytes.NewReader(data)
-					if strings.Contains(strings.ToLower(brand.EventLogo), ".png") {
-						format = "PNG"
-					} else {
-						format = "JPG"
-					}
-				}
-			}
-
-			if logoData != nil && format != "" {
-				if strings.ToUpper(format) == "SVG" {
-					log.Printf("PDF: SVG logo detected. gofpdf lacks native SVG support. Please use PNG or JPG for PDF reports.")
-				} else {
-					imageName := fmt.Sprintf("logo_%d", time.Now().UnixNano())
-					info := pdf.RegisterImageOptionsReader(imageName, gofpdf.ImageOptions{ImageType: format, ReadDpi: true}, logoData)
-					if info != nil {
-						logoWidth := 40.0
-						pdf.ImageOptions(imageName, 105-(logoWidth/2), 10, logoWidth, 0, false, gofpdf.ImageOptions{ImageType: format}, 0, "")
-						pdf.SetY(45)
-						hasLogo = true
-					} else {
-						log.Printf("PDF: Failed to register image %s with format %s. Check if data is a valid image.", imageName, format)
-					}
-				}
-			} else {
-				if brand.EventLogo != "" {
-					log.Printf("PDF: Skip logo - Data is nil or format unknown. Logo string starts with: %.30s", brand.EventLogo)
-				}
-			}
+		if logo, ok := pdfLogoFor(brand); ok {
+			w, h := logo.fit(40, 26)
+			logo.draw(pdf, "report_logo", pageW/2-w/2, 10, 40, 26)
+			pdf.SetY(10 + h + 6)
+			hasLogo = true
 		}
 	}
 
@@ -128,7 +73,7 @@ func (h *ReportPDFHandler) addOfficialHeader(pdf *gofpdf.Fpdf, title string, r *
 	pdf.CellFormat(0, 8, title, "", 1, "C", false, 0, "")
 
 	pdf.SetDrawColor(229, 231, 235) // Light Gray line
-	pdf.Line(10, pdf.GetY()+2, 200, pdf.GetY()+2)
+	pdf.Line(10, pdf.GetY()+2, pageW-10, pdf.GetY()+2)
 	pdf.Ln(8)
 
 	pdf.SetFont("Arial", "", 9)
@@ -137,11 +82,52 @@ func (h *ReportPDFHandler) addOfficialHeader(pdf *gofpdf.Fpdf, title string, r *
 	pdf.Ln(5)
 }
 
-// Helper: Add Signature Blocks
-func (h *ReportPDFHandler) addSignatureBlocks(pdf *gofpdf.Fpdf) {
-	pdf.Ln(15)
-	if pdf.GetY() > 220 {
+// signatories are the judges who sign a result: those who can score the report's round (or the one
+// judge a judge report is about), leaving out judges who never joined.
+func (h *ReportPDFHandler) signatories(r *http.Request) []string {
+	judges, err := h.judgeQuery.GetAllJudges(r.Context())
+	if err != nil {
+		log.Printf("PDF: could not list the judges for the signature lines: %v", err)
+		return nil
+	}
+	roundID, _ := primitive.ObjectIDFromHex(r.URL.Query().Get("round_id"))
+	judgeID, _ := primitive.ObjectIDFromHex(r.URL.Query().Get("judge_id"))
+	var names []string
+	for _, judge := range judges {
+		if judge.Status != "Accepted" && judge.Status != "Active" {
+			continue
+		}
+		if !judgeID.IsZero() && judge.ID != judgeID {
+			continue
+		}
+		if !roundID.IsZero() {
+			assigned := false
+			for _, id := range judge.RoundIDs {
+				assigned = assigned || id == roundID
+			}
+			if !assigned {
+				continue
+			}
+		}
+		names = append(names, judge.Name)
+	}
+	return names
+}
+
+// Helper: Add Signature Blocks. Only the judges and the tabulator sign a result. The lines are
+// laid out for the page: two to a row on a portrait page, three on a landscape one.
+func (h *ReportPDFHandler) addSignatureBlocks(pdf *gofpdf.Fpdf, r *http.Request) {
+	pageW, pageH := pdf.GetPageSize()
+	// A row of signatures needs about 24 mm and must stay clear of the 25 mm footer.
+	newPageBelow := pageH - 52
+	breakPage := func() {
+		h.addVerificationFooter(pdf)
 		pdf.AddPage()
+	}
+
+	pdf.Ln(15)
+	if pdf.GetY() > pageH-77 {
+		breakPage()
 	}
 
 	pdf.SetFont("Arial", "B", 10)
@@ -151,44 +137,72 @@ func (h *ReportPDFHandler) addSignatureBlocks(pdf *gofpdf.Fpdf) {
 
 	pdf.SetFont("Arial", "I", 8)
 	pdf.SetTextColor(107, 114, 128)
-	pdf.MultiCell(0, 4, "We, the undersigned, hereby certify that the scores recorded in this document have been tabulated in accordance with the official rules and regulations of the competition.", "", "L", false)
-	pdf.Ln(10)
+	pdf.MultiCell(0, 4, "We, the undersigned judges and tabulator, hereby certify that the scores recorded in this document are correct and have been tabulated in accordance with the official rules and regulations of the competition.", "", "L", false)
+	pdf.Ln(6)
 
-	// Signature lines
-	pdf.SetFont("Arial", "", 9)
+	const lineW = 70.0
+	perRow := int((pageW - 20) / 90)
+	if perRow < 1 {
+		perRow = 1
+	}
+	slot := (pageW - 20) / float64(perRow)
+	slotX := func(i int) float64 { return 10 + float64(i)*slot + (slot-lineW)/2 }
+
 	pdf.SetDrawColor(75, 85, 99)
+	pdf.SetTextColor(31, 41, 55)
+	signature := func(x float64, name, role string) {
+		y := pdf.GetY()
+		pdf.Line(x, y+12, x+lineW, y+12)
+		pdf.SetXY(x, y+13)
+		pdf.SetFont("Arial", "B", 9)
+		pdf.CellFormat(lineW, 5, name, "", 0, "C", false, 0, "")
+		pdf.SetXY(x, y+18)
+		pdf.SetFont("Arial", "", 8)
+		pdf.CellFormat(lineW, 4, role, "", 0, "C", false, 0, "")
+	}
 
-	y := pdf.GetY()
-	// Line 1
-	pdf.Line(10, y+12, 80, y+12)
-	pdf.Line(110, y+12, 180, y+12)
+	// Judges, a row at a time; a new page when the row would run into the footer.
+	judges := h.signatories(r)
+	for start := 0; start < len(judges); start += perRow {
+		if pdf.GetY() > newPageBelow {
+			breakPage()
+		}
+		y := pdf.GetY()
+		for col := 0; col < perRow && start+col < len(judges); col++ {
+			pdf.SetY(y)
+			signature(slotX(col), judges[start+col], "Judge")
+		}
+		pdf.SetY(y + 24)
+	}
 
-	pdf.SetY(y + 14)
-	pdf.CellFormat(70, 5, "Chief Adjudicator", "", 0, "C", false, 0, "")
-	pdf.SetX(110)
-	pdf.CellFormat(70, 5, "Head Scrutineer", "", 1, "C", false, 0, "")
-
-	pdf.Ln(15)
-
-	y = pdf.GetY()
-	pdf.Line(10, y+12, 80, y+12)
-	pdf.SetY(y + 14)
-	pdf.CellFormat(70, 5, "Internal Auditor / Tabulator", "", 1, "C", false, 0, "")
+	// The tabulator signs last, after the judges.
+	if pdf.GetY() > newPageBelow {
+		breakPage()
+	}
+	pdf.Ln(2)
+	signature(slotX(0), "", "Tabulator")
+	pdf.SetY(pdf.GetY() + 24)
 }
 
 // Helper: Add Verification Footer
 func (h *ReportPDFHandler) addVerificationFooter(pdf *gofpdf.Fpdf) {
+	// The footer sits inside the bottom margin; with automatic page breaks on, drawing it there
+	// started a new page, which came out blank apart from the footer text.
+	pdf.SetAutoPageBreak(false, 0)
+	defer pdf.SetAutoPageBreak(true, 20)
+	pageW, _ := pdf.GetPageSize()
+	half := (pageW - 20) / 2
 	pdf.SetY(-25)
 	pdf.SetDrawColor(229, 231, 235)
-	pdf.Line(10, pdf.GetY(), 200, pdf.GetY())
+	pdf.Line(10, pdf.GetY(), pageW-10, pdf.GetY())
 
 	pdf.SetY(-20)
 	pdf.SetFont("Arial", "I", 7)
 	pdf.SetTextColor(156, 163, 175)
 
 	hash := fmt.Sprintf("VERIFICATION HASH: %x", time.Now().UnixNano())
-	pdf.CellFormat(95, 5, fmt.Sprintf("Page %d of {nb}", pdf.PageNo()), "", 0, "L", false, 0, "")
-	pdf.CellFormat(95, 5, hash, "", 1, "R", false, 0, "")
+	pdf.CellFormat(half, 5, fmt.Sprintf("Page %d of {nb}", pdf.PageNo()), "", 0, "L", false, 0, "")
+	pdf.CellFormat(half, 5, hash, "", 1, "R", false, 0, "")
 
 	pdf.CellFormat(0, 5, "This document is electronically generated and digitally signed. Any unauthorized alteration renders this record void.", "", 1, "C", false, 0, "")
 }
@@ -222,8 +236,9 @@ func (h *ReportPDFHandler) GenerateTotalScoresPDF(w http.ResponseWriter, r *http
 	pdf.SetFillColor(30, 41, 59) // Slate-800
 	pdf.SetTextColor(255, 255, 255)
 
-	colWidths := []float64{15, 25, 60, 30, 30, 30}
-	headers := []string{"Rank", "No.", "Contestant Profile", "Raw Total", "Weighted %", "Average"}
+	// The weighted score decides the ranking but is not printed on the signed copy.
+	colWidths := []float64{15, 25, 90, 30, 30}
+	headers := []string{"Rank", "No.", "Contestant Profile", "Raw Total", "Average"}
 
 	for i, header := range headers {
 		pdf.CellFormat(colWidths[i], 11, header, "1", 0, "C", true, 0, "")
@@ -259,8 +274,7 @@ func (h *ReportPDFHandler) GenerateTotalScoresPDF(w http.ResponseWriter, r *http
 		}
 
 		pdf.CellFormat(colWidths[3], 9, fmt.Sprintf("%.2f", score.TotalScore), "1", 0, "C", true, 0, "")
-		pdf.CellFormat(colWidths[4], 9, fmt.Sprintf("%.2f%%", score.WeightedScore), "1", 0, "C", true, 0, "")
-		pdf.CellFormat(colWidths[5], 9, fmt.Sprintf("%.2f", score.AverageScore), "1", 0, "C", true, 0, "")
+		pdf.CellFormat(colWidths[4], 9, fmt.Sprintf("%.2f", score.AverageScore), "1", 0, "C", true, 0, "")
 		pdf.Ln(-1)
 
 		if pdf.GetY() > 250 {
@@ -278,7 +292,7 @@ func (h *ReportPDFHandler) GenerateTotalScoresPDF(w http.ResponseWriter, r *http
 		}
 	}
 
-	h.addSignatureBlocks(pdf)
+	h.addSignatureBlocks(pdf, r)
 	h.addVerificationFooter(pdf)
 
 	w.Header().Set("Content-Type", "application/pdf")
@@ -333,8 +347,8 @@ func (h *ReportPDFHandler) GenerateRoundScoresPDF(w http.ResponseWriter, r *http
 	pdf.SetFillColor(30, 41, 59)
 	pdf.SetTextColor(255, 255, 255)
 
-	colWidths := []float64{15, 35, 20, 50, 25, 25, 20}
-	headers := []string{"Rank", "Category", "No.", "Contestant Name", "Raw", "Weighted", "Avg"}
+	colWidths := []float64{15, 35, 20, 75, 25, 20}
+	headers := []string{"Rank", "Category", "No.", "Contestant Name", "Raw Scores", "Avg"}
 
 	for i, header := range headers {
 		pdf.CellFormat(colWidths[i], 10, header, "1", 0, "C", true, 0, "")
@@ -356,8 +370,7 @@ func (h *ReportPDFHandler) GenerateRoundScoresPDF(w http.ResponseWriter, r *http
 		pdf.CellFormat(colWidths[2], 8, fmt.Sprintf("%d", score.PageantNumber), "1", 0, "C", true, 0, "")
 		pdf.CellFormat(colWidths[3], 8, " "+truncateString(score.ContestantName, 23), "1", 0, "L", true, 0, "")
 		pdf.CellFormat(colWidths[4], 8, fmt.Sprintf("%.2f", score.TotalScore), "1", 0, "C", true, 0, "")
-		pdf.CellFormat(colWidths[5], 8, fmt.Sprintf("%.2f", score.WeightedScore), "1", 0, "C", true, 0, "")
-		pdf.CellFormat(colWidths[6], 8, fmt.Sprintf("%.2f", score.AverageScore), "1", 0, "C", true, 0, "")
+		pdf.CellFormat(colWidths[5], 8, fmt.Sprintf("%.2f", score.AverageScore), "1", 0, "C", true, 0, "")
 		pdf.Ln(-1)
 
 		if pdf.GetY() > 250 {
@@ -375,7 +388,7 @@ func (h *ReportPDFHandler) GenerateRoundScoresPDF(w http.ResponseWriter, r *http
 		}
 	}
 
-	h.addSignatureBlocks(pdf)
+	h.addSignatureBlocks(pdf, r)
 	h.addVerificationFooter(pdf)
 
 	w.Header().Set("Content-Type", "application/pdf")
@@ -459,7 +472,7 @@ func (h *ReportPDFHandler) GenerateJudgeScoresPDF(w http.ResponseWriter, r *http
 		}
 	}
 
-	h.addSignatureBlocks(pdf)
+	h.addSignatureBlocks(pdf, r)
 	h.addVerificationFooter(pdf)
 
 	w.Header().Set("Content-Type", "application/pdf")
@@ -543,7 +556,7 @@ func (h *ReportPDFHandler) GenerateCriteriaScoresPDF(w http.ResponseWriter, r *h
 		}
 	}
 
-	h.addSignatureBlocks(pdf)
+	h.addSignatureBlocks(pdf, r)
 	h.addVerificationFooter(pdf)
 
 	w.Header().Set("Content-Type", "application/pdf")
@@ -597,8 +610,8 @@ func (h *ReportPDFHandler) GenerateCutScoresPDF(w http.ResponseWriter, r *http.R
 	pdf.SetFillColor(30, 41, 59)
 	pdf.SetTextColor(255, 255, 255)
 
-	colWidths := []float64{15, 30, 20, 45, 25, 30, 25}
-	headers := []string{"Rank", "Cut Level", "No.", "Contestant Name", "Raw", "Weighted", "Avg"}
+	colWidths := []float64{15, 30, 20, 75, 25, 25}
+	headers := []string{"Rank", "Cut Level", "No.", "Contestant Name", "Raw Scores", "Avg"}
 
 	for i, header := range headers {
 		pdf.CellFormat(colWidths[i], 10, header, "1", 0, "C", true, 0, "")
@@ -620,8 +633,7 @@ func (h *ReportPDFHandler) GenerateCutScoresPDF(w http.ResponseWriter, r *http.R
 		pdf.CellFormat(colWidths[2], 8, fmt.Sprintf("%d", score.PageantNumber), "1", 0, "C", true, 0, "")
 		pdf.CellFormat(colWidths[3], 8, "  "+truncateString(score.ContestantName, 22), "1", 0, "L", true, 0, "")
 		pdf.CellFormat(colWidths[4], 8, fmt.Sprintf("%.2f", score.TotalScore), "1", 0, "C", true, 0, "")
-		pdf.CellFormat(colWidths[5], 8, fmt.Sprintf("%.2f", score.WeightedScore), "1", 0, "C", true, 0, "")
-		pdf.CellFormat(colWidths[6], 8, fmt.Sprintf("%.2f", score.AverageScore), "1", 0, "C", true, 0, "")
+		pdf.CellFormat(colWidths[5], 8, fmt.Sprintf("%.2f", score.AverageScore), "1", 0, "C", true, 0, "")
 		pdf.Ln(-1)
 
 		if pdf.GetY() > 250 {
@@ -639,7 +651,7 @@ func (h *ReportPDFHandler) GenerateCutScoresPDF(w http.ResponseWriter, r *http.R
 		}
 	}
 
-	h.addSignatureBlocks(pdf)
+	h.addSignatureBlocks(pdf, r)
 	h.addVerificationFooter(pdf)
 
 	w.Header().Set("Content-Type", "application/pdf")
@@ -710,82 +722,119 @@ func (h *ReportPDFHandler) GenerateCrossTabulationPDF(w http.ResponseWriter, r *
 	pdf.AliasNbPages("{nb}")
 	pdf.AddPage()
 
-	// Theme Colors (Teal/Blue style from image)
-	headerBg := []int{173, 216, 230} // Light Blue/Teal
-	sidebarBg := []int{173, 216, 230}
-	textDark := []int{51, 78, 94} // Dark Teal Gray
+	// Same official header as the other reports, so every printed result looks like one set.
+	h.addOfficialHeader(pdf, fmt.Sprintf("DETAILED BREAKDOWN: %s", round.Name), r)
 
-	// Title
-	pdf.SetFont("Arial", "B", 24)
-	pdf.SetTextColor(textDark[0], textDark[1], textDark[2])
-	pdf.CellFormat(0, 20, fmt.Sprintf("%s - Cross Tabulation", round.Name), "", 1, "C", false, 0, "")
-	pdf.Ln(5)
-
-	// Column Widths
-	colContestant := 65.0
-	colJudge := 35.0
+	pageW, pageH := pdf.GetPageSize()
+	tableW := pageW - 20
+	const colNo, colContestant, colTotal = 16.0, 62.0, 28.0
+	colJudge := 40.0
 	if len(judgeIDs) > 0 {
-		availableWidth := 277.0 - colContestant
-		colJudge = availableWidth / float64(len(judgeIDs)+1) // +1 for Total
+		colJudge = (tableW - colNo - colContestant - colTotal) / float64(len(judgeIDs))
+	}
+	// With a few judges the name fits on one line; with many, it wraps onto two lines in a taller header.
+	crowded := colJudge < 30
+	headH, rowH := 11.0, 9.0
+	if crowded {
+		headH = 14.0
 	}
 
-	// Table Header
-	pdf.SetFont("Arial", "B", 10)
-	pdf.SetFillColor(headerBg[0], headerBg[1], headerBg[2])
-	pdf.SetTextColor(textDark[0], textDark[1], textDark[2])
-
-	pdf.CellFormat(colContestant, 12, "Contestant / Judges", "1", 0, "C", true, 0, "")
-	for _, jID := range judgeIDs {
-		pdf.CellFormat(colJudge, 12, truncateString(judgeMap[jID], 15), "1", 0, "C", true, 0, "")
+	drawHeader := func() {
+		pdf.SetFont("Arial", "B", 9)
+		pdf.SetFillColor(30, 41, 59) // Slate-800, as in the other reports
+		pdf.SetTextColor(255, 255, 255)
+		pdf.SetDrawColor(203, 213, 225)
+		pdf.CellFormat(colNo, headH, "No.", "1", 0, "C", true, 0, "")
+		pdf.CellFormat(colContestant, headH, "Contestant", "1", 0, "C", true, 0, "")
+		for _, jID := range judgeIDs {
+			name := judgeMap[jID]
+			if !crowded {
+				pdf.CellFormat(colJudge, headH, truncateString(name, int(colJudge/1.9)), "1", 0, "C", true, 0, "")
+				continue
+			}
+			x, y := pdf.GetXY()
+			pdf.CellFormat(colJudge, headH, "", "1", 0, "C", true, 0, "") // the filled, bordered cell
+			pdf.SetFont("Arial", "B", 7.5)
+			lines := pdf.SplitText(name, colJudge-2)
+			if len(lines) > 2 {
+				// Too long for two lines: the first and last word tell judges apart best.
+				words := strings.Fields(name)
+				switch {
+				case len(words) == 0:
+					lines = nil
+				case len(words) == 1:
+					lines = []string{truncateString(words[0], 9)}
+				default:
+					lines = []string{truncateString(words[0], 9), truncateString(words[len(words)-1], 9)}
+				}
+			}
+			top := y + (headH-3.6*float64(len(lines)))/2
+			for n, line := range lines {
+				pdf.SetXY(x, top+3.6*float64(n))
+				pdf.CellFormat(colJudge, 3.6, line, "", 0, "C", false, 0, "")
+			}
+			pdf.SetFont("Arial", "B", 9)
+			pdf.SetXY(x+colJudge, y)
+		}
+		pdf.CellFormat(colTotal, headH, "Total", "1", 1, "C", true, 0, "")
 	}
-	pdf.CellFormat(colJudge, 12, "TOTAL", "1", 1, "C", true, 0, "")
+	drawHeader()
 
-	// Table Body
-	pdf.SetFont("Arial", "", 10)
-	for _, cID := range contestantIDs {
+	missing := false
+	for i, cID := range contestantIDs {
+		// Keep each row whole: start a new page, with the header again, before one runs into the footer.
+		if pdf.GetY()+rowH > pageH-30 {
+			h.addVerificationFooter(pdf)
+			pdf.AddPage()
+			drawHeader()
+		}
 		c := contestantMap[cID]
+		zebra := []int{255, 255, 255}
+		if i%2 == 1 {
+			zebra = []int{248, 250, 252}
+		}
 
-		// Sidebar (First Column)
-		pdf.SetFillColor(sidebarBg[0], sidebarBg[1], sidebarBg[2])
-		pdf.SetTextColor(textDark[0], textDark[1], textDark[2])
-		pdf.CellFormat(colContestant, 10, fmt.Sprintf("#%v %s", c["pageant_number"], truncateString(c["contestant_name"].(string), 25)), "1", 0, "L", true, 0, "")
-
-		// Data Cells
-		pdf.SetFillColor(255, 255, 255)
-		pdf.SetTextColor(0, 0, 0)
+		pdf.SetFont("Arial", "", 9)
+		pdf.SetDrawColor(226, 232, 240)
+		pdf.SetFillColor(zebra[0], zebra[1], zebra[2])
+		pdf.SetTextColor(100, 116, 139)
+		pdf.CellFormat(colNo, rowH, fmt.Sprintf("%v", c["pageant_number"]), "1", 0, "C", true, 0, "")
+		pdf.SetFont("Arial", "B", 9)
+		pdf.SetTextColor(31, 41, 55)
+		pdf.CellFormat(colContestant, rowH, "  "+truncateString(c["contestant_name"].(string), 30), "1", 0, "L", true, 0, "")
 
 		var rowTotal float64
 		for _, jID := range judgeIDs {
-			score := scoreMatrix[cID][jID]
-			rowTotal += score
-			valStr := fmt.Sprintf("%.2f", score)
-			if score == 0 {
-				valStr = "-"
+			pdf.SetFont("Arial", "", 9)
+			if score, ok := scoreMatrix[cID][jID]; ok {
+				rowTotal += score
+				pdf.SetTextColor(31, 41, 55)
+				pdf.CellFormat(colJudge, rowH, fmt.Sprintf("%.2f", score), "1", 0, "C", true, 0, "")
+			} else {
+				missing = true
+				pdf.SetTextColor(148, 163, 184)
+				pdf.CellFormat(colJudge, rowH, "-", "1", 0, "C", true, 0, "")
 			}
-			pdf.CellFormat(colJudge, 10, valStr, "1", 0, "C", true, 0, "")
 		}
 
-		// Row Total Column
-		pdf.SetFont("Arial", "B", 10)
-		pdf.CellFormat(colJudge, 10, fmt.Sprintf("%.2f", rowTotal), "1", 1, "C", true, 0, "")
-		pdf.SetFont("Arial", "", 10)
-
-		if pdf.GetY() > 180 {
-			pdf.AddPage()
-			// Header Repeat
-			pdf.SetFont("Arial", "B", 10)
-			pdf.SetFillColor(headerBg[0], headerBg[1], headerBg[2])
-			pdf.SetTextColor(textDark[0], textDark[1], textDark[2])
-			pdf.CellFormat(colContestant, 12, "Contestant / Judges", "1", 0, "C", true, 0, "")
-			for _, jID := range judgeIDs {
-				pdf.CellFormat(colJudge, 12, truncateString(judgeMap[jID], 15), "1", 0, "C", true, 0, "")
-			}
-			pdf.CellFormat(colJudge, 12, "TOTAL", "1", 1, "C", true, 0, "")
-			pdf.SetFont("Arial", "", 10)
-		}
+		// The total gets its own tint so the eye finds it.
+		pdf.SetFillColor(238, 242, 247)
+		pdf.SetFont("Arial", "B", 9)
+		pdf.SetTextColor(15, 23, 42)
+		pdf.CellFormat(colTotal, rowH, fmt.Sprintf("%.2f", rowTotal), "1", 1, "C", true, 0, "")
 	}
 
-	h.addSignatureBlocks(pdf)
+	// A short key under the table, so the numbers can't be misread.
+	pdf.Ln(3)
+	pdf.SetFont("Arial", "I", 8)
+	pdf.SetTextColor(107, 114, 128)
+	note := "Total is the sum of the scores each judge gave in this round. The official ranking applies the criteria and round weights."
+	if missing {
+		note += "  A dash (-) means the judge has not scored that contestant."
+	}
+	pdf.MultiCell(tableW, 4, note, "", "L", false)
+
+	h.addSignatureBlocks(pdf, r)
 	h.addVerificationFooter(pdf)
 
 	w.Header().Set("Content-Type", "application/pdf")

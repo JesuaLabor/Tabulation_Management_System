@@ -20,6 +20,7 @@ type BrandingConfig struct {
 	ID                primitive.ObjectID `json:"id" bson:"_id,omitempty"`
 	EventName         string             `json:"event_name" bson:"event_name"`
 	EventLogo         string             `json:"event_logo" bson:"event_logo"`           // URL or base64
+	ReportLogo        string             `json:"report_logo" bson:"report_logo"`         // PNG/JPG data URL printed on PDF reports; empty = use EventLogo
 	PrimaryColor      string             `json:"primary_color" bson:"primary_color"`     // Hex color
 	SecondaryColor    string             `json:"secondary_color" bson:"secondary_color"` // Hex color
 	AccentColor       string             `json:"accent_color" bson:"accent_color"`       // Hex color

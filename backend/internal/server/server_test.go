@@ -2,8 +2,14 @@ package server_test
 
 import (
 	"bufio"
+	"bytes"
+	"compress/zlib"
 	"context"
+	"encoding/base64"
 	"encoding/json"
+	"image"
+	gopng "image/png"
+	"io"
 	"net/http"
 	"os"
 	"regexp"
@@ -630,5 +636,227 @@ func TestDivisionChangesFollowTheBranding(t *testing.T) {
 	e.mustAdmin("DELETE", "/api/admin/rounds/"+round, nil)
 	if status, body := save(id, "Female"); status != http.StatusOK {
 		t.Fatalf("removing an unused division: %d %s", status, body)
+	}
+}
+
+// A logo the PDF library can't embed (an SVG) must not break the score sheets: it is skipped.
+func TestScoreSheetsSurviveAnUnsupportedLogo(t *testing.T) {
+	e := newEnv(t)
+	ev := e.setupEvent()
+	scoreEvent(e, ev)
+
+	svg := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>`))
+	var png bytes.Buffer
+	if err := gopng.Encode(&png, image.NewRGBA(image.Rect(0, 0, 4, 4))); err != nil {
+		t.Fatal(err)
+	}
+	pngURL := "data:image/png;base64," + base64.StdEncoding.EncodeToString(png.Bytes())
+
+	for name, logo := range map[string]string{"svg": svg, "png": pngURL, "broken": "data:image/png;base64,AAAA", "none": ""} {
+		e.mustAdmin("POST", "/api/admin/branding", map[string]interface{}{"event_name": "Fiesta", "event_logo": logo, "is_active": true, "category_mode": "both"})
+		for _, path := range []string{"/api/admin/scoresheets/blank?judge_id=" + ev.ana + "&round_id=" + ev.gown, "/api/admin/scoresheets/filled?judge_id=" + ev.ana} {
+			status, body := e.admin("GET", path, nil)
+			if status != http.StatusOK || !bytes.HasPrefix(body, []byte("%PDF")) {
+				t.Fatalf("%s logo, %s: %d %.60s", name, path, status, body)
+			}
+		}
+	}
+}
+
+// pdfText returns the text drawn in a PDF, inflating its compressed content streams.
+func pdfText(t *testing.T, pdf []byte) string {
+	t.Helper()
+	var text strings.Builder
+	rest := pdf
+	for {
+		start := bytes.Index(rest, []byte("stream"))
+		if start < 0 {
+			break
+		}
+		rest = rest[start+len("stream"):]
+		rest = bytes.TrimLeft(rest, "\r\n")
+		end := bytes.Index(rest, []byte("endstream"))
+		if end < 0 {
+			break
+		}
+		if r, err := zlib.NewReader(bytes.NewReader(rest[:end])); err == nil {
+			if inflated, err := io.ReadAll(r); err == nil {
+				text.Write(inflated)
+			}
+		}
+		rest = rest[end+len("endstream"):]
+	}
+	return text.String()
+}
+
+// Only the judges and the tabulator sign a result: one line per judge who can score the report,
+// then the tabulator; no other signatories.
+func TestResultPDFsAreSignedByJudgesAndTheTabulatorOnly(t *testing.T) {
+	e := newEnv(t)
+	ev := e.setupEvent() // Ana and Ben are accepted and assigned to both rounds
+	e.mustAdmin("POST", "/api/admin/judges", map[string]interface{}{"name": "Gil", "status": "Accepted", "round_ids": []string{ev.qa}})
+	e.mustAdmin("POST", "/api/admin/judges", map[string]interface{}{"name": "Pia", "status": "Pending", "round_ids": []string{ev.gown}})
+	scoreEvent(e, ev)
+
+	pdfFor := func(path string) string {
+		status, body := e.admin("GET", path, nil)
+		if status != http.StatusOK || !bytes.HasPrefix(body, []byte("%PDF")) {
+			t.Fatalf("%s: %d %.60s", path, status, body)
+		}
+		return pdfText(t, body)
+	}
+	check := func(path string, want, notWant []string) {
+		t.Helper()
+		text := pdfFor(path)
+		for _, w := range append([]string{"Tabulator", "Judge"}, want...) {
+			if !strings.Contains(text, "("+w+")") {
+				t.Errorf("%s: %q missing from the signatures", path, w)
+			}
+		}
+		for _, n := range append([]string{"Chief Adjudicator", "Head Scrutineer", "Internal Auditor"}, notWant...) {
+			if strings.Contains(text, n) {
+				t.Errorf("%s: %q should not be there", path, n)
+			}
+		}
+	}
+
+	check("/api/admin/reports/pdf/total-scores", []string{"Ana", "Ben", "Gil"}, []string{"Pia"})
+	check("/api/admin/reports/pdf/round-scores?round_id="+ev.gown, []string{"Ana", "Ben"}, []string{"Gil", "Pia"})
+	check("/api/admin/reports/pdf/judge-scores?judge_id="+ev.ben, []string{"Ben"}, []string{"Gil", "Pia"})
+	check("/api/admin/reports/pdf/cut-scores?cut_id="+ev.cut, []string{"Tabulator"}, []string{"Pia"})
+	check("/api/admin/reports/pdf/cross-tab?round_id="+ev.qa, []string{"Ana", "Ben", "Gil"}, []string{"Pia"})
+}
+
+// The weighted score decides the ranking but is not printed on the signed PDFs.
+func TestSignedPDFsHideTheWeightedColumn(t *testing.T) {
+	e := newEnv(t)
+	ev := e.setupEvent()
+	scoreEvent(e, ev)
+
+	// The ranking still follows the weighted score: Maria and Andrea tie on 16.40 (listed by number), Carlos is third,
+	// although Maria has the higher raw total.
+	if got := standing(e.report("/api/admin/reports/total-scores")); got != "1= Maria 16.40; 1= Andrea 16.40; 3 Carlos 13.20; " {
+		t.Fatalf("ranking: %s", got)
+	}
+	for _, path := range []string{
+		"/api/admin/reports/pdf/total-scores",
+		"/api/admin/reports/pdf/round-scores?round_id=" + ev.gown,
+		"/api/admin/reports/pdf/cut-scores?cut_id=" + ev.cut,
+	} {
+		status, body := e.admin("GET", path, nil)
+		if status != http.StatusOK {
+			t.Fatalf("%s: %d", path, status)
+		}
+		text := pdfText(t, body)
+		if strings.Contains(text, "Weighted") {
+			t.Errorf("%s still prints a Weighted column", path)
+		}
+		wantRaw := "Raw Total"
+		if !strings.Contains(path, "total-scores") {
+			wantRaw = "Raw Scores" // the by-round and by-cut tables
+		}
+		for _, want := range []string{"Rank", wantRaw, "Andrea"} {
+			if !strings.Contains(text, want) {
+				t.Errorf("%s: %q missing", path, want)
+			}
+		}
+	}
+}
+
+// The detailed breakdown (cross-tabulation) has the same official look as the other reports and
+// fits one landscape page for a small event, instead of spilling the footer onto blank pages.
+func TestDetailedBreakdownPDF(t *testing.T) {
+	e := newEnv(t)
+	ev := e.setupEvent()
+	scoreEvent(e, ev)
+
+	status, body := e.admin("GET", "/api/admin/reports/pdf/cross-tab?round_id="+ev.gown, nil)
+	if status != http.StatusOK || !bytes.HasPrefix(body, []byte("%PDF")) {
+		t.Fatalf("cross-tab: %d %.60s", status, body)
+	}
+	text := pdfText(t, body)
+	for _, want := range []string{"DETAILED BREAKDOWN: Evening gown", "(Contestant)", "(Total)", "(Ana)", "(Ben)", "Maria", "Tabulator"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("%q missing from the breakdown", want)
+		}
+	}
+	if strings.Contains(text, "Contestant / Judges") {
+		t.Error("the old header is still there")
+	}
+	// One page means one footer: no blank pages holding only the footer.
+	if got := strings.Count(text, "VERIFICATION HASH"); got != 1 {
+		t.Errorf("%d footers, want 1 page", got)
+	}
+}
+
+// A separate report logo is printed on the PDFs; it falls back to the event logo, and bad
+// uploads are refused. The public branding response leaves it out.
+func TestReportLogo(t *testing.T) {
+	e := newEnv(t)
+	ev := e.setupEvent()
+	scoreEvent(e, ev)
+
+	dataURL := func(mime string, data []byte) string {
+		return "data:" + mime + ";base64," + base64.StdEncoding.EncodeToString(data)
+	}
+	var png bytes.Buffer
+	if err := gopng.Encode(&png, image.NewRGBA(image.Rect(0, 0, 60, 20))); err != nil {
+		t.Fatal(err)
+	}
+	pngLogo := dataURL("image/png", png.Bytes())
+	svgLogo := dataURL("image/svg+xml", []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>`))
+
+	branding := func(eventLogo, reportLogo string) map[string]interface{} {
+		return map[string]interface{}{"event_name": "Fiesta", "event_logo": eventLogo, "report_logo": reportLogo, "is_active": true, "category_mode": "both"}
+	}
+	id := idOf(t, e.mustAdmin("POST", "/api/admin/branding", branding(svgLogo, pngLogo)))
+	hasImage := func(path string) bool {
+		status, body := e.admin("GET", path, nil)
+		if status != http.StatusOK || !bytes.HasPrefix(body, []byte("%PDF")) {
+			t.Fatalf("%s: %d %.60s", path, status, body)
+		}
+		return bytes.Contains(body, []byte("/Subtype /Image"))
+	}
+	pdfs := []string{
+		"/api/admin/reports/pdf/total-scores",
+		"/api/admin/reports/pdf/cross-tab?round_id=" + ev.gown,
+		"/api/admin/scoresheets/blank?round_id=" + ev.gown,
+	}
+
+	// The report logo prints even though the event logo is an SVG the PDF can't show.
+	for _, path := range pdfs {
+		if !hasImage(path) {
+			t.Errorf("%s: the report logo is not printed", path)
+		}
+	}
+
+	// Without a report logo, a printable event logo is used; an SVG one is skipped.
+	e.mustAdmin("PUT", "/api/admin/branding/"+id, branding(pngLogo, ""))
+	if !hasImage(pdfs[0]) {
+		t.Error("the event logo should be the fallback")
+	}
+	e.mustAdmin("PUT", "/api/admin/branding/"+id, branding(svgLogo, ""))
+	for _, path := range pdfs {
+		if hasImage(path) {
+			t.Errorf("%s: an SVG logo should be skipped, not printed", path)
+		}
+	}
+
+	// Uploads the PDFs can't print are refused with a message, and nothing is saved.
+	e.mustAdmin("PUT", "/api/admin/branding/"+id, branding(svgLogo, pngLogo))
+	for name, bad := range map[string]string{"svg": svgLogo, "link": "https://example.com/logo.png", "broken": dataURL("image/png", []byte("not an image")), "huge": dataURL("image/png", append(png.Bytes(), make([]byte, 4<<20)...))} {
+		if status, body := e.admin("PUT", "/api/admin/branding/"+id, branding(svgLogo, bad)); status != http.StatusBadRequest || !strings.Contains(string(body), "report logo") && !strings.Contains(string(body), "Report logo") {
+			t.Errorf("%s report logo: %d %.80s", name, status, body)
+		}
+	}
+
+	// Admins get it back for editing; the public branding response leaves it out.
+	list := decode[[]map[string]interface{}](t, e.mustAdmin("GET", "/api/admin/branding", nil))
+	if len(list) != 1 || list[0]["report_logo"] != pngLogo {
+		t.Fatalf("admin branding lost the report logo")
+	}
+	status, body := e.do("GET", "/api/branding/active", nil, nil)
+	if status != http.StatusOK || strings.Contains(string(body), "base64,iVBOR") || decode[map[string]interface{}](t, body)["report_logo"] != "" {
+		t.Fatalf("public branding should not carry the report logo: %d", status)
 	}
 }
