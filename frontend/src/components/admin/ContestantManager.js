@@ -680,6 +680,11 @@ function ContestantManager() {
                 ))}
               </div>
             )}
+            <p className="adm-form__note" role="status">
+              {form.round_ids.length === 0
+                ? 'No rounds ticked: scored in every round for their division.'
+                : `Scored only in: ${form.round_ids.map(roundName).filter(Boolean).join(', ')}.`}
+            </p>
           </fieldset>
 
           <Field label="Location">
